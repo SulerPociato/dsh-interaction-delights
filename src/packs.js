@@ -36,6 +36,12 @@ function text(value, max) {
 }
 
 export function parsePack(raw, installed = [], customTrigger = '') {
+  if (installed.length >= MAX_PACKS) throw Error('limit')
+  return validatePack(raw, installed, customTrigger)
+}
+
+// Community validation is independent of the per-device installation limit.
+export function validatePack(raw, installed = [], customTrigger = '') {
   if (
     !fields(raw, ['id', 'name', 'version', 'license', 'author', 'effects']) ||
     !text(raw.id, 48) ||
@@ -50,7 +56,6 @@ export function parsePack(raw, installed = [], customTrigger = '') {
     raw.effects.length > 12
   )
     throw Error('invalid')
-  if (installed.length >= MAX_PACKS) throw Error('limit')
   if (installed.some((p) => p.id === raw.id)) throw Error('duplicate')
   const seen = installed.flatMap((p) => p.effects.map((e) => e.trigger))
   if (customTrigger) seen.push(customTrigger)

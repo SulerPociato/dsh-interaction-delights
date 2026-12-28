@@ -539,9 +539,12 @@
     return typeof value === "string" && value.trim() && value.trim() === value && Array.from(value).length <= max && !/[\p{Cc}\p{Cf}<>]/u.test(value);
   }
   function parsePack(raw, installed = [], customTrigger = "") {
+    if (installed.length >= MAX_PACKS) throw Error("limit");
+    return validatePack(raw, installed, customTrigger);
+  }
+  function validatePack(raw, installed = [], customTrigger = "") {
     if (!fields2(raw, ["id", "name", "version", "license", "author", "effects"]) || !text(raw.id, 48) || !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(raw.id) || !text(raw.name, 30) || !text(raw.version, 20) || !/^\d+\.\d+\.\d+$/.test(raw.version) || !text(raw.author, 32) || !text(raw.license, 32) || !Array.isArray(raw.effects) || !raw.effects.length || raw.effects.length > 12)
       throw Error("invalid");
-    if (installed.length >= MAX_PACKS) throw Error("limit");
     if (installed.some((p) => p.id === raw.id)) throw Error("duplicate");
     const seen = installed.flatMap((p) => p.effects.map((e) => e.trigger));
     if (customTrigger) seen.push(customTrigger);
@@ -1446,6 +1449,9 @@
     }
     return FrameDelights;
   }
+
+  // src/workshop.css
+  var workshop_default = ".dshg-packs p.dshg-row-hint {\n  margin: 9px 0 0;\n}\n.dshg-packs .dshg-actions {\n  align-items: center;\n}\n.dshg-packs .dshg-input {\n  margin-top: 10px;\n}\n.dshg-packs textarea.dshg-input {\n  font:\n    12px/1.5 ui-monospace,\n    Consolas,\n    monospace;\n  resize: vertical;\n  min-height: 96px;\n  max-height: 35vh;\n}\n.dshg-packs .dshg-rarity {\n  flex: none;\n}\n.dshg-packs .dshg-pack-effect {\n  width: 100%;\n  padding: 6px 4px;\n  margin: 2px 0;\n  border-radius: 6px;\n  background: transparent;\n  border: 0;\n  text-align: start;\n  cursor: pointer;\n  align-items: center;\n  line-height: 18px;\n  color: inherit;\n  overflow-wrap: anywhere;\n}\n.dshg-packs .dshg-pack-effect:not(:disabled):hover {\n  background: rgba(76, 128, 229, 0.1);\n}\n.dshg-packs .dshg-pack-effect:disabled {\n  cursor: default;\n}\n.dshg-packs .dshg-save:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dshg-packs .dshg-pack-effect strong {\n  font-size: 13px;\n  flex-basis: 28%;\n}\n.dshg-packs .dshg-play {\n  margin-inline-start: auto;\n  font-size: 16px;\n}\n.dshg-packs .dshg-submit {\n  border-inline-start: 3px solid #537adc;\n  padding-inline-start: 12px;\n  margin: 14px 0 6px;\n}\n.dshg-packs .dshg-actions a,\n.dshg-packs .dshg-play {\n  color: var(--dsw-alias-brand-primary, #2861d4);\n}\n.dshg-packs .dshg-actions a {\n  display: inline-block;\n  font-size: 13px;\n  margin: 0;\n  text-decoration: underline;\n}\n.dshg-packs button:focus-visible,\n.dshg-packs a:focus-visible {\n  outline: 2px solid #537adc;\n  outline-offset: 1px;\n}\n.dshg-packs .dshg-pack-effect .dshg-egg-badge {\n  white-space: normal;\n  margin: 0;\n}\n";
 
   // src/companion.css
   var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tabs {\n  grid-template-columns: repeat(6, minmax(0, 1fr));\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n@media (max-width: 410px) {\n  .dshg-tabs {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 322px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 202px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n";
@@ -3319,7 +3325,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           Fragment,
           null,
-          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default),
+          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default + workshop_default),
           h(
             "div",
             { className: "dshc-layer", "aria-hidden": "true" },
@@ -4665,9 +4671,106 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     ]
   };
 
+  // src/catalog.js
+  var REPO = "SulerPociato/dsh-interaction-delights";
+  var SUBMISSION_URL = "https://github.com/" + REPO + "/issues/new?template=pack.yml";
+  var CATALOG_BYTES = 512 * 1024;
+  var LICENSES = ["MIT", "CC0-1.0", "CC-BY-4.0", "Apache-2.0"];
+  var byteLength = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+  function validatePublicPack(raw, others = []) {
+    const pack = validatePack(raw, others);
+    if (byteLength(pack) > MAX_BYTES) throw Error("size");
+    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./.test(pack.id)) throw Error("invalid");
+    if (!LICENSES.includes(pack.license)) throw Error("license");
+    if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(pack.version)) throw Error("version");
+    return pack;
+  }
+  function parseCatalog(raw) {
+    if (raw?.schema !== 1 || Object.keys(raw).length !== 2 || !Array.isArray(raw.packs) || raw.packs.length > 64 || byteLength(raw) > CATALOG_BYTES)
+      throw Error("catalog");
+    const packs = [];
+    for (const item of raw.packs) packs.push(validatePublicPack(item, packs));
+    return packs;
+  }
+  function newer(version2, previous) {
+    const parts = previous.split(".");
+    for (const [i, part] of version2.split(".").entries()) {
+      const diff = BigInt(part) - BigInt(parts[i]);
+      if (diff) return diff > 0n;
+    }
+    return false;
+  }
+  function checkUpdate(pack, previous) {
+    if (previous.author !== pack.author || previous.license !== pack.license) throw Error("identity");
+    if (!newer(pack.version, previous.version)) throw Error("duplicate");
+  }
+  function planInstall(candidate, installed, customTrigger) {
+    const previous = installed.find((p) => p.id === candidate?.id);
+    const pack = parsePack(
+      candidate,
+      installed.filter((p) => p !== previous),
+      customTrigger
+    );
+    if (previous) checkUpdate(pack, previous);
+    const entry = { ...pack, enabled: previous ? previous.enabled : true };
+    const next = previous ? installed.map((p) => p === previous ? entry : p) : [...installed, entry];
+    return { pack, previous, next };
+  }
+  async function readCatalog(response) {
+    if (!response.ok || !response.body) throw Error("network");
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let bytes = 0, text2 = "";
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > CATALOG_BYTES) throw Error("size");
+        text2 += decoder.decode(value, { stream: true });
+      }
+      return parseCatalog(JSON.parse(text2 + decoder.decode()));
+    } finally {
+      await reader.cancel().catch(() => {
+      });
+    }
+  }
+  async function fetchCatalog(signal, request = fetch) {
+    const sources = [
+      "https://raw.githubusercontent.com/" + REPO + "/main/community/index.json",
+      "https://api.github.com/repos/" + REPO + "/contents/community/index.json?ref=main"
+    ];
+    for (const url of sources) {
+      if (signal.aborted) throw Error("aborted");
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      const timer = setTimeout(stop, 8e3);
+      signal.addEventListener("abort", stop);
+      try {
+        const response = await request(url, {
+          signal: controller.signal,
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          redirect: "error",
+          headers: { Accept: "application/vnd.github.raw+json" }
+        });
+        return await readCatalog(response);
+      } catch (e) {
+        if (url === sources.at(-1)) throw e;
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+      }
+    }
+  }
+
   // src/pack-panel.js
-  function download({ enabled, ...pack }) {
-    const file = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+  function serialize({ enabled, ...pack }) {
+    return JSON.stringify(pack, null, 2);
+  }
+  function download(pack) {
+    const file = new Blob([serialize(pack)], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
@@ -4675,39 +4778,71 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }
-  function createPackPanel({ createElement: h, useState, useRef }, { updateDelightSettings }, SettingSwitch) {
+  function createPackPanel(React, store, SettingSwitch) {
+    const { createElement: h, useState, useRef, useEffect } = React;
+    const Burst = createEffects(React);
     return function PackPanel({ language, settings }) {
       const zh = language === "zh";
+      const t = (cn, en) => zh ? cn : en;
+      const { packs, customTrigger } = settings;
+      const [tab, setTab] = useState("local");
       const [preview, setPreview] = useState(null);
       const [error, setError] = useState("");
+      const [draft, setDraft] = useState("");
+      const dirty = useRef(false);
+      const [submission, setSubmission] = useState(null);
+      const [copied, setCopied] = useState("");
+      const [burst, setBurst] = useState(null);
       const input = useRef(null);
-      const { packs, customTrigger } = settings;
-      const reasons = zh ? {
-        invalid: "请检查 JSON 格式、必填字段和效果名称。",
-        duplicate: "此包已安装，更新前请先移除旧版。",
-        conflict: "触发词与内置词、专属词或其他彩蛋包冲突。",
-        limit: "最多安装 8 个包。",
-        size: "文件不能超过 16 KB。"
-      } : {
-        invalid: "Check the JSON, required fields and effect names.",
-        duplicate: "Already installed. Remove the old version before updating.",
-        conflict: "A trigger conflicts with another trigger.",
-        limit: "Up to 8 packs.",
-        size: "File exceeds 16 KB."
+      const editor = useRef(null);
+      const timer = useRef();
+      const serial = useRef(0);
+      const request = useRef(null);
+      const [catalog, setCatalog] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [failed2, setFailed] = useState(false);
+      const [query, setQuery] = useState("");
+      const [expanded, setExpanded] = useState("");
+      const reasons = {
+        invalid: t("请检查 JSON、必填字段和效果名称。", "Check JSON, fields and effects."),
+        duplicate: t("同一 ID 已安装相同或更高版本。", "Same or newer version already installed."),
+        conflict: t("触发词与内置词、专属词或其他彩蛋包冲突。", "A trigger conflicts with an existing trigger."),
+        limit: t("最多安装 8 个包。", "Up to 8 installed packs."),
+        size: t("文件不能超过 16 KB。", "File exceeds 16 KB."),
+        identity: t("同一 ID 的作者或许可证不一致，无法覆盖。", "Author or license mismatch for this ID."),
+        license: t("投稿支持的许可证有 ", "Supported licenses include ") + LICENSES.join(", "),
+        version: t("请使用三段数字版本号，去掉多余的前导零。", "Use three version numbers without leading zeros.")
       };
-      function update(next) {
-        updateDelightSettings({ packs: next });
-        setPreview(null);
+      const reason = (e) => reasons[e.message] || reasons.invalid;
+      const button = (name, onClick, primary = false, props = {}) => h(
+        "button",
+        {
+          type: "button",
+          className: primary ? "dshg-save" : "dshg-reset",
+          onClick,
+          ...props
+        },
+        name
+      );
+      const hint = (message) => h("p", { className: "dshg-row-hint" }, message);
+      const actions = (...children) => h("div", { className: "dshg-actions" }, ...children);
+      const alert = (message) => message && h("p", { role: "alert", className: "dshg-message", "data-error": true }, message);
+      useEffect(
+        () => () => {
+          request.current?.abort();
+          clearTimeout(timer.current);
+        },
+        []
+      );
+      function navigate(next) {
+        setTab(next);
         setError("");
+        setBurst(null);
+        setCopied("");
       }
       function inspect(raw) {
+        setPreview(planInstall(raw, store.getSettings().packs, store.getSettings().customTrigger).pack);
         setError("");
-        try {
-          setPreview(parsePack(raw, packs, customTrigger));
-        } catch (e) {
-          setPreview(null);
-          setError(reasons[e.message] || reasons.invalid);
-        }
       }
       async function read2(event) {
         const file = event.target.files?.[0];
@@ -4717,86 +4852,360 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         if (file.size > MAX_BYTES) return setError(reasons.size);
         try {
           inspect(JSON.parse(await file.text()));
-        } catch {
-          setError(reasons.invalid);
+        } catch (e) {
+          setError(reason(e));
         }
       }
-      const button = (name, onClick, primary = false) => h(
-        "button",
-        {
-          type: "button",
-          className: primary ? "dshg-save" : "dshg-reset",
-          onClick
-        },
-        name
-      );
-      function card(pack, pending) {
+      function update(next) {
+        store.updateDelightSettings({ packs: next });
+        setPreview(null);
+        setError("");
+      }
+      function install(pack) {
+        const current = store.getSettings();
+        try {
+          update(planInstall(pack, current.packs, current.customTrigger).next);
+        } catch (e) {
+          setError(reason(e));
+        }
+      }
+      async function refresh() {
+        if (request.current) return;
+        setLoading(true);
+        setError("");
+        setFailed(false);
+        const controller = new AbortController();
+        request.current = controller;
+        try {
+          setCatalog(await fetchCatalog(controller.signal));
+        } catch {
+          setFailed(true);
+        } finally {
+          request.current = null;
+          setLoading(false);
+        }
+      }
+      function play(event, item) {
+        const node = event.currentTarget.querySelector("strong");
+        const measured = measureTrigger(projectComposer(node), 0, item.trigger);
+        if (!measured || settings.quiet) return;
+        clearTimeout(timer.current);
+        setBurst({
+          id: ++serial.current,
+          kind: item.effect,
+          token: item.trigger,
+          stamp: item.stamp,
+          tone: item.tone,
+          ...measured
+        });
+        timer.current = setTimeout(() => setBurst(null), 1550);
+      }
+      function effects2(pack) {
+        return pack.effects.map(
+          (item) => h(
+            "button",
+            {
+              type: "button",
+              className: "dshg-pack-effect",
+              key: item.trigger,
+              onClick: (event) => play(event, item),
+              disabled: settings.quiet,
+              "aria-label": t("试播 ", "Play ") + item.trigger
+            },
+            h("strong", null, item.trigger),
+            item.effect === "personal" ? h("span", { className: "dshg-egg-badge", "data-tone": item.tone }, item.stamp) : h("span", { className: "dshg-row-hint" }, DELIGHT_LABELS[language][item.effect]),
+            h("span", { className: "dshg-play", "aria-hidden": true }, settings.quiet ? "" : "▷")
+          )
+        );
+      }
+      function card(pack, control, body, buttons) {
         return h(
           "section",
           { className: "dshg-profile dshg-pack", key: pack.id },
-          h(
-            "div",
-            { className: "dshg-card-head" },
-            pack.name,
-            pending ? h("span", { className: "dshg-rarity" }, zh ? "预览" : "Preview") : h(SettingSwitch, {
-              label: pack.name,
-              checked: pack.enabled,
-              onChange: (enabled) => update(packs.map((p) => p.id === pack.id ? { ...p, enabled } : p))
-            })
-          ),
+          h("div", { className: "dshg-card-head" }, h("span", null, pack.name), control),
           h("div", { className: "dshg-row-hint" }, [pack.author, "v" + pack.version, pack.license].join("  ·  ")),
-          pack.effects.map(
-            (item) => h(
-              "div",
-              { className: "dshg-pack-effect", key: item.trigger },
-              h("strong", null, item.trigger),
-              item.effect === "personal" ? h("span", { className: "dshg-egg-badge", "data-tone": item.tone }, item.stamp) : h("span", { className: "dshg-row-hint" }, DELIGHT_LABELS[language][item.effect])
+          h("div", { className: "dshg-row-hint" }, pack.id),
+          body,
+          buttons
+        );
+      }
+      const tag = (label) => h("span", { className: "dshg-rarity" }, label);
+      const previous = (p) => packs.find((pack) => pack.id === p.id);
+      const installLabel = (p) => previous(p) ? t("更新至 ", "Update to ") + "v" + p.version : t("安装并启用", "Install and enable");
+      function edit(text2) {
+        dirty.current = true;
+        setDraft(text2);
+        setSubmission(null);
+        setCopied("");
+        setError("");
+      }
+      function submit(pack) {
+        if (dirty.current && draft.trim() && (!submission || serialize(submission) !== serialize(pack)) && !window.confirm(t("替换尚未保存的创作草稿？", "Replace your current draft?")))
+          return;
+        navigate("create");
+        edit(serialize(pack));
+        dirty.current = false;
+        validate(serialize(pack));
+      }
+      function validate(text2) {
+        try {
+          if (new TextEncoder().encode(text2).length > MAX_BYTES) throw Error("size");
+          const pack = validatePublicPack(JSON.parse(text2));
+          setSubmission(pack);
+          setError("");
+        } catch (e) {
+          setSubmission(null);
+          setError(reason(e));
+        }
+      }
+      async function copy() {
+        try {
+          await navigator.clipboard.writeText(serialize(submission));
+          setCopied(t("已复制，请粘贴到投稿表单。", "Copied. Paste into the submission form."));
+        } catch {
+          editor.current?.select();
+          setCopied(t("请手动复制已选中的 JSON。", "Copy the selected JSON manually."));
+        }
+      }
+      function local() {
+        return h(
+          React.Fragment,
+          null,
+          hint(
+            t(
+              "本地导入或试播，单包最多 16 KB。更新时保留原开关。",
+              "Import and preview offline. Up to 16 KB. Updates preserve enablement."
             )
           ),
-          pending ? h(
-            "div",
-            { className: "dshg-actions" },
+          h("input", { ref: input, hidden: true, type: "file", accept: ".json,application/json", onChange: read2 }),
+          actions(
+            button(t("导入 JSON", "Import JSON"), () => input.current.click(), true),
+            button(t("预览示例包", "Preview example"), () => {
+              try {
+                inspect(desk_default2);
+              } catch (e) {
+                setPreview(null);
+                setError(reason(e));
+              }
+            }),
+            button(t("下载模板", "Get template"), () => download(desk_default2))
+          ),
+          alert(error),
+          preview && card(
+            preview,
+            tag(t("预览", "Preview")),
+            effects2(preview),
+            actions(
+              button(installLabel(preview), () => install(preview), true),
+              button(t("投稿到 GitHub", "Submit to GitHub"), () => submit(preview)),
+              button(t("取消", "Cancel"), () => setPreview(null))
+            )
+          ),
+          h("h3", { className: "dshg-group-title" }, t("已安装 · ", "Installed · ") + packs.length + " / 8"),
+          !packs.length && hint(
+            t(
+              "可在社区广场挑选作品，也可以去「创作投稿」编写自己的彩蛋包。",
+              "Browse Community or make a pack in Create."
+            )
+          ),
+          packs.map(
+            (pack) => card(
+              pack,
+              h(SettingSwitch, {
+                label: pack.name,
+                checked: pack.enabled,
+                onChange: (enabled) => update(packs.map((p) => p.id === pack.id ? { ...p, enabled } : p))
+              }),
+              effects2(pack),
+              actions(
+                button(t("导出 JSON", "Export JSON"), () => download(pack)),
+                button(t("投稿到 GitHub", "Submit to GitHub"), () => submit(pack)),
+                button(t("移除", "Remove"), () => update(packs.filter((p) => p.id !== pack.id)))
+              )
+            )
+          )
+        );
+      }
+      function listing(pack) {
+        const current = previous(pack);
+        const open = expanded === pack.id;
+        let blocked;
+        try {
+          planInstall(pack, packs, customTrigger);
+        } catch (e) {
+          blocked = e.message;
+        }
+        const badge = current ? blocked === "duplicate" ? t("已安装", "Installed") : t("本地 ", "Local ") + "v" + current.version : pack.effects.length + t(" 个效果", " effects");
+        return card(
+          pack,
+          tag(badge),
+          h(
+            React.Fragment,
+            null,
+            open ? effects2(pack) : hint(pack.effects.map((e) => e.trigger).join("  ·  ")),
+            blocked && blocked !== "duplicate" && hint(reasons[blocked] || reasons.invalid)
+          ),
+          actions(
             button(
-              zh ? "安装并启用" : "Install and enable",
-              () => update([...packs, { ...pack, enabled: true }]),
-              true
+              open ? t("收起", "Hide") : t("预览效果", "Preview"),
+              () => setExpanded(open ? "" : pack.id),
+              false,
+              { "aria-expanded": open }
             ),
-            button(zh ? "取消" : "Cancel", () => setPreview(null))
-          ) : h(
+            !blocked && button(installLabel(pack), () => install(pack), true)
+          )
+        );
+      }
+      function community() {
+        const upgrades = catalog?.filter((p) => {
+          const old = previous(p);
+          return old && newer(p.version, old.version);
+        }) || [];
+        const search = query.trim().toLowerCase();
+        const filtered = catalog?.filter(
+          (p) => [p.id, p.name, p.author, ...p.effects.map((e) => e.trigger)].some((v) => v.toLowerCase().includes(search))
+        );
+        const placeholder = t("搜索包名、作者或触发词", "Search name, author or trigger");
+        return h(
+          React.Fragment,
+          null,
+          hint(
+            t(
+              "手动从 GitHub 加载目录。安装后可离线使用，更新保留开关。",
+              "Fetch the public catalog from GitHub on demand. Installed packs work offline. Updates preserve enablement."
+            )
+          ),
+          actions(
+            button(
+              loading ? t("加载中…", "Loading…") : catalog ? t("刷新并检查更新", "Check for updates") : t("加载社区彩蛋包", "Load community packs"),
+              refresh,
+              true,
+              { disabled: loading }
+            ),
+            catalog && h(
+              "span",
+              { className: "dshg-row-hint", role: "status" },
+              filtered.length + t(" 个作品", " packs") + (upgrades.length ? " · " + upgrades.length + t(" 个新版本", " new versions") : "")
+            )
+          ),
+          failed2 && alert(
+            t(
+              "无法读取或验证社区目录，请重试。已安装的包不受影响。",
+              "Could not load or verify the catalog. Retry later. Installed packs are safe."
+            )
+          ),
+          alert(error),
+          catalog && h("input", {
+            type: "search",
+            className: "dshg-input",
+            placeholder,
+            "aria-label": placeholder,
+            value: query,
+            onChange: (e) => setQuery(e.target.value)
+          }),
+          filtered?.length === 0 && hint(t("没有匹配的作品。", "No matching packs.")),
+          filtered?.sort((a, b) => Number(upgrades.includes(b)) - Number(upgrades.includes(a))).map(listing)
+        );
+      }
+      function create() {
+        return h(
+          React.Fragment,
+          null,
+          hint(
+            t(
+              "填写自己的 ID、署名和触发词。草稿只保留到关闭面板，请及时下载。",
+              "Use your ID, author and triggers. Download your draft before leaving this panel."
+            )
+          ),
+          h("textarea", {
+            ref: editor,
+            className: "dshg-input",
+            value: draft,
+            onChange: (e) => edit(e.target.value),
+            "aria-label": t("彩蛋包 JSON", "Pack JSON"),
+            spellCheck: false,
+            rows: 6,
+            placeholder: t("粘贴 JSON，或使用下方模板", "Paste JSON or use the template below")
+          }),
+          actions(
+            button(t("校验并预览", "Validate and preview"), () => validate(draft), true, {
+              disabled: !draft.trim()
+            }),
+            !draft && button(
+              t("使用模板", "Use template"),
+              () => edit(
+                serialize({
+                  ...desk_default2,
+                  id: "example.pack",
+                  name: t("我的彩蛋", "My pack"),
+                  author: "YourName",
+                  effects: [{ trigger: t("小小胜利", "small win"), effect: "firework" }]
+                })
+              )
+            )
+          ),
+          alert(error),
+          submission && card(
+            submission,
+            tag(t("格式通过", "Valid")),
+            effects2(submission),
+            actions(
+              button(t("下载 JSON", "Save JSON"), () => download(submission)),
+              button(t("复制 JSON", "Copy JSON"), copy, true),
+              h(
+                "a",
+                { target: "_blank", rel: "noopener noreferrer", href: SUBMISSION_URL },
+                t("GitHub 投稿表单 ↗", "GitHub form ↗")
+              )
+            )
+          ),
+          copied && h("p", { className: "dshg-message", role: "status" }, copied),
+          submission && h(
             "div",
-            { className: "dshg-actions" },
-            button(zh ? "导出 JSON" : "Export JSON", () => download(pack)),
-            button(zh ? "移除" : "Remove", () => update(packs.filter((p) => p.id !== pack.id)))
+            { className: "dshg-submit" },
+            hint(
+              t(
+                "将 JSON 粘贴到 GitHub 的 Pack JSON 栏，保留标题前缀 [Pack]，填写名称和版本并确认授权。提交后内容会公开，审核通过后上架。",
+                "Paste into Pack JSON, keep [Pack] in the title, add name and version, and confirm rights. Issues are public. Publication requires approval."
+              )
+            )
           )
         );
       }
       return h(
         "div",
         { className: "dshg-packs" },
-        h("h3", { className: "dshg-group-title" }, zh ? "创作者彩蛋包" : "Creator packs"),
-        h(
-          "p",
-          { className: "dshg-row-hint" },
-          zh ? "从本地导入 JSON，预览后再安装。仅支持内置动画和文字印章，单个文件最多 16 KB。" : "Preview local JSON before installing. Built-in effects and text badges only. Up to 16 KB."
-        ),
-        h("input", { ref: input, hidden: true, type: "file", accept: ".json,application/json", onChange: read2 }),
+        h("h3", { className: "dshg-group-title" }, t("彩蛋工坊", "Pack workshop")),
         h(
           "div",
-          { className: "dshg-actions" },
-          button(zh ? "导入 JSON" : "Import JSON", () => input.current.click(), true),
-          button(zh ? "预览示例包" : "Preview example", () => inspect(desk_default2)),
-          button(zh ? "下载模板" : "Get template", () => download(desk_default2))
+          { className: "dshg-segment", role: "group", "aria-label": t("彩蛋工坊", "Pack workshop") },
+          [
+            ["local", t("我的彩蛋包", "My packs")],
+            ["community", t("社区广场", "Community")],
+            ["create", t("创作投稿", "Create")]
+          ].map(
+            ([key, label]) => h(
+              "button",
+              {
+                key,
+                type: "button",
+                className: "dshg-seg-btn",
+                "aria-pressed": tab === key,
+                onClick: () => navigate(key)
+              },
+              label
+            )
+          )
         ),
-        error && h("p", { role: "alert", className: "dshg-message", "data-error": true }, error),
-        preview && card(preview, true),
-        h("h3", { className: "dshg-group-title" }, (zh ? "已安装 · " : "Installed · ") + packs.length),
-        packs.map((p) => card(p, false))
+        settings.quiet && hint(t("安静模式下暂停试播。", "Preview playback is paused in quiet mode.")),
+        tab === "local" ? local() : tab === "community" ? community() : create(),
+        burst && !settings.quiet && h("div", { className: "dshc-layer", "aria-hidden": true }, h(Burst, { key: burst.id, burst }))
       );
     };
   }
 
   // package.json
-  var version = "1.7.0";
+  var version = "1.8.0";
 
   // src/settings.js
   function createSettings(React, store) {

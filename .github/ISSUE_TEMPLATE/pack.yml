@@ -1,0 +1,25 @@
+name: 彩蛋工坊投稿 · Submit a pack
+description: 发布原创彩蛋包，或用原投稿账号提交新版。Submit or update your pack.
+title: "[Pack] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请在标题中保留 [Pack]，加上名称和版本号。Issue 和收录后的包均公开，请检查个人信息。
+        Keep [Pack] in the title. Add the name and version. Only submit public content.
+        [制作说明 / Guide](https://github.com/SulerPociato/dsh-interaction-delights/blob/main/CONTRIBUTING.md)
+  - type: textarea
+    id: manifest
+    attributes:
+      label: Pack JSON
+      description: 粘贴在 DSH 中验证过的完整 JSON，最多 16 KB。Paste JSON only, without Markdown fences.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights
+      options:
+        - label: 我有权按包内所标许可证公开发布此作品。I have the right to publish under the declared license.
+          required: true

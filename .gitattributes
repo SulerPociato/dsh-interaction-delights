@@ -7,3 +7,4 @@
 *.gif binary
 *.mp4 binary
 client.js linguist-generated=true
+*.yml text eol=lf

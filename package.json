@@ -1,11 +1,11 @@
 {
   "name": "dsh-interaction-delights",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": false,
   "license": "MIT",
   "author": "SulerPociato",
   "type": "module",
-  "description": "Customizable DSH whale companion, live subagent animations, local work receipts, bilingual draft effects, stamps and creator packs.",
+  "description": "Customizable DSH whale companion, live subagent animations, local work receipts, bilingual draft effects, stamps and an opt-in community pack workshop.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SulerPociato/dsh-interaction-delights.git"
@@ -42,11 +42,13 @@
     "test/",
     "src/",
     "scripts/",
-    "packs/"
+    "packs/",
+    "community/"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check client.js && node --check index.js && node scripts/build.mjs --check",
+    "check": "node --check client.js && node --check index.js && node scripts/build.mjs --check && node scripts/workshop.mjs --check",
+    "catalog": "node scripts/workshop.mjs --write",
     "test": "node --test test/*.test.mjs"
   },
   "dsh": {

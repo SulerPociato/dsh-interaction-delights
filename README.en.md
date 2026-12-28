@@ -1,6 +1,6 @@
 # Interaction delights
 
-Community plugin for DeepSeek Harness Web and Desktop · **v1.7.0** · [中文](README.md) · [MIT code](LICENSE)
+Community plugin for DeepSeek Harness Web and Desktop · **v1.8.0** · [中文](README.md) · [MIT code](LICENSE)
 
 <img src="docs/whale-poses.png" width="496" alt="Six Star whale poses for idle, typing, thinking, done, error and sleep">
 
@@ -19,6 +19,12 @@ Click Star whale or go to **Delight settings → Buddy → Buddy image**. Select
 
 Use PNG, WebP or JPEG up to 8 MB and 4096 px per side. A transparent background works best. The image stays on this device in the current DSH site's IndexedDB under `dsh-interaction-delights:buddy:v1`. It is never uploaded or included in receipts, creator packs or source files. **Restore whale** removes the saved image. Keep a copy before clearing site data.
 
+## Pack workshop
+
+Open **Packs → Community** and select **Load community packs**. Search by author, name or trigger. Expand **Preview**, click a trigger to play the effect, then install. **Check for updates** puts newer versions first. Updating preserves disabled packs. Local import and export still work offline.
+
+In **Create**, edit a template, validate, preview and download a backup. Copy the JSON into the [GitHub form](https://github.com/SulerPociato/dsh-interaction-delights/issues/new?template=pack.yml). Submissions are public and require both automated checks and owner approval. See the [guide](CONTRIBUTING.md).
+
 ## Explore
 
 - Drag the companion next to the composer or open **Buddy** to change the glow and size, reset its position or preview poses. The whale starts thinking on send, shows a gear during tool execution, and resumes thinking after the last pending tool returns. Only a successful turn end triggers a celebration. It naps after 90 seconds of inactivity.
@@ -33,7 +39,7 @@ Use PNG, WebP or JPEG up to 8 MB and 4096 px per side. A transparent background 
 
 ## Local data and runtime
 
-The plugin examines draft text and the latest visible reply on the client. It makes no third-party requests. Settings, custom phrases and installed JSON packs are stored in localStorage under `dsh-interaction-delights:settings:v1`. Opt-in habit counters under `dsh-interaction-delights:habits:v1` cover visit dates, action counts and hourly activity. They exclude chat text and tool payloads.
+The plugin examines draft text and the latest visible reply on the client. Loading or refreshing Community fetches a public JSON catalog from raw.githubusercontent.com with api.github.com as fallback. These requests omit credentials, referrers, settings and chat content. Search and version checks run locally. Opening the submission form takes you to GitHub, where submitted issues are public. Settings, custom phrases and installed JSON packs are stored in localStorage under `dsh-interaction-delights:settings:v1`. Opt-in habit counters under `dsh-interaction-delights:habits:v1` cover visit dates, action counts and hourly activity. They exclude chat text and tool payloads.
 
 The receipt ledger stores at most 35 recorded local dates under `dsh-interaction-delights:receipts:v1` with a host generation and sequence number for deduplication. Session totals are kept only in memory for up to 80 sessions in this window. Reloading clears them. A separate, authenticated Host route reports up to 64 recent events, active phases and child runs in memory with session IDs, times, counts, reported usage and outcomes. The client polls the same-origin endpoint `GET /api/dsh-interaction-delights/runtime` at 700 ms during activity and up to 2.8 seconds while idle (5 seconds for runtime badges alone). Quiet mode, a hidden page or disabling badges, the companion and receipt tracking together suspends polling. Session filtering precedes the two-receipt display limit. Failures take priority. Missing session IDs fall back to unfiltered events, and older events can fall out of the bounded buffer.
 

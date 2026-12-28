@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- Added the bilingual pack workshop with a JSON editor, in-panel animation playback, local export and a public GitHub submission form.
+- Added on-demand catalog browsing, search, installation and explicit version upgrades that preserve per-pack switches.
+- Added validation and revision-specific owner approval for GitHub Issues. Approved packs, account records and the community index ship together.
+- Added CI checks for invalid manifests, stale catalogs and generated client changes.
+
 ## 1.7.0
 
 - Meet Star whale, an original SVG companion with expressive poses, a moving tail, flippers and a keyboard.

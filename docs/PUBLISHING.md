@@ -1,6 +1,6 @@
 # Publishing checklist
 
-The package is prepared for npm as `dsh-interaction-delights` and for GitHub as a normal source repo. Nothing here publishes automatically.
+The package is prepared for npm as `dsh-interaction-delights` and for GitHub as a normal source repo. npm releases remain manual. The [workshop](../CONTRIBUTING.md) publishes approved packs to main using the repository token. Enable Issues and Actions, allow the publish job to write contents and issues, and keep main as the default branch. For forks, update REPO in src/catalog.js and the guide links. Run npm run catalog when editing manifests and owner records, then commit the generated community/index.json.
 
 ## Before publishing
 

@@ -1,0 +1,77 @@
+.dshg-packs p.dshg-row-hint {
+  margin: 9px 0 0;
+}
+.dshg-packs .dshg-actions {
+  align-items: center;
+}
+.dshg-packs .dshg-input {
+  margin-top: 10px;
+}
+.dshg-packs textarea.dshg-input {
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  resize: vertical;
+  min-height: 96px;
+  max-height: 35vh;
+}
+.dshg-packs .dshg-rarity {
+  flex: none;
+}
+.dshg-packs .dshg-pack-effect {
+  width: 100%;
+  padding: 6px 4px;
+  margin: 2px 0;
+  border-radius: 6px;
+  background: transparent;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+  align-items: center;
+  line-height: 18px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.dshg-packs .dshg-pack-effect:not(:disabled):hover {
+  background: rgba(76, 128, 229, 0.1);
+}
+.dshg-packs .dshg-pack-effect:disabled {
+  cursor: default;
+}
+.dshg-packs .dshg-save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.dshg-packs .dshg-pack-effect strong {
+  font-size: 13px;
+  flex-basis: 28%;
+}
+.dshg-packs .dshg-play {
+  margin-inline-start: auto;
+  font-size: 16px;
+}
+.dshg-packs .dshg-submit {
+  border-inline-start: 3px solid #537adc;
+  padding-inline-start: 12px;
+  margin: 14px 0 6px;
+}
+.dshg-packs .dshg-actions a,
+.dshg-packs .dshg-play {
+  color: var(--dsw-alias-brand-primary, #2861d4);
+}
+.dshg-packs .dshg-actions a {
+  display: inline-block;
+  font-size: 13px;
+  margin: 0;
+  text-decoration: underline;
+}
+.dshg-packs button:focus-visible,
+.dshg-packs a:focus-visible {
+  outline: 2px solid #537adc;
+  outline-offset: 1px;
+}
+.dshg-packs .dshg-pack-effect .dshg-egg-badge {
+  white-space: normal;
+  margin: 0;
+}
