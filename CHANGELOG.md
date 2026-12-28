@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 — 2026-12-28
+
+- Settings dialog now uses one fixed height for both tabs and keeps the header, tabs, and footer anchored. Only the tab body scrolls vertically (`dshg-body`), so switching between Layers and My eggs no longer changes the dialog size.
+
 ## 1.4.0 — 2026-12-28
 
 Local habit profile + personal eggs.

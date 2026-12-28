@@ -1373,8 +1373,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 }
 .dshg-panel {
   width: min(368px, calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
-  overflow: auto;
+  height: min(560px, calc(100vh - 24px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   padding: 16px;
   border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.3));
@@ -1384,7 +1386,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   box-shadow: 0 18px 48px rgba(0, 0, 0, .28);
   font: inherit;
 }
-.dshg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dshg-head { display: flex; align-items: flex-start; justify-content: space-between; flex: 0 0 auto; gap: 12px; margin-bottom: 12px; }
 .dshg-title { margin: 0; font-size: 15px; font-weight: 700; line-height: 22px; }
 .dshg-subtitle { margin: 3px 0 0; color: var(--dsw-alias-label-secondary, #6b7280); font-size: 12px; line-height: 18px; }
 .dshg-close {
@@ -1488,6 +1490,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 .dshg-footer {
   display: flex;
   justify-content: space-between;
+  flex: 0 0 auto;
   gap: 8px;
   margin-top: 14px;
   padding-top: 10px;
@@ -1499,12 +1502,20 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 .dshg-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  flex: 0 0 auto;
   gap: 4px;
   margin-bottom: 12px;
   padding: 3px;
   border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.25));
   border-radius: 10px;
   background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.06));
+}
+.dshg-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
 }
 .dshg-tab {
   min-height: 30px;
@@ -1671,7 +1682,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 }
 `
 
-    const PLUGIN_VERSION = '1.4.0'
+    const PLUGIN_VERSION = '1.4.1'
     const SETTINGS_STORAGE_KEY = 'dsh-interaction-delights:settings:v1'
     const HABITS_STORAGE_KEY = 'dsh-interaction-delights:habits:v1'
     const DEFAULT_SETTINGS = Object.freeze({
@@ -2632,6 +2643,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 'div',
                 {
                   role: 'tabpanel',
+                  className: 'dshg-body',
                   id: 'dshg-panel-' + tab,
                   'aria-labelledby': 'dshg-tab-' + tab,
                 },

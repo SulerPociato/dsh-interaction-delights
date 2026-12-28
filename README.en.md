@@ -2,7 +2,7 @@
 
 A local-first community plugin for DeepSeek Harness (DSH). It adds small, dismissible moments of feedback without changing drafts, blocking clicks, or making network requests.
 
-> Community project, not an official DeepSeek product. Version **1.4.0**, npm package **`dsh-interaction-delights`**.
+> Community project, not an official DeepSeek product. Version **1.4.1**, npm package **`dsh-interaction-delights`**.
 
 ![Animated schematic of the delight layers](docs/demo.gif)
 
@@ -26,6 +26,8 @@ Open `⚙ 彩蛋设置` (Delight settings) from the right side of the composer t
 - choose short / normal / long effect duration.
 
 Settings persist in `localStorage` under `dsh-interaction-delights:settings:v1`. Quiet mode pauses every layer but keeps the settings button available.
+
+The dialog uses one fixed height on both tabs: header, tabs, and footer stay anchored while only the middle panel scrolls.
 
 ## Local habits and personal eggs
 
