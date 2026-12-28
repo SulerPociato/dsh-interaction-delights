@@ -2,7 +2,7 @@
 
 A local-first community plugin for DeepSeek Harness (DSH). It adds small, dismissible moments of feedback without changing drafts, blocking clicks, or making network requests.
 
-> Community project, not an official DeepSeek product. Version **1.3.0**, npm package **`dsh-interaction-delights`**.
+> Community project, not an official DeepSeek product. Version **1.4.0**, npm package **`dsh-interaction-delights`**.
 
 ![Animated schematic of the delight layers](docs/demo.gif)
 
@@ -27,6 +27,14 @@ Open `⚙ 彩蛋设置` (Delight settings) from the right side of the composer t
 
 Settings persist in `localStorage` under `dsh-interaction-delights:settings:v1`. Quiet mode pauses every layer but keeps the settings button available.
 
+## Local habits and personal eggs
+
+The settings dialog's **My eggs** tab stores only local action counts under `dsh-interaction-delights:habits:v1`: days seen, visits, stamp clicks, fortune redraws, settings opens, quiet-mode entries, trigger counts, and 24-hour activity. No message text or tool content is read.
+
+Six signature stamps unlock from those counts (Regular, Stamp happy, Rice refill, Egg hunter, Night owl, Break detective). An unlocked stamp can be chosen as your signature stamp and replaces only neutral fallback stamps—not outcome stamps such as All green, Patched, Unsure, or Caught it. **Clear habit data** resets everything.
+
+You can also create a **custom personal delight**: a trigger (up to 24 characters, not one of the built-ins) plus badge text (up to 12 characters) and one of four colors. End a draft with that trigger to print your own badge above the text. The trigger follows the same trailing-word boundary rule as the built-ins.
+
 ## Install
 
 From a release archive, extract it and use **Plugins → Add plugin** in DSH, selecting the folder containing `package.json`. After the npm release:
@@ -47,7 +55,7 @@ node --check index.js
 node --test test/delights.test.mjs
 ```
 
-The automated suite covers settings sanitization/persistence, reply-aware stamp selection and tones, no-reply gating, layer switches, reduced motion, runtime sequence resets, session filtering, and Host result classification. Actual screenshot capture was unavailable in the build session (`WINDOW_CHANGED`), so pixel-level light/dark and narrow-screen checks are listed as remaining manual checks in the publishing guide.
+The automated suite (11 tests) covers settings sanitization/persistence, reply-aware stamp selection and tones, no-reply gating, layer switches, reduced motion, personal-trigger validation and matching, habit counting/streaks/unlocks/reset, signature-stamp replacement, runtime sequence resets, session filtering, and Host result classification. Actual screenshot capture was unavailable in the build session (`WINDOW_CHANGED`), so pixel-level light/dark and narrow-screen checks are listed as remaining manual checks in the publishing guide.
 
 ## License
 

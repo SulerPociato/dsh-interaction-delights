@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 — 2026-12-28
+
+Local habit profile + personal eggs.
+
+### Added
+
+- **My eggs** tab in the settings dialog: local profile summary, six habit-unlocked signature stamps, progress hints, selectable signature stamp, reset button.
+- Habit counters in `localStorage` under `dsh-interaction-delights:habits:v1`: days seen, visits, stamp clicks, fortune redraws, settings opens, quiet-mode entries, per-trigger counts, 24-hour activity. No message or tool content is stored.
+- Unlockable signature stamps: Regular (3 days), Stamp happy (3 stamp clicks), Rice refill (3 `tokens` triggers), Egg hunter (5 total triggers), Night owl (3 actions after 19:00), Break detective (2 quiet-mode entries).
+- **Custom personal trigger**: personal trigger text + badge text + color (vermilion / green / blue / amber). A trailing personal trigger renders a floating badge above the draft and counts as a local trigger. Built-in trigger words are reserved.
+- Built-in triggers take precedence over a custom suffix (custom `it` never replaces `ship it` / `swarm it`).
+- Signature stamps replace only neutral fallback stamps (`已阅 / 收工 / 下一把`); outcome-aware stamps (`全绿 / 已改 / 存疑 / 抓到了 / 交卷 / 记下了`) keep priority.
+- New tests for personal-trigger boundary rules, reserved-word rejection, pair-only settings, habits/streak/unlocks/reset, and signature-stamp fallback replacement (11 tests total).
+
 ## 1.3.0 — 2026-12-28
 
 P0 productization pass.

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Interaction delights",
-    "description": "Four delight layers: draft triggers, reply-aware colored turn stamps, a session fortune chip, and session-filtered runtime receipts plus click-to-replay confetti. Includes a local settings panel for per-layer switches, quiet mode, and effect duration. Non-blocking and reduced-motion aware."
+    "description": "Four delight layers plus a local habit profile: draft triggers, reply-aware colored turn stamps, session fortune, session-filtered runtime receipts, custom trigger/badge, and habit-unlocked signature stamps. No chat content is read; local-only, non-blocking, and reduced-motion aware."
   }
 }

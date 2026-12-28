@@ -1,11 +1,11 @@
 {
   "name": "dsh-interaction-delights",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": false,
   "license": "MIT",
   "author": "SulerPociato",
   "type": "module",
-  "description": "Four delight layers for DeepSeek Harness: composer triggers, reply-aware turn stamps, a session fortune chip, and session-filtered runtime receipts with click-to-replay confetti and a local settings panel.",
+  "description": "Four delight layers plus a local habit profile and personal eggs for DeepSeek Harness: composer triggers, reply-aware turn stamps, session fortune, runtime receipts, custom trigger/badge, and opt-in habit unlocks.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SulerPociato/dsh-interaction-delights.git"

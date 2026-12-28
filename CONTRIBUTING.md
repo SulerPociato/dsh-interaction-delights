@@ -16,7 +16,7 @@ node --check index.js
 node --test test/delights.test.mjs
 ```
 
-Keep changes local: no network requests, no telemetry, no background writes to the conversation, and always honor `prefers-reduced-motion`. Do not make a decorative layer capture pointer events.
+Keep changes local: no network requests, no telemetry, no background writes to the conversation, and always honor `prefers-reduced-motion`. Do not make a decorative layer capture pointer events. Habit counters are local-only: do not read message content, tool arguments/output, or export raw habit data from the plugin.
 
 ## Creator packs (planned, not shipped in 1.3.0)
 

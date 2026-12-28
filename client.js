@@ -29,6 +29,7 @@ window.__ModuleLoader__.load({
         eureka: 'Eureka: a light bulb pops on above the word.',
         whale: 'Whale: a little whale swims past with bubbles and a spout.',
         deja: 'Deja vu: the word leaves echoing outlines behind it.',
+        personal: 'Personal delight: your own trigger lit up.',
       },
       zh: {
         swarm: 'swarm it：一群鼠标指针聚到了草稿上。',
@@ -41,6 +42,7 @@ window.__ModuleLoader__.load({
         eureka: 'eureka：字上亮起一只小灯泡。',
         whale: 'whale：一头小鲸鱼吐着泡泡游过。',
         deja: 'deja vu：字的周围荡起似曾相识的回声轮廓。',
+        personal: '我的彩蛋：你的专属触发词亮了。',
       },
     }
 
@@ -127,9 +129,19 @@ window.__ModuleLoader__.load({
       return range
     }
 
-    function triggerAtEnd(text) {
+    function personalTriggerAtEnd(text, trigger) {
+      const raw = String(trigger || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim()
+      if (!raw || !isValidCustomTrigger(raw) || text.length < raw.length) return null
+      const start = text.length - raw.length
+      const tail = text.slice(start).replace(/\u00A0/g, ' ').toLowerCase()
+      if (tail !== raw.toLowerCase()) return null
+      if (start > 0 && /[\p{L}\p{M}\p{N}\p{Cf}_]/u.test(text[start - 1])) return null
+      return { token: text.slice(start), kind: 'personal', start }
+    }
+
+    function triggerAtEnd(text, customTrigger) {
       const match = TRIGGER_RE.exec(text)
-      if (!match) return null
+      if (!match) return personalTriggerAtEnd(text, customTrigger)
       const token = match[1]
       const normalized = token.toLowerCase().replace(/\u00A0/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       const kinds = {
@@ -145,7 +157,7 @@ window.__ModuleLoader__.load({
         'deja vu': 'deja',
       }
       const kind = kinds[normalized]
-      if (!kind) return null
+      if (!kind) return personalTriggerAtEnd(text, customTrigger)
       return {
         token,
         kind,
@@ -816,6 +828,40 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function PersonalEffect({ burst }) {
+      const unit = burst.unit
+      const lines = linesOf(burst)
+      const anchor = (burst.glyphs && burst.glyphs[Math.floor(burst.glyphs.length / 2)]) || {
+        x: burst.left + burst.width / 2,
+        top: burst.top,
+      }
+      return h(
+        Fragment,
+        null,
+        lines.map((line, index) =>
+          h('span', {
+            key: 'personal-glow-' + index,
+            className: 'dshc-personal-glow',
+            style: {
+              left: line.left - unit * 0.55 + 'px',
+              top: line.top - unit * 0.35 + 'px',
+              width: line.width + unit * 1.1 + 'px',
+              height: line.height + unit * 0.7 + 'px',
+            },
+          }),
+        ),
+        h(
+          'span',
+          {
+            className: 'dshc-personal-badge',
+            'data-tone': burst.tone || 'classic',
+            style: { left: anchor.x + 'px', top: anchor.top - unit * 0.25 + 'px' },
+          },
+          burst.stamp || '我的彩蛋',
+        ),
+      )
+    }
+
     function BurstView({ burst }) {
       let content
       if (burst.kind === 'swarm') content = h(SwarmEffect, { burst })
@@ -827,6 +873,7 @@ window.__ModuleLoader__.load({
       else if (burst.kind === 'eureka') content = h(EurekaEffect, { burst })
       else if (burst.kind === 'whale') content = h(WhaleEffect, { burst })
       else if (burst.kind === 'deja') content = h(DejaEffect, { burst })
+      else if (burst.kind === 'personal') content = h(PersonalEffect, { burst })
       else content = h(MegacookEffect, { burst })
 
       return h(
@@ -1110,6 +1157,49 @@ body[data-ds-dark-theme] ::highlight(dshc-deja) { color: #f9a8d4; text-shadow: 0
   0% { opacity: 0; transform: scale(.94) rotate(var(--dshc-tilt)); }
   20% { opacity: .65; }
   100% { opacity: 0; transform: scale(1.22) rotate(var(--dshc-tilt)); }
+}
+
+/* personal — a user-defined trigger prints the user's own badge */
+.dshc-personal-glow {
+  position: absolute;
+  display: block;
+  border-radius: 1em;
+  background: radial-gradient(ellipse at center, rgba(255,205,75,.36) 0%, rgba(255,180,60,.13) 45%, rgba(255,180,60,0) 72%);
+  pointer-events: none;
+  animation: dshc-personal-glow var(--dshc-duration) ease-out both;
+}
+@keyframes dshc-personal-glow {
+  0% { opacity: 0; transform: scale(.92); }
+  20% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+.dshc-personal-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .18em .65em;
+  border: 1.5px solid #7a1f18;
+  border-radius: .65em;
+  background: #b3261e;
+  color: #fff8f0;
+  font-size: .78em;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  box-shadow: 0 .18em .55em rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.24);
+  transform-origin: 50% 100%;
+  animation: dshc-personal-pop var(--dshc-duration) cubic-bezier(.2,.85,.3,1.35) both;
+}
+.dshc-personal-badge[data-tone="green"] { background: #0b6b3a; border-color: #074725; }
+.dshc-personal-badge[data-tone="blue"] { background: #1f4d9c; border-color: #12316b; }
+.dshc-personal-badge[data-tone="amber"] { background: #7a4b00; border-color: #4d2f00; }
+@keyframes dshc-personal-pop {
+  0% { opacity: 0; transform: translate(-50%, -70%) rotate(-8deg) scale(.4); }
+  24% { opacity: 1; transform: translate(-50%, -120%) rotate(3deg) scale(1.08); }
+  70% { opacity: 1; transform: translate(-50%, -125%) rotate(-3deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -160%) rotate(2deg) scale(.96); }
 }
 
 /* turn-tail seal + frame-wide confetti: the first non-composer stages */
@@ -1406,6 +1496,142 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   font-size: 11px;
   line-height: 17px;
 }
+.dshg-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 3px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.25));
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.06));
+}
+.dshg-tab {
+  min-height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dshg-tab[aria-selected="true"] {
+  background: var(--dsw-alias-bg-overlay, #ffffff);
+  color: var(--dsw-alias-label-primary, #111827);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .14);
+}
+.dshg-tab:focus-visible, .dshg-egg:focus-visible, .dshg-save:focus-visible, .dshg-reset:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #4d6bfe);
+  outline-offset: 2px;
+}
+.dshg-profile {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.24));
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.06));
+}
+.dshg-profile-line {
+  color: var(--dsw-alias-label-primary, #111827);
+  font-size: 12px;
+  line-height: 20px;
+}
+.dshg-reset {
+  min-height: 28px;
+  margin-top: 8px;
+  padding: 0 9px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.3));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.dshg-reset:hover { color: var(--dsw-alias-label-primary, #111827); background: var(--dsw-alias-bg-layer-2, rgba(127,127,127,.12)); }
+.dshg-eggs { display: grid; gap: 6px; margin-top: 8px; }
+.dshg-egg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.25));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.dshg-egg[data-unlocked="true"] { cursor: pointer; }
+.dshg-egg[data-unlocked="true"]:hover { background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.08)); }
+.dshg-egg[data-unlocked="false"] { opacity: .55; cursor: default; }
+.dshg-egg[data-equipped="true"] {
+  border-color: var(--dsw-alias-brand-primary, #4d6bfe);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.08));
+}
+.dshg-egg-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dshg-egg-name { color: var(--dsw-alias-label-primary, #111827); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dshg-egg-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #b3261e;
+  color: #fff8f0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.dshg-egg-badge[data-tone="green"] { background: #0b6b3a; }
+.dshg-egg-badge[data-tone="blue"] { background: #1f4d9c; }
+.dshg-egg-badge[data-tone="amber"] { background: #7a4b00; }
+.dshg-egg-hint { max-width: 48%; color: var(--dsw-alias-label-secondary, #6b7280); font-size: 11px; line-height: 16px; text-align: right; }
+.dshg-field { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.dshg-field-label { color: var(--dsw-alias-label-secondary, #6b7280); font-size: 12px; line-height: 18px; }
+.dshg-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.45));
+  border-radius: 8px;
+  outline: none;
+  background: var(--dsw-alias-bg-layer-1, rgba(127,127,127,.08));
+  color: var(--dsw-alias-label-primary, #111827);
+  font: inherit;
+  font-size: 13px;
+}
+.dshg-input:focus { border-color: var(--dsw-alias-brand-primary, #4d6bfe); }
+.dshg-input::placeholder { color: var(--dsw-alias-label-secondary, #6b7280); opacity: .72; }
+.dshg-tone-segment { grid-template-columns: repeat(4, 1fr); }
+.dshg-tone-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+.dshg-tone-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b3261e; }
+.dshg-tone-dot[data-tone="green"] { background: #0b6b3a; }
+.dshg-tone-dot[data-tone="blue"] { background: #1f4d9c; }
+.dshg-tone-dot[data-tone="amber"] { background: #7a4b00; }
+.dshg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dshg-save {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dshg-save:hover { filter: brightness(1.06); }
+.dshg-message { margin-top: 8px; color: var(--dsw-alias-label-secondary, #6b7280); font-size: 11px; line-height: 17px; }
+.dshg-message[data-error="true"] { color: var(--dsw-alias-state-error-primary, #b3261e); }
 
 @media (prefers-reduced-motion: reduce) {
   .dshc-pointer { animation: none !important; transform: none !important; opacity: 1 !important; }
@@ -1433,6 +1659,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   .dshc-whale-spout { animation: none !important; }
   .dshc-deja-glow { animation: none !important; opacity: .45 !important; scale: 1 !important; }
   .dshc-deja-echo { animation: none !important; opacity: .55 !important; transform: none !important; }
+  .dshc-personal-glow { animation: none !important; opacity: .5 !important; transform: none !important; }
+  .dshc-personal-badge { animation: none !important; opacity: 1 !important; transform: translate(-50%, -115%) rotate(-3deg) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dshd-seal { animation: none !important; transform: none !important; }
@@ -1443,8 +1671,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 }
 `
 
-    const PLUGIN_VERSION = '1.3.0'
+    const PLUGIN_VERSION = '1.4.0'
     const SETTINGS_STORAGE_KEY = 'dsh-interaction-delights:settings:v1'
+    const HABITS_STORAGE_KEY = 'dsh-interaction-delights:habits:v1'
     const DEFAULT_SETTINGS = Object.freeze({
       quiet: false,
       composer: true,
@@ -1453,8 +1682,79 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       pulses: true,
       confetti: true,
       duration: 'normal',
+      customTrigger: '',
+      customStamp: '',
+      customTone: 'classic',
+      favoriteEgg: '',
     })
     const DURATION_SCALES = Object.freeze({ short: 0.7, normal: 1, long: 1.5 })
+    const CUSTOM_TONES = ['classic', 'green', 'blue', 'amber']
+    const RESERVED_TRIGGERS = new Set([
+      'megacook', 'swarm it', 'zerg it', 'tokens', 'hallucinate',
+      'ship it', 'context window', 'eureka', 'whale', 'deja vu',
+    ])
+    const PERSONAL_EGGS = [
+      {
+        id: 'regular',
+        tone: 'classic',
+        name: { zh: '常客章', en: 'Regular' },
+        badge: { zh: '又见面了', en: 'Back again' },
+        hint: { zh: '来过 3 天', en: 'Visit on 3 different days' },
+        unlocked: (habits) => habits.daysSeen.length >= 3,
+      },
+      {
+        id: 'stamp_addict',
+        tone: 'blue',
+        name: { zh: '盖章上瘾', en: 'Stamp happy' },
+        badge: { zh: '再来一章', en: 'One more' },
+        hint: { zh: '点印章 3 次', en: 'Click a stamp 3 times' },
+        unlocked: (habits) => habits.stampClicks >= 3,
+      },
+      {
+        id: 'token_lover',
+        tone: 'amber',
+        name: { zh: '白饭续碗', en: 'Rice refill' },
+        badge: { zh: '白饭+1', en: 'Rice +1' },
+        hint: { zh: '触发 tokens 3 次', en: 'Trigger tokens 3 times' },
+        unlocked: (habits) => (habits.triggers.tokens || 0) >= 3,
+      },
+      {
+        id: 'trigger_hunter',
+        tone: 'green',
+        name: { zh: '彩蛋猎手', en: 'Egg hunter' },
+        badge: { zh: '彩蛋猎人', en: 'Egg hunter' },
+        hint: { zh: '任意触发 5 次', en: 'Fire any trigger 5 times' },
+        unlocked: (habits) => habitTotalTriggers(habits) >= 5,
+      },
+      {
+        id: 'night_owl',
+        tone: 'classic',
+        name: { zh: '夜猫子', en: 'Night owl' },
+        badge: { zh: '该歇会儿了', en: 'Time to rest' },
+        hint: { zh: '19 点后操作 3 次', en: '3 actions after 19:00' },
+        unlocked: (habits) => habitEveningCount(habits) >= 3,
+      },
+      {
+        id: 'quiet_walker',
+        tone: 'blue',
+        name: { zh: '摸鱼侦探', en: 'Break detective' },
+        badge: { zh: '摸鱼中', en: 'On a break' },
+        hint: { zh: '开启安静模式 2 次', en: 'Enter quiet mode twice' },
+        unlocked: (habits) => habits.quietOn >= 2,
+      },
+    ]
+    const HABITS_DAYS_LIMIT = 90
+    const DEFAULT_HABITS = Object.freeze({
+      version: 1,
+      daysSeen: [],
+      totalVisits: 0,
+      stampClicks: 0,
+      fortuneClicks: 0,
+      settingsOpens: 0,
+      quietOn: 0,
+      triggers: {},
+      activeHours: Array.from({ length: 24 }, () => 0),
+    })
     const SETTINGS_COPY = {
       zh: {
         button: '彩蛋设置',
@@ -1479,6 +1779,37 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         normal: '标准',
         long: '长',
         close: '关闭',
+        tabs: { layers: '图层', mine: '我的彩蛋' },
+        profile: '本地画像',
+        profileHint: '只统计操作次数，不读聊天或工具内容，全部留在本机。',
+        visits: '来过 {days} 天 · 连续 {streak} 天',
+        actions: '触发 {triggers} 次 · 点章 {clicks} 次',
+        topTrigger: '最常触发：{name}（{count} 次）',
+        topHour: '最常来的时段：{hour} 点',
+        noHabits: '还没有足够的数据，先随便玩玩。',
+        unlockedTitle: '习惯解锁的专属章',
+        unlocked: '已解锁',
+        locked: '未解锁',
+        equipHint: '点一枚已解锁的章，替换“已阅 / 收工 / 下一把”这类中性章。',
+        equipped: '我的回响章',
+        customTitle: '自定义专属彩蛋',
+        customHint: '在输入框末尾输入你的触发词，就会弹出你自己的印章。',
+        customTriggerLabel: '专属触发词',
+        customTriggerPlaceholder: '例如：老板来了',
+        customStampLabel: '专属印章文字',
+        customStampPlaceholder: '例如：摸鱼中',
+        customToneLabel: '印章颜色',
+        toneClassic: '朱红',
+        toneGreen: '翠绿',
+        toneBlue: '靛蓝',
+        toneAmber: '琥珀',
+        saveCustom: '保存我的彩蛋',
+        saved: '已保存',
+        customNeedBoth: '触发词和印章文字要一起填，或一起留空。',
+        customReserved: '这是内置触发词，换一个只属于你的吧。',
+        customTooLong: '触发词最多 24 个字符，印章文字最多 12 个。',
+        resetHabits: '清空习惯数据',
+        resetDone: '已清空',
         footer: 'Interaction delights · 本机设置',
       },
       en: {
@@ -1504,8 +1835,60 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         normal: 'Normal',
         long: 'Long',
         close: 'Close',
+        tabs: { layers: 'Layers', mine: 'My eggs' },
+        profile: 'Local profile',
+        profileHint: 'Only action counts are stored here. No chat or tool content is read, and nothing leaves this device.',
+        visits: 'Seen on {days} days · {streak}-day streak',
+        actions: '{triggers} triggers · {clicks} stamp clicks',
+        topTrigger: 'Top trigger: {name} ({count}×)',
+        topHour: 'Usual hour: {hour}:00',
+        noHabits: 'Not enough data yet. Go press something.',
+        unlockedTitle: 'Habit-unlocked stamps',
+        unlocked: 'Unlocked',
+        locked: 'Locked',
+        equipHint: 'Click an unlocked stamp to replace neutral stamps such as Reviewed / Wrapped / Next up.',
+        equipped: 'My signature stamp',
+        customTitle: 'Custom personal delight',
+        customHint: 'End your draft with your own trigger to pop your own badge.',
+        customTriggerLabel: 'Personal trigger',
+        customTriggerPlaceholder: 'e.g. boss is here',
+        customStampLabel: 'Badge text',
+        customStampPlaceholder: 'e.g. on a break',
+        customToneLabel: 'Badge color',
+        toneClassic: 'Vermilion',
+        toneGreen: 'Green',
+        toneBlue: 'Blue',
+        toneAmber: 'Amber',
+        saveCustom: 'Save my delight',
+        saved: 'Saved',
+        customNeedBoth: 'Fill in both the trigger and the badge text, or clear both.',
+        customReserved: 'That is a built-in trigger. Pick one that is yours.',
+        customTooLong: 'Trigger max is 24 characters; badge text max is 12.',
+        resetHabits: 'Clear habit data',
+        resetDone: 'Cleared',
         footer: 'Interaction delights · local settings',
       },
+    }
+
+    function normalizeTriggerText(value) {
+      return String(value || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+    }
+
+    function clampText(value, max) {
+      return Array.from(String(value || '').trim()).slice(0, max).join('')
+    }
+
+    function isValidCustomTrigger(value) {
+      const raw = String(value || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim()
+      if (!raw) return true
+      if (Array.from(raw).length > 24) return false
+      return !RESERVED_TRIGGERS.has(normalizeTriggerText(raw))
     }
 
     function sanitizeSettings(raw) {
@@ -1517,6 +1900,17 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       if (value.duration === 'short' || value.duration === 'normal' || value.duration === 'long') {
         next.duration = value.duration
       }
+      const trigger = String(value.customTrigger || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim()
+      const stamp = clampText(value.customStamp, 12)
+      if (trigger && stamp && isValidCustomTrigger(trigger)) {
+        next.customTrigger = trigger
+        next.customStamp = stamp
+      } else {
+        next.customTrigger = ''
+        next.customStamp = ''
+      }
+      next.customTone = CUSTOM_TONES.includes(value.customTone) ? value.customTone : 'classic'
+      next.favoriteEgg = PERSONAL_EGGS.some((egg) => egg.id === value.favoriteEgg) ? value.favoriteEgg : ''
       return next
     }
 
@@ -1554,6 +1948,171 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     function durationScale(settings) {
       return DURATION_SCALES[settings && settings.duration] || 1
     }
+
+    function cloneDefaultHabits() {
+      return {
+        ...DEFAULT_HABITS,
+        daysSeen: [],
+        triggers: {},
+        activeHours: Array.from({ length: 24 }, () => 0),
+      }
+    }
+
+    function sanitizeHabits(raw) {
+      const value = raw && typeof raw === 'object' ? raw : {}
+      const seen = Array.isArray(value.daysSeen)
+        ? [...new Set(value.daysSeen.filter((day) => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))]
+          .sort()
+          .slice(-HABITS_DAYS_LIMIT)
+        : []
+      const triggers = {}
+      if (value.triggers && typeof value.triggers === 'object') {
+        for (const [key, count] of Object.entries(value.triggers)) {
+          if (typeof count === 'number' && Number.isFinite(count) && count > 0) triggers[String(key)] = Math.floor(count)
+        }
+      }
+      const count = (input) => (typeof input === 'number' && Number.isFinite(input) && input > 0 ? Math.floor(input) : 0)
+      const activeHours = Array.from({ length: 24 }, (_, hour) => {
+        const source = value.activeHours
+        return Array.isArray(source) ? count(source[hour]) : 0
+      })
+      return {
+        version: 1,
+        daysSeen: seen,
+        totalVisits: count(value.totalVisits),
+        stampClicks: count(value.stampClicks),
+        fortuneClicks: count(value.fortuneClicks),
+        settingsOpens: count(value.settingsOpens),
+        quietOn: count(value.quietOn),
+        triggers,
+        activeHours,
+      }
+    }
+
+    function localDateKey(date) {
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+      ].join('-')
+    }
+
+    function habitTotalTriggers(habits) {
+      return Object.values(habits.triggers || {}).reduce((sum, value) => sum + (Number(value) || 0), 0)
+    }
+
+    function habitEveningCount(habits) {
+      return (habits.activeHours || []).slice(19).reduce((sum, value) => sum + (Number(value) || 0), 0)
+    }
+
+    function habitDayStreak(habits, now = new Date()) {
+      const seen = new Set(habits.daysSeen || [])
+      const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      let streak = 0
+      while (seen.has(localDateKey(cursor))) {
+        streak += 1
+        cursor.setDate(cursor.getDate() - 1)
+      }
+      return streak
+    }
+
+    function habitTopHour(habits) {
+      let top = null
+      let best = 0
+      for (const [hour, value] of (habits.activeHours || []).entries()) {
+        if (value > best) {
+          best = value
+          top = hour
+        }
+      }
+      return top === null ? null : { hour: top, count: best }
+    }
+
+    function habitTopTrigger(habits) {
+      const entries = Object.entries(habits.triggers || {}).sort((a, b) => b[1] - a[1])
+      return entries.length > 0 ? { name: entries[0][0], count: entries[0][1] } : null
+    }
+
+    function unlockedPersonalEggs(habits) {
+      return PERSONAL_EGGS.filter((egg) => {
+        try { return egg.unlocked(habits) } catch { return false }
+      })
+    }
+
+    function resolvePersonalEgg(settings, habits) {
+      const unlocked = unlockedPersonalEggs(habits)
+      if (unlocked.length === 0) return null
+      return unlocked.find((egg) => egg.id === settings.favoriteEgg) || unlocked[0]
+    }
+
+    let currentHabits = (() => {
+      try {
+        return sanitizeHabits(JSON.parse(window.localStorage.getItem(HABITS_STORAGE_KEY) || 'null'))
+      } catch {
+        return cloneDefaultHabits()
+      }
+    })()
+    const habitSubscribers = new Set()
+
+    function writeHabits(next) {
+      if (JSON.stringify(next) === JSON.stringify(currentHabits)) return
+      currentHabits = next
+      try { window.localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)) } catch {}
+      for (const listener of [...habitSubscribers]) {
+        try { listener() } catch {}
+      }
+    }
+
+    function recordHabit(kind, detail = null, now = new Date()) {
+      const next = {
+        ...currentHabits,
+        daysSeen: currentHabits.daysSeen.slice(),
+        triggers: { ...currentHabits.triggers },
+        activeHours: currentHabits.activeHours.slice(),
+      }
+      const hour = now.getHours()
+      if (hour >= 0 && hour < 24) next.activeHours[hour] += 1
+      if (kind === 'visit') {
+        next.totalVisits += 1
+        const day = localDateKey(now)
+        if (!next.daysSeen.includes(day)) {
+          next.daysSeen.push(day)
+          next.daysSeen.sort()
+          if (next.daysSeen.length > HABITS_DAYS_LIMIT) next.daysSeen = next.daysSeen.slice(-HABITS_DAYS_LIMIT)
+        }
+      } else if (kind === 'stampClick') {
+        next.stampClicks += 1
+      } else if (kind === 'fortuneClick') {
+        next.fortuneClicks += 1
+      } else if (kind === 'settingsOpen') {
+        next.settingsOpens += 1
+      } else if (kind === 'quietOn') {
+        next.quietOn += 1
+      } else if (kind === 'trigger') {
+        const key = String(detail || 'other')
+        next.triggers[key] = (next.triggers[key] || 0) + 1
+      } else {
+        return
+      }
+      writeHabits(next)
+    }
+
+    function resetHabitStore() {
+      writeHabits(cloneDefaultHabits())
+    }
+
+    function useDelightHabits() {
+      const [value, setValue] = useState(currentHabits)
+      useEffect(() => {
+        const sync = () => setValue(currentHabits)
+        habitSubscribers.add(sync)
+        sync()
+        return () => { habitSubscribers.delete(sync) }
+      }, [])
+      return value
+    }
+
+    let visitRecorded = false
 
     const TURN_STAMP_WORDS = {
       zh: {
@@ -1673,6 +2232,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           title: hint,
           'aria-label': label + ' · ' + hint,
           onClick: () => {
+            recordHabit('fortuneClick')
             setOffset((value) => value + 1)
             setPulse((value) => value + 1)
           },
@@ -1693,19 +2253,267 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       })
     }
 
+    function fillTemplate(template, values) {
+      return String(template || '').replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''))
+    }
+
+    function PersonalEggsPanel({ copy, language, settings, habits, updateSettings }) {
+      const [triggerDraft, setTriggerDraft] = useState(settings.customTrigger)
+      const [stampDraft, setStampDraft] = useState(settings.customStamp)
+      const [toneDraft, setToneDraft] = useState(settings.customTone)
+      const [message, setMessage] = useState('')
+      const [messageError, setMessageError] = useState(false)
+      const [resetDone, setResetDone] = useState(false)
+
+      useEffect(() => {
+        setTriggerDraft(settings.customTrigger)
+        setStampDraft(settings.customStamp)
+        setToneDraft(settings.customTone)
+      }, [settings.customTrigger, settings.customStamp, settings.customTone])
+
+      const unlocked = unlockedPersonalEggs(habits)
+      const unlockedIds = new Set(unlocked.map((egg) => egg.id))
+      const active = resolvePersonalEgg(settings, habits)
+      const triggerTotal = habitTotalTriggers(habits)
+      const topTrigger = habitTopTrigger(habits)
+      const topHour = habitTopHour(habits)
+      const topName = topTrigger
+        ? (topTrigger.name === 'personal' ? (language === 'zh' ? '专属彩蛋' : 'Personal delight') : topTrigger.name)
+        : ''
+      const stats = [
+        fillTemplate(copy.visits, { days: habits.daysSeen.length, streak: habitDayStreak(habits) }),
+        fillTemplate(copy.actions, { triggers: triggerTotal, clicks: habits.stampClicks }),
+      ]
+      if (topTrigger) stats.push(fillTemplate(copy.topTrigger, { name: topName, count: topTrigger.count }))
+      if (topHour) stats.push(fillTemplate(copy.topHour, { hour: topHour.hour }))
+
+      const eggRows = PERSONAL_EGGS.map((egg) => {
+        const isUnlocked = unlockedIds.has(egg.id)
+        const equipped = isUnlocked && active && active.id === egg.id
+        return h(
+          'button',
+          {
+            key: egg.id,
+            type: 'button',
+            className: 'dshg-egg',
+            'data-unlocked': isUnlocked,
+            'data-equipped': equipped,
+            'aria-pressed': equipped,
+            disabled: !isUnlocked,
+            title: isUnlocked ? copy.equipHint : egg.hint[language],
+            onClick: () => { if (isUnlocked) updateSettings({ favoriteEgg: egg.id }) },
+          },
+          h(
+            'span',
+            { className: 'dshg-egg-main' },
+            h('span', { className: 'dshg-egg-name' }, egg.name[language] || egg.name.en),
+            h('span', { className: 'dshg-egg-badge', 'data-tone': egg.tone }, egg.badge[language] || egg.badge.en),
+          ),
+          h(
+            'span',
+            { className: 'dshg-egg-hint' },
+            isUnlocked ? (equipped ? copy.equipped : copy.unlocked) : egg.hint[language],
+          ),
+        )
+      })
+
+      const saveCustom = () => {
+        const trigger = triggerDraft.replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim()
+        const stamp = stampDraft.trim()
+        if (!trigger && !stamp) {
+          updateSettings({ customTrigger: '', customStamp: '', customTone: toneDraft })
+          setMessage(copy.saved)
+          setMessageError(false)
+          return
+        }
+        if (!trigger || !stamp) {
+          setMessage(copy.customNeedBoth)
+          setMessageError(true)
+          return
+        }
+        if (Array.from(trigger).length > 24 || Array.from(stamp).length > 12) {
+          setMessage(copy.customTooLong)
+          setMessageError(true)
+          return
+        }
+        if (!isValidCustomTrigger(trigger)) {
+          setMessage(copy.customReserved)
+          setMessageError(true)
+          return
+        }
+        updateSettings({ customTrigger: trigger, customStamp: stamp, customTone: toneDraft })
+        setMessage(copy.saved)
+        setMessageError(false)
+      }
+
+      const toneLabels = {
+        classic: copy.toneClassic,
+        green: copy.toneGreen,
+        blue: copy.toneBlue,
+        amber: copy.toneAmber,
+      }
+
+      return h(
+        Fragment,
+        null,
+        h(
+          'div',
+          { className: 'dshg-group' },
+          h('h3', { className: 'dshg-group-title' }, copy.profile),
+          h('p', { className: 'dshg-row-hint' }, copy.profileHint),
+          h(
+            'div',
+            { className: 'dshg-profile' },
+            stats.map((line, index) => h('div', { key: index, className: 'dshg-profile-line' }, line)),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshg-reset',
+                onClick: () => {
+                  resetHabitStore()
+                  setResetDone(true)
+                  setMessage('')
+                  setMessageError(false)
+                },
+              },
+              resetDone ? copy.resetDone : copy.resetHabits,
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'dshg-group' },
+          h('h3', { className: 'dshg-group-title' }, copy.unlockedTitle),
+          h('p', { className: 'dshg-row-hint' }, copy.equipHint),
+          h('div', { className: 'dshg-eggs' }, eggRows),
+        ),
+        h(
+          'div',
+          { className: 'dshg-group' },
+          h('h3', { className: 'dshg-group-title' }, copy.customTitle),
+          h('p', { className: 'dshg-row-hint' }, copy.customHint),
+          h(
+            'label',
+            { className: 'dshg-field' },
+            h('span', { className: 'dshg-field-label' }, copy.customTriggerLabel),
+            h('input', {
+              className: 'dshg-input',
+              type: 'text',
+              value: triggerDraft,
+              maxLength: 24,
+              placeholder: copy.customTriggerPlaceholder,
+              onChange: (event) => { setMessage(''); setTriggerDraft(event.target.value) },
+            }),
+          ),
+          h(
+            'label',
+            { className: 'dshg-field' },
+            h('span', { className: 'dshg-field-label' }, copy.customStampLabel),
+            h('input', {
+              className: 'dshg-input',
+              type: 'text',
+              value: stampDraft,
+              maxLength: 12,
+              placeholder: copy.customStampPlaceholder,
+              onChange: (event) => { setMessage(''); setStampDraft(event.target.value) },
+            }),
+          ),
+          h(
+            'div',
+            { className: 'dshg-field' },
+            h('span', { className: 'dshg-field-label' }, copy.customToneLabel),
+            h(
+              'div',
+              { className: 'dshg-segment dshg-tone-segment', role: 'group', 'aria-label': copy.customToneLabel },
+              CUSTOM_TONES.map((tone) => h(
+                'button',
+                {
+                  key: tone,
+                  type: 'button',
+                  className: 'dshg-seg-btn dshg-tone-btn',
+                  'aria-pressed': toneDraft === tone,
+                  onClick: () => { setToneDraft(tone); setMessage('') },
+                },
+                h('span', { className: 'dshg-tone-dot', 'data-tone': tone, 'aria-hidden': 'true' }),
+                toneLabels[tone],
+              )),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'dshg-actions' },
+            h('button', { type: 'button', className: 'dshg-save', onClick: saveCustom }, copy.saveCustom),
+          ),
+          message
+            ? h(
+              'div',
+              {
+                className: 'dshg-message',
+                'data-error': String(messageError),
+                role: 'status',
+                'aria-live': 'polite',
+              },
+              message,
+            )
+            : null,
+        ),
+      )
+    }
+
     function DelightsSettingsButton({ locale, useDocumentPortal, useMobile }) {
       const language = languageOf(locale)
       const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en
       const settings = useDelightSettings()
+      const habits = useDelightHabits()
       const Portal = useDocumentPortal()
       const mobile = useMobile()
       const [open, setOpen] = useState(false)
+      const [tab, setTab] = useState('layers')
+      const buttonRef = useRef(null)
+      const dialogRef = useRef(null)
+      const previousFocusRef = useRef(null)
 
       useEffect(() => {
         if (!open) return undefined
-        const onKey = (event) => { if (event.key === 'Escape') setOpen(false) }
+        const dialog = dialogRef.current
+        if (dialog && typeof dialog.focus === 'function') dialog.focus()
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            setOpen(false)
+            return
+          }
+          if (event.key !== 'Tab' || !dialog) return
+          const focusables = Array.from(
+            dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+          ).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0)
+          if (focusables.length === 0) {
+            event.preventDefault()
+            dialog.focus()
+            return
+          }
+          const active = window.document.activeElement
+          const activeIndex = focusables.indexOf(active)
+          if (activeIndex === -1) {
+            event.preventDefault()
+            ;(event.shiftKey ? focusables[focusables.length - 1] : focusables[0]).focus()
+            return
+          }
+          if (!event.shiftKey && activeIndex === focusables.length - 1) {
+            event.preventDefault()
+            focusables[0].focus()
+          } else if (event.shiftKey && activeIndex === 0) {
+            event.preventDefault()
+            focusables[focusables.length - 1].focus()
+          }
+        }
         window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
+        return () => {
+          window.removeEventListener('keydown', onKey)
+          const previous = previousFocusRef.current
+          if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus()
+          else if (buttonRef.current && buttonRef.current.isConnected && typeof buttonRef.current.focus === 'function') buttonRef.current.focus()
+        }
       }, [open])
 
       const toggleRow = (key, title, hint) => h(
@@ -1720,7 +2528,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(SettingSwitch, {
           label: title,
           checked: settings[key],
-          onChange: (checked) => updateDelightSettings({ [key]: checked }),
+          onChange: (checked) => {
+            if (key === 'quiet' && checked) recordHabit('quietOn')
+            updateDelightSettings({ [key]: checked })
+          },
         }),
       )
 
@@ -1736,7 +2547,13 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             title: copy.button,
             'aria-label': copy.button,
             'aria-expanded': open,
-            onClick: () => setOpen((value) => !value),
+            ref: buttonRef,
+            onClick: () => {
+              const next = !open
+              if (next) previousFocusRef.current = window.document.activeElement
+              setOpen(next)
+              if (next) recordHabit('settingsOpen')
+            },
           },
           h('span', { className: 'dshg-button-icon', 'aria-hidden': 'true' }, '⚙'),
           mobile ? null : h('span', null, copy.button),
@@ -1754,6 +2571,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 role: 'dialog',
                 'aria-modal': true,
                 'aria-label': copy.title,
+                tabIndex: -1,
+                ref: dialogRef,
                 onClick: (event) => event.stopPropagation(),
               },
               h(
@@ -1777,37 +2596,89 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                   '×',
                 ),
               ),
-              h('div', { className: 'dshg-group' }, toggleRow('quiet', copy.quiet, copy.quietHint)),
               h(
                 'div',
-                { className: 'dshg-group' },
-                h('h3', { className: 'dshg-group-title' }, copy.layers),
-                toggleRow('composer', copy.composer, copy.composerHint),
-                toggleRow('stamps', copy.stamps, copy.stampsHint),
-                toggleRow('fortune', copy.fortune, copy.fortuneHint),
-                toggleRow('pulses', copy.pulses, copy.pulsesHint),
-                toggleRow('confetti', copy.confetti, copy.confettiHint),
+                {
+                  className: 'dshg-tabs',
+                  role: 'tablist',
+                  onKeyDown: (event) => {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                    event.preventDefault()
+                    const next = tab === 'layers' ? 'mine' : 'layers'
+                    setTab(next)
+                    window.setTimeout(() => {
+                      const target = dialogRef.current && dialogRef.current.querySelector('#dshg-tab-' + next)
+                      if (target && typeof target.focus === 'function') target.focus()
+                    }, 0)
+                  },
+                },
+                ['layers', 'mine'].map((key) => h(
+                  'button',
+                  {
+                    key,
+                    type: 'button',
+                    role: 'tab',
+                    className: 'dshg-tab',
+                    'aria-selected': tab === key,
+                    'aria-controls': 'dshg-panel-' + key,
+                    id: 'dshg-tab-' + key,
+                    tabIndex: tab === key ? 0 : -1,
+                    onClick: () => setTab(key),
+                  },
+                  copy.tabs[key],
+                )),
               ),
               h(
                 'div',
-                { className: 'dshg-group' },
-                h('h3', { className: 'dshg-group-title' }, copy.duration),
-                h('p', { className: 'dshg-row-hint' }, copy.durationHint),
-                h(
-                  'div',
-                  { className: 'dshg-segment', role: 'group', 'aria-label': copy.duration },
-                  durations.map((value) => h(
-                    'button',
-                    {
-                      key: value,
-                      type: 'button',
-                      className: 'dshg-seg-btn',
-                      'aria-pressed': settings.duration === value,
-                      onClick: () => updateDelightSettings({ duration: value }),
-                    },
-                    copy[value],
-                  )),
-                ),
+                {
+                  role: 'tabpanel',
+                  id: 'dshg-panel-' + tab,
+                  'aria-labelledby': 'dshg-tab-' + tab,
+                },
+                tab === 'mine'
+                  ? h(PersonalEggsPanel, {
+                      copy,
+                      language,
+                      settings,
+                      habits,
+                      updateSettings: updateDelightSettings,
+                    })
+                  : h(
+                    Fragment,
+                    null,
+                    h('div', { className: 'dshg-group' }, toggleRow('quiet', copy.quiet, copy.quietHint)),
+                    h(
+                      'div',
+                      { className: 'dshg-group' },
+                      h('h3', { className: 'dshg-group-title' }, copy.layers),
+                      toggleRow('composer', copy.composer, copy.composerHint),
+                      toggleRow('stamps', copy.stamps, copy.stampsHint),
+                      toggleRow('fortune', copy.fortune, copy.fortuneHint),
+                      toggleRow('pulses', copy.pulses, copy.pulsesHint),
+                      toggleRow('confetti', copy.confetti, copy.confettiHint),
+                    ),
+                    h(
+                      'div',
+                      { className: 'dshg-group' },
+                      h('h3', { className: 'dshg-group-title' }, copy.duration),
+                      h('p', { className: 'dshg-row-hint' }, copy.durationHint),
+                      h(
+                        'div',
+                        { className: 'dshg-segment', role: 'group', 'aria-label': copy.duration },
+                        durations.map((value) => h(
+                          'button',
+                          {
+                            key: value,
+                            type: 'button',
+                            className: 'dshg-seg-btn',
+                            'aria-pressed': settings.duration === value,
+                            onClick: () => updateDelightSettings({ duration: value }),
+                          },
+                          copy[value],
+                        )),
+                      ),
+                    ),
+                  ),
               ),
               h(
                 'div',
@@ -1879,11 +2750,20 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const stampKey = useChat((snapshot) => stampKeyForReply(replyTextForTurn(snapshot, turnNumber), seq))
       const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
       const settings = useDelightSettings()
+      const habits = useDelightHabits()
 
       if (!stampKey || settings.quiet || !settings.stamps) return null
       const words = TURN_STAMP_WORDS[language] || TURN_STAMP_WORDS.en
-      const word = words[stampKey] || words.reviewed
-      const tone = STAMP_TONES[stampKey] || 'classic'
+      let word = words[stampKey] || words.reviewed
+      let tone = STAMP_TONES[stampKey] || 'classic'
+      const fallback = STAMP_FALLBACK_KEYS.includes(stampKey)
+      if (fallback) {
+        const personal = resolvePersonalEgg(settings, habits)
+        if (personal) {
+          word = personal.badge[language] || personal.badge.zh
+          tone = personal.tone
+        }
+      }
 
       if (reducedMotion || !settings.confetti) {
         return h(
@@ -1908,7 +2788,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           'data-tone': tone,
           title: hint,
           'aria-label': word + ' · ' + hint,
-          onClick: () => celebration.replay(sessionId, seq),
+          onClick: () => {
+            recordHabit('stampClick')
+            celebration.replay(sessionId, seq)
+          },
         },
         h('span', { 'aria-hidden': 'true' }, word),
       )
@@ -2134,7 +3017,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           if (!root || !root.isConnected) return
 
           const projection = projectComposer(root)
-          const hit = triggerAtEnd(projection.text)
+          const hit = triggerAtEnd(projection.text, settings.customTrigger)
 
           if (!state.initialized) {
             state.initialized = true
@@ -2160,11 +3043,15 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           const measured = measureTrigger(projection, hit.start, hit.token)
           if (!measured) return
           state.signature = signature
+          recordHabit('trigger', hit.kind)
 
           const id = ++sequence.current
+          const personal = hit.kind === 'personal'
+            ? { stamp: settings.customStamp || '我的彩蛋', tone: settings.customTone || 'classic' }
+            : {}
           setBursts((previous) => [
             ...previous.filter((burst) => burst.kind !== hit.kind),
-            { id, kind: hit.kind, token: hit.token, ...measured },
+            { id, kind: hit.kind, token: hit.token, ...measured, ...personal },
           ])
 
           const highlightName = HIGHLIGHT_BY_KIND[hit.kind] || null
@@ -2196,7 +3083,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           cancelled = true
           window.cancelAnimationFrame(frame)
         }
-      }, [draft, draftRev, sessionId, enabled])
+      }, [draft, draftRev, sessionId, enabled, settings.customTrigger, settings.customStamp, settings.customTone])
 
       const latest = bursts.length > 0 ? bursts[bursts.length - 1] : null
       const activeLocale = locale && typeof locale.getSnapshot === 'function'
@@ -2234,6 +3121,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        if (!visitRecorded) {
+          visitRecorded = true
+          recordHabit('visit')
+        }
         ctx.slots.inject('conversation.input.overlay', () =>
           ctx.slots.register(
             {
@@ -2303,6 +3194,23 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         runtimePulseText,
         consumeRuntimeSnapshot,
         runtimeEventMatchesSession,
+        personalTriggerAtEnd,
+        triggerAtEnd,
+        HABITS_STORAGE_KEY,
+        PERSONAL_EGGS,
+        isValidCustomTrigger,
+        normalizeTriggerText,
+        sanitizeHabits,
+        getHabits: () => currentHabits,
+        recordHabit,
+        resetHabits: resetHabitStore,
+        habitTotalTriggers,
+        habitEveningCount,
+        habitDayStreak,
+        habitTopHour,
+        habitTopTrigger,
+        unlockedPersonalEggs,
+        resolvePersonalEgg,
         SESSION_FORTUNES,
         SETTINGS_COPY,
         getSettings: () => currentSettings,

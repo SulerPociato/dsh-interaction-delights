@@ -87,6 +87,10 @@ test('settings default, sanitize, and persist', () => {
     pulses: true,
     confetti: true,
     duration: 'long',
+    customTrigger: '',
+    customStamp: '',
+    customTone: 'classic',
+    favoriteEgg: '',
   })
   api.updateSettings({ quiet: true, duration: 'short' })
   assert.equal(api.getSettings().quiet, true)
@@ -95,7 +99,19 @@ test('settings default, sanitize, and persist', () => {
   assert.equal(api.durationScale({ duration: 'long' }), 1.5)
   assert.deepEqual(
     api.sanitizeSettings({ quiet: false, composer: false, duration: 'wat' }),
-    { quiet: false, composer: false, stamps: true, fortune: true, pulses: true, confetti: true, duration: 'normal' },
+    {
+      quiet: false,
+      composer: false,
+      stamps: true,
+      fortune: true,
+      pulses: true,
+      confetti: true,
+      duration: 'normal',
+      customTrigger: '',
+      customStamp: '',
+      customTone: 'classic',
+      favoriteEgg: '',
+    },
   )
 })
 
@@ -155,6 +171,85 @@ test('reduced-motion stamps are static and never buttons', () => {
   assert.equal(rendered.type, 'span')
   assert.equal(rendered.props['data-static'], '')
   assert.equal(rendered.props.onClick, undefined)
+})
+
+test('personal trigger must be trailing, valid, and not a built-in trigger', () => {
+  const api = loadClient().mod.__testing
+  assert.equal(api.isValidCustomTrigger('老板来了'), true)
+  assert.equal(api.isValidCustomTrigger('tokens'), false)
+  assert.equal(api.isValidCustomTrigger(''), true)
+  assert.equal(api.triggerAtEnd('老板来了', '老板来了').kind, 'personal')
+  assert.equal(api.triggerAtEnd('好了 老板来了', '老板来了').kind, 'personal')
+  assert.equal(api.triggerAtEnd('x老板来了', '老板来了'), null)
+  assert.equal(api.triggerAtEnd('老板来了。', '老板来了'), null)
+  assert.equal(api.triggerAtEnd('tokens', 'tokens').kind, 'tokens')
+  assert.equal(api.triggerAtEnd('ship it', '').kind, 'ship')
+  assert.equal(api.triggerAtEnd('ship it', 'it').kind, 'ship')
+  assert.equal(api.triggerAtEnd('swarm it', 'it').kind, 'swarm')
+  assert.equal(api.triggerAtEnd('context window', 'window').kind, 'window')
+  assert.equal(api.triggerAtEnd('deja vu', 'vu').kind, 'deja')
+  assert.equal(api.triggerAtEnd('it', 'it').kind, 'personal')
+})
+
+test('custom trigger and badge text are stored only as a complete pair', () => {
+  const env = loadClient()
+  const api = env.mod.__testing
+  api.updateSettings({ customTrigger: '老板来了', customStamp: '摸鱼中', customTone: 'green' })
+  assert.equal(api.getSettings().customTrigger, '老板来了')
+  assert.equal(api.getSettings().customStamp, '摸鱼中')
+  assert.equal(api.getSettings().customTone, 'green')
+  api.updateSettings({ customTrigger: 'tokens' })
+  assert.equal(api.getSettings().customTrigger, '')
+  assert.equal(api.getSettings().customStamp, '')
+  api.updateSettings({ customTrigger: '老板来了', customStamp: '', customTone: 'wat' })
+  assert.equal(api.getSettings().customTrigger, '')
+  assert.equal(api.getSettings().customTone, 'classic')
+  assert.equal(api.getSettings().favoriteEgg, '')
+})
+
+test('habit store counts only local actions, computes streaks, unlocks eggs, and resets', () => {
+  const env = loadClient(createStorage())
+  const api = env.mod.__testing
+  api.resetHabits()
+  const day1 = new Date(2026, 11, 26, 12, 0)
+  const day2 = new Date(2026, 11, 27, 12, 0)
+  const day3 = new Date(2026, 11, 28, 12, 0)
+  api.recordHabit('visit', null, day1)
+  api.recordHabit('visit', null, day2)
+  api.recordHabit('visit', null, day3)
+  for (let index = 0; index < 3; index++) api.recordHabit('stampClick', null, day3)
+  for (let index = 0; index < 3; index++) api.recordHabit('trigger', 'tokens', day3)
+  for (let index = 0; index < 2; index++) api.recordHabit('trigger', 'swarm', day3)
+  let habits = api.getHabits()
+  assert.equal(habits.daysSeen.length, 3)
+  assert.equal(api.habitDayStreak(habits, day3), 3)
+  assert.equal(api.habitTotalTriggers(habits), 5)
+  assert.equal(api.habitTopTrigger(habits).name, 'tokens')
+  assert.equal(api.habitTopHour(habits).hour, 12)
+  assert.deepEqual(
+    api.unlockedPersonalEggs(habits).map((egg) => egg.id).sort(),
+    ['regular', 'stamp_addict', 'token_lover', 'trigger_hunter'],
+  )
+  api.recordHabit('quietOn', null, day3)
+  api.recordHabit('quietOn', null, day3)
+  const evening = new Date(2026, 11, 28, 20, 30)
+  for (let index = 0; index < 3; index++) api.recordHabit('trigger', 'whale', evening)
+  habits = api.getHabits()
+  assert.equal(api.habitEveningCount(habits), 3)
+  assert.equal(api.unlockedPersonalEggs(habits).some((egg) => egg.id === 'night_owl'), true)
+  assert.equal(api.unlockedPersonalEggs(habits).some((egg) => egg.id === 'quiet_walker'), true)
+  assert.equal(api.resolvePersonalEgg(api.getSettings(), habits).id, 'regular')
+  api.updateSettings({ favoriteEgg: 'stamp_addict' })
+  assert.equal(api.resolvePersonalEgg(api.getSettings(), habits).id, 'stamp_addict')
+  const rendered = renderTurnSeal(env, { reply: '哈哈', seq: 0 })
+  assert.equal(textOf(rendered), '再来一章')
+  assert.equal(rendered.props['data-tone'], 'blue')
+  assert.equal(JSON.parse(env.storage.getItem(api.HABITS_STORAGE_KEY)).stampClicks, 3)
+  api.resetHabits()
+  assert.equal(api.getHabits().daysSeen.length, 0)
+  assert.equal(api.getHabits().stampClicks, 0)
+  assert.deepEqual(api.getHabits().triggers, {})
+  assert.equal(api.resolvePersonalEgg(api.getSettings(), api.getHabits()), null)
 })
 
 test('runtime snapshots ignore stale seq values and deliver only new events', () => {

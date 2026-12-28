@@ -4,9 +4,9 @@
 
 [源码仓库](https://github.com/SulerPociato/dsh-interaction-delights) · [English](README.en.md) · [更新日志](CHANGELOG.md)
 
-想做新的彩蛋？先看 [CONTRIBUTING.md](CONTRIBUTING.md)。1.3.0 还只有内置效果，创作者彩蛋包（manifest / 预览 GIF / 审核上架）是下一阶段计划。
+想做新的彩蛋？先看 [CONTRIBUTING.md](CONTRIBUTING.md)。1.4.0 已内置习惯画像、专属触发词与回响章；面向第三方的创作者彩蛋包（manifest / 预览 GIF / 审核上架）仍是下一阶段计划。
 
-> 社区开源插件，不是 DeepSeek 官方产品。当前版本 **1.3.0**，npm 包名 **`dsh-interaction-delights`**。
+> 社区开源插件，不是 DeepSeek 官方产品。当前版本 **1.4.0**，npm 包名 **`dsh-interaction-delights`**。
 
 ![四层交互彩蛋示意动画](docs/demo.gif)
 
@@ -29,7 +29,7 @@
 2. 点那枚印章，顶部落下一阵彩纸。
 3. 点标题旁的 `✦ 宜…` 会话签，会换下一签。
 4. 让助手调用一个工具。右下角会弹出 `工具收工`；命令非零退出、工具报错时弹红色 `工具翻车`，停留更久。
-5. 点输入框右下的 `⚙ 彩蛋设置`，可以逐层开关、开安静模式、改彩蛋时长。
+5. 点输入框右下的 `⚙ 彩蛋设置`，可以逐层开关、开安静模式、改彩蛋时长；切到「我的彩蛋」页看本地画像、解锁章和自定义专属彩蛋。
 
 ## 回复选章规则
 
@@ -47,7 +47,7 @@
 
 只看该回合最后一个真实助手回复的文本块；纯工具调用、推理块、失败和空回合不会盖章。
 
-## 设置面板（1.3.0）
+## 设置面板（1.4.0）
 
 入口在输入框工具行右侧的 `⚙ 彩蛋设置`，由 `conversation.input.right` 槽位渲染。设置保存在本地 `localStorage`：
 
@@ -62,6 +62,31 @@ dsh-interaction-delights:settings:v1
 - **彩蛋时长**：短（0.7×）/ 标准（1×）/ 长（1.5×），影响彩纸时长与回执停留时长。
 
 关闭「点击印章撒彩纸」后，印章仍显示，但变成不可点击的静态标记。设置只存本机浏览器，不上传。
+
+## 本地习惯画像与我的彩蛋（1.4.0）
+
+设置面板的「我的彩蛋」页只统计**操作次数**，数据存在本地 `localStorage`：
+
+```text
+dsh-interaction-delights:habits:v1
+```
+
+记录项：来过的日期、访问次数、点章次数、换会话签次数、打开设置次数、进入安静模式次数、各触发词次数、24 小时活跃分布。**不读消息正文、不读工具参数/输出、不发网络请求、不跨设备同步**。点「清空习惯数据」立即归零。
+
+习惯解锁的回响章（只替换 `已阅 / 收工 / 下一把` 这类中性章，具体结果章如 `全绿`、`存疑` 不会被抢）：
+
+| 专属章 | 解锁条件 | 印章文字 |
+| --- | --- | --- |
+| 常客章 | 来过 3 个不同日期 | `又见面了` |
+| 盖章上瘾 | 点印章 3 次 | `再来一章` |
+| 白饭续碗 | 触发 `tokens` 3 次 | `白饭+1` |
+| 彩蛋猎手 | 任意触发 5 次 | `彩蛋猎人` |
+| 夜猫子 | 19 点后操作 3 次 | `该歇会儿了` |
+| 摸鱼侦探 | 开启安静模式 2 次 | `摸鱼中` |
+
+已解锁的章可以在页面里点选，设为「我的回响章」；不选则按上表顺序取第一枚已解锁的。
+
+**自定义专属彩蛋**：填「专属触发词 + 专属印章文字 + 颜色（朱红/翠绿/靛蓝/琥珀）」并保存。在输入框末尾输入你的触发词，字上会浮出你自己的印章。触发词不能是内置 10 个保留词，最多 24 个字符；印章文字最多 12 个字符；两个字段必须一起填或一起清空。匹配规则与内置触发词一致：必须位于草稿末尾，前面是开头或非文字字符。若自定义词恰好是内置词的后缀（例如 `it`），内置词优先：`ship it` 仍放火箭，单独输入 `it` 才弹你的专属印章。
 
 ## 触发词动画（输入框）
 
@@ -101,7 +126,7 @@ GET /api/dsh-interaction-delights/runtime
 
 ### 本地目录 / ZIP
 
-1. 解压 `dsh-interaction-delights-1.3.0.zip`，得到包含 `package.json` 的插件目录。
+1. 解压 `dsh-interaction-delights-1.4.0.zip`（或从 [GitHub 仓库](https://github.com/SulerPociato/dsh-interaction-delights) 获取源码），得到包含 `package.json` 的插件目录。
 2. DSH → **插件** → **添加插件** → 选择该目录。
 3. 确认 **交互彩蛋 / Interaction delights** 已启用；如果界面没立刻更新，重新打开 DSH 或新开会话。
 
@@ -118,7 +143,7 @@ npm publish --access public
 dsh plugin --profile desktop add dsh-interaction-delights
 ```
 
-当前工作区版已完成包名、LICENSE、CHANGELOG、issue 模板和打包元数据；公开发布前仍需账号登录与创建公开仓库，见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
+GitHub 仓库已经公开：[SulerPociato/dsh-interaction-delights](https://github.com/SulerPociato/dsh-interaction-delights)。npm 尚未实际发布，发布前仍需账号登录，见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ## 兼容与边界
 
@@ -138,7 +163,7 @@ node --check index.js
 node --test test/delights.test.mjs
 ```
 
-测试覆盖：设置默认值/清洗/持久化、按回复选章与颜色、无回复/工具-only 回合、开关门控、减少动态效果、运行快照与 `seq` 重置、会话过滤、Host 非零退出与错误计数、最近事件上限。
+测试覆盖（11 条）：设置默认值/清洗/持久化、按回复选章与颜色、无回复/工具-only 回合、开关门控、减少动态效果、自定义触发词匹配与保留词拦截、专属彩蛋成对保存、习惯计数/连续天数/解锁/重置、回响章替换、运行快照与 `seq` 重置、会话过滤、Host 非零退出与错误计数、最近事件上限。
 
 仓库结构：
 

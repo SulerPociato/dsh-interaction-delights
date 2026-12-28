@@ -41,9 +41,10 @@ The package is prepared for npm as `dsh-interaction-delights` and for GitHub as 
 - Open Settings → Plugins and verify the title/description/icon appear in the plugin row.
 - In a new session, send a message and check the colored reply stamp.
 - Open `⚙ 彩蛋设置`; toggle quiet mode, one layer, and each duration; reload the window and confirm the settings persisted.
+- Open **My eggs**: confirm visit count is at least 1, **Clear habit data** returns the profile and unlocked list to zero, click stamps three times to unlock `One more` / `再来一章`, then end a draft with a custom trigger and confirm the custom badge appears without changing the draft.
 - Trigger a passing test command, a non-zero exit, and a tool error; watch for `全绿`, `工具收工`, and `工具翻车`.
 - Toggle dark/light themes and narrow the window to about 390px. Confirm the settings dialog fits and the fortune chip collapses to a star.
-- Disable the plugin; confirm no stale overlays, timers, or highlights remain.
+- Disable the plugin; confirm no stale overlays, timers, highlights, or habits subscriptions remain. Re-enable and confirm settings and habits are still present.
 
 ## Known release gaps
 
