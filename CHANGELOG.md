@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- Added eight Chinese effects, adjustable repeat delays, a stamp gallery with a local text preview, two rare stamps and two secret achievements.
+- Added local creator packs with schema validation, preview, per-pack switches, JSON import/export and an example.
+- Fixed false success stamps on negative, uncertain and hypothetical replies. Added a red failure stamp.
+- Filtered runtime events by session before display limits, retained failures, increased the recent buffer to 64, and added idle backoff and hidden-window suspension.
+- Made local habits opt-in. Quiet mode suspends collection. Existing progress and custom settings survive upgrades.
+- Split client sources into modules with a reproducible build and included the ready-to-load bundle, DSH Web recording and regression tests.
+
 ## 1.4.1 — 2026-12-28
 
 - Settings dialog now uses one fixed height for both tabs and keeps the header, tabs, and footer anchored. Only the tab body scrolls vertically (`dshg-body`), so switching between Layers and My eggs no longer changes the dialog size.

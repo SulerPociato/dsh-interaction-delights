@@ -1,11 +1,11 @@
 {
   "name": "dsh-interaction-delights",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": false,
   "license": "MIT",
   "author": "SulerPociato",
   "type": "module",
-  "description": "Four delight layers plus a local habit profile and personal eggs for DeepSeek Harness: composer triggers, reply-aware turn stamps, session fortune, runtime receipts, custom trigger/badge, and opt-in habit unlocks.",
+  "description": "DeepSeek Harness interaction delights with bilingual draft effects, reply stamps, session receipts, opt-in collectibles and local JSON packs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SulerPociato/dsh-interaction-delights.git"
@@ -39,11 +39,15 @@
     "README.en.md",
     "docs/",
     "icon.svg",
-    "test/"
+    "test/",
+    "src/",
+    "scripts/",
+    "packs/"
   ],
   "scripts": {
-    "test": "node --test test/delights.test.mjs",
-    "check": "node --check client.js && node --check index.js"
+    "build": "node scripts/build.mjs",
+    "check": "node --check client.js && node --check index.js && node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs"
   },
   "dsh": {
     "bundle": {
@@ -57,5 +61,8 @@
         "@deepseek-ai/dsh-client-ui-chat"
       ]
     }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

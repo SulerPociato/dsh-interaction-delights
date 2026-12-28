@@ -1,5 +1,5 @@
 /**
- * Host half of the interaction-delights prototype.
+ * Host half of the interaction-delights plugin.
  *
  * The visual effects live in client.js. This half watches two live runtime
  * event streams and exposes a tiny, content-free summary at a local route so
@@ -8,7 +8,7 @@
 export const inject = ['webServer']
 
 const RUNTIME_PATH = '/api/dsh-interaction-delights/runtime'
-const RECENT_LIMIT = 16
+const RECENT_LIMIT = 64
 
 export function apply(ctx) {
   const runtime = {
@@ -32,16 +32,15 @@ export function apply(ctx) {
     }
   }
 
-  const sessionIdOf = (agent) => (agent && agent.session && typeof agent.session.id === 'string')
-    ? agent.session.id
-    : null
+  const sessionIdOf = (agent) =>
+    agent && agent.session && typeof agent.session.id === 'string' ? agent.session.id : null
 
   ctx.on('tools/result', (exec, result) => {
     const value = result && result.value
-    const exitCode = value && typeof value === 'object' && typeof value.exitCode === 'number'
-      ? value.exitCode
-      : null
-    const ok = !result.isError && (exitCode === null || exitCode === 0)
+    const exitCode =
+      value && typeof value === 'object' && typeof value.exitCode === 'number' ? value.exitCode : null
+    const ok =
+      !!result && !result.isError && !result.cancelled && !result.canceled && (exitCode === null || exitCode === 0)
     record({ kind: 'tool', ok, sessionId: sessionIdOf(exec && exec.agent) })
   })
 
@@ -49,18 +48,22 @@ export function apply(ctx) {
     record({ kind: 'status', status: String(status), sessionId: sessionIdOf(agent) })
   })
 
-  ctx.effect(() => ctx.webServer.register({
-    kind: 'exact',
-    path: RUNTIME_PATH,
-    auth: 'anonymous',
-    resource() {
-      return new Response(JSON.stringify(runtime), {
-        status: 200,
-        headers: {
-          'content-type': 'application/json; charset=utf-8',
-          'cache-control': 'no-store',
+  ctx.effect(
+    () =>
+      ctx.webServer.register({
+        kind: 'exact',
+        path: RUNTIME_PATH,
+        auth: 'anonymous',
+        resource() {
+          return new Response(JSON.stringify(runtime), {
+            status: 200,
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              'cache-control': 'no-store',
+            },
+          })
         },
-      })
-    },
-  }), 'interaction-delights: runtime summary route')
+      }),
+    'interaction-delights: runtime summary route',
+  )
 }

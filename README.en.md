@@ -1,64 +1,27 @@
 # Interaction delights
 
-A local-first community plugin for DeepSeek Harness (DSH). It adds small, dismissible moments of feedback without changing drafts, blocking clicks, or making network requests.
+Community plugin for DeepSeek Harness Web and Desktop · **v1.5.0** · [中文](README.md) · [MIT](LICENSE)
 
-> Community project, not an official DeepSeek product. Version **1.4.1**, npm package **`dsh-interaction-delights`**.
-
-![Animated schematic of the delight layers](docs/demo.gif)
-
-*Hand-drawn schematic, not a screen recording.*
-
-## Four layers
-
-- **Messages** — `conversation.chat.turnTail` stamps each real assistant reply based on its text. Passing tests → green `All green`; finding a bug → red `Caught it`; fixes → blue `Patched`; uncertainty → amber `Unsure`; finished → `Done`; noted → `Noted`; otherwise `Reviewed` / `Wrapped` / `Next up`. Failed, cancelled, and empty turns get no stamp.
-- **Session** — `conversation.session.header.actions` adds a fortune chip: `宜聊天 / 宜写码 / 宜摸鱼 / 宜收工 / 宜灵感`. Click to redraw it.
-- **Frame overlay** — click a stamp for confetti through `shell.overlay`. Runtime receipts appear at the bottom right.
-- **Runtime events** — Host watches `tools/result` and `agent/status`, exposes a content-free summary at `GET /api/dsh-interaction-delights/runtime`, and the Client polls it every 700ms. Events carry `sessionId` and are filtered to the active session. Non-zero exit codes and tool errors both produce a red `Tool tripped` receipt.
-
-The original ten composer triggers are still included (`swarm it`, `zerg it`, `megacook`, `tokens`, `hallucinate`, `ship it`, `context window`, `eureka`, `whale`, `deja vu`). They only fire for the exact trailing token and are sent as ordinary text.
-
-## Settings
-
-Open `⚙ 彩蛋设置` (Delight settings) from the right side of the composer tool row. The dialog lets you:
-
-- enable quiet mode;
-- switch the composer, stamps, fortune chip, runtime receipts, and click-to-confetti independently;
-- choose short / normal / long effect duration.
-
-Settings persist in `localStorage` under `dsh-interaction-delights:settings:v1`. Quiet mode pauses every layer but keeps the settings button available.
-
-The dialog uses one fixed height on both tabs: header, tabs, and footer stay anchored while only the middle panel scrolls.
-
-## Local habits and personal eggs
-
-The settings dialog's **My eggs** tab stores only local action counts under `dsh-interaction-delights:habits:v1`: days seen, visits, stamp clicks, fortune redraws, settings opens, quiet-mode entries, trigger counts, and 24-hour activity. No message text or tool content is read.
-
-Six signature stamps unlock from those counts (Regular, Stamp happy, Rice refill, Egg hunter, Night owl, Break detective). An unlocked stamp can be chosen as your signature stamp and replaces only neutral fallback stamps—not outcome stamps such as All green, Patched, Unsure, or Caught it. **Clear habit data** resets everything.
-
-You can also create a **custom personal delight**: a trigger (up to 24 characters, not one of the built-ins) plus badge text (up to 12 characters) and one of four colors. End a draft with that trigger to print your own badge above the text. The trigger follows the same trailing-word boundary rule as the built-ins.
+[![DSH Web recording showing draft effects, local stamp preview, a creator pack and a secret stamp](docs/demo.gif)](docs/demo.mp4)
 
 ## Install
 
-From a release archive, extract it and use **Plugins → Add plugin** in DSH, selecting the folder containing `package.json`. After the npm release:
+Extract the ZIP. In DSH, choose **Plugins → Add plugin** and select the directory containing `package.json`. The client bundle is ready to use. To upgrade a linked directory, back it up, update the files in place and reopen DSH after saving your work. Verify the version in Delight settings.
 
-```bash
-node --test test/delights.test.mjs
-npm publish --access public
-dsh plugin --profile desktop add dsh-interaction-delights
-```
+## Explore
 
-See [docs/PUBLISHING.md](docs/PUBLISHING.md) for the release checklist.
+- End a draft with `ship it`, `whale`, `tokens`, `context window`, `swarm it`, `zerg it`, `megacook`, `hallucinate`, `eureka` or `deja vu`. English triggers need a word boundary. The eight Chinese endings are 开工, 下班了, 再改一次, 终于好了, 救命, 别再改了, 摸鱼 and 又报错了. The words remain in the draft.
+- Choose **Layers** to enable quiet mode, adjust the delay between repeats of the same effect or confetti (off, 3 or 10 seconds), toggle individual layers or adjust receipt and confetti duration. Reduced motion keeps stamps static.
+- Use **My eggs** to create a trigger and badge, opt into habit tracking or clear progress. Tracking is off by default, including after upgrade. Old progress is retained. Enabling quiet mode pauses tracking and polling.
+- Open **Stamps** to preview reply labels locally. Compare “Not all tests passed” with “All tests passed”. These are text heuristics. Check the actual test output for certainty. Pick an unlocked signature stamp to replace neutral labels. Collect six regular, two rare and two secret stamps.
+- Open **Packs** to preview, install, disable, export or remove local JSON packs. Install the example, then type 休息一下 in a new draft. See the [creator guide](CONTRIBUTING.md).
 
-## Verification
+## Local data and runtime
 
-```bash
-node --check client.js
-node --check index.js
-node --test test/delights.test.mjs
-```
+The plugin examines draft text and the latest visible reply on the client. It makes no third-party requests. Settings, custom phrases and installed JSON packs are stored in localStorage under `dsh-interaction-delights:settings:v1`. Opt-in habit counters under `dsh-interaction-delights:habits:v1` cover visit dates, action counts and hourly activity. They exclude chat text and tool payloads.
 
-The automated suite (11 tests) covers settings sanitization/persistence, reply-aware stamp selection and tones, no-reply gating, layer switches, reduced motion, personal-trigger validation and matching, habit counting/streaks/unlocks/reset, signature-stamp replacement, runtime sequence resets, session filtering, and Host result classification. Actual screenshot capture was unavailable in the build session (`WINDOW_CHANGED`), so pixel-level light/dark and narrow-screen checks are listed as remaining manual checks in the publishing guide.
+The Host keeps up to 64 recent content-free events in memory. The client polls the same-origin endpoint `GET /api/dsh-interaction-delights/runtime` at 700 ms during activity and up to 5 seconds while idle. It suspends polling when hidden. Session filtering precedes the two-receipt display limit. Failures take priority. Missing session IDs fall back to unfiltered events, and older events can fall out of the bounded buffer.
 
-## License
+## Development
 
-[MIT](LICENSE)
+Use Node.js 22+ and `npm ci`. Edit `src/`, run `npm run build`, `npm run check` and `npm test`, and include the generated `client.js` with source changes. [Release checklist](docs/PUBLISHING.md) · [Changes](CHANGELOG.md)

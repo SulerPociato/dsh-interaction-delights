@@ -9,9 +9,10 @@ The package is prepared for npm as `dsh-interaction-delights` and for GitHub as 
 3. Run:
 
    ```bash
-   node --check client.js
-   node --check index.js
-   node --test test/delights.test.mjs
+   npm ci
+   npm run build
+   npm run check
+   npm test
    npm pack --dry-run
    ```
 
@@ -22,7 +23,7 @@ The package is prepared for npm as `dsh-interaction-delights` and for GitHub as 
    npm view dsh-interaction-delights version
    ```
 
-   A 404 means the name is available; if it now exists, pick a new name and update `package.json`, `cordis.patch.yml`, the loader id at the top of `client.js`, and the runtime route string in both halves.
+   A 404 means the name is available; if it now exists, pick a new name and update `package.json`, `cordis.patch.yml`, the loader id in `src/client.js`, and the runtime route string in both halves.
 
 6. Sign in with `npm login`, then:
 
@@ -38,16 +39,4 @@ The package is prepared for npm as `dsh-interaction-delights` and for GitHub as 
 
 ## Release smoke test
 
-- Open Settings → Plugins and verify the title/description/icon appear in the plugin row.
-- In a new session, send a message and check the colored reply stamp.
-- Open `⚙ 彩蛋设置`; toggle quiet mode, one layer, and each duration; reload the window and confirm the settings persisted.
-- Open **My eggs**: confirm visit count is at least 1, **Clear habit data** returns the profile and unlocked list to zero, click stamps three times to unlock `One more` / `再来一章`, then end a draft with a custom trigger and confirm the custom badge appears without changing the draft.
-- Trigger a passing test command, a non-zero exit, and a tool error; watch for `全绿`, `工具收工`, and `工具翻车`.
-- Toggle dark/light themes and narrow the window to about 390px. Confirm the settings dialog fits and the fortune chip collapses to a star.
-- Disable the plugin; confirm no stale overlays, timers, highlights, or habits subscriptions remain. Re-enable and confirm settings and habits are still present.
-
-## Known release gaps
-
-- The current working session's screenshot API returns `WINDOW_CHANGED`; real screenshots and a screen-recorded demo video still need to be captured on a machine where the window capture works.
-- `docs/demo.gif` is an original hand-drawn schematic, not a UI recording.
-- No npm account token is stored in this workspace; the maintainer must run the publish step.
+Follow [the DSH verification guide](VERIFY.md). The GIF and MP4 in docs are recordings of the web client with local preview input. Verify actual responses and tool receipts in an authorized desktop session before publishing.

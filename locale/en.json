@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Interaction delights",
-    "description": "Four delight layers plus a local habit profile: draft triggers, reply-aware colored turn stamps, session fortune, session-filtered runtime receipts, custom trigger/badge, and habit-unlocked signature stamps. No chat content is read; local-only, non-blocking, and reduced-motion aware."
+    "description": "Bilingual draft effects, reply stamps, fortunes and runtime receipts. Includes repeat controls, quiet mode, a stamp gallery and local JSON packs. Habit tracking is opt-in."
   }
 }

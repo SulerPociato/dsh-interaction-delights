@@ -1,0 +1,12 @@
+{
+  "id": "suler.desk",
+  "name": "工位小剧场",
+  "version": "1.0.0",
+  "author": "SulerPociato",
+  "license": "MIT",
+  "effects": [
+    { "trigger": "来杯拿铁", "effect": "coffee" },
+    { "trigger": "今晚发版", "effect": "firework" },
+    { "trigger": "休息一下", "effect": "personal", "stamp": "充电中", "tone": "blue" }
+  ]
+}
