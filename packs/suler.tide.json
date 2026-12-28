@@ -1,0 +1,23 @@
+{
+  "id": "suler.tide",
+  "name": "鲸落海湾",
+  "version": "1.0.0",
+  "author": "SulerPociato",
+  "license": "MIT",
+  "effects": [
+    {
+      "trigger": "出海啦",
+      "effect": "ship"
+    },
+    {
+      "trigger": "鲸喜来了",
+      "effect": "whale"
+    },
+    {
+      "trigger": "靠岸啦",
+      "effect": "personal",
+      "stamp": "平安抵港",
+      "tone": "blue"
+    }
+  ]
+}
