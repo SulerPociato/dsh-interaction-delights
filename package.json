@@ -1,11 +1,11 @@
 {
   "name": "dsh-interaction-delights",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": false,
   "license": "MIT",
   "author": "SulerPociato",
   "type": "module",
-  "description": "DeepSeek Harness interaction delights with bilingual draft effects, reply stamps, session receipts, opt-in collectibles and local JSON packs.",
+  "description": "Customizable DSH whale companion, live subagent animations, local work receipts, bilingual draft effects, stamps and creator packs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SulerPociato/dsh-interaction-delights.git"

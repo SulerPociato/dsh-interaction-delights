@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+- Meet Star whale, an original SVG companion with expressive poses, a moving tail, flippers and a keyboard.
+- Choose a single PNG, WebP or JPEG image or a 3 × 2 sprite sheet. Preview, apply or restore the default directly from Buddy. Custom images stay in IndexedDB on the current device.
+- Added a ready-to-import [six-pose example](docs/whale-poses.png) and bilingual setup instructions.
+- Follow live chat state from submission to the final response. After all simultaneous tools settle, the companion resumes thinking. Only a successful turn end triggers a celebration.
+- Added a draggable six-pose whale companion with three sizes, glow colors, activity states, a rest timer and reduced-motion support.
+- Added session-scoped subagent signals, separate completion, cancellation and failure states, and a local preview that launches no jobs.
+- Added opt-in, local work receipts for the day, session, week or month, plus two paper colors, private exports, PNG download and separate controls for clearing history.
+- Required DSH authentication on the runtime summary endpoint and corrected dark theme button contrast.
+
 ## 1.5.0
 
 - Added eight Chinese effects, adjustable repeat delays, a stamp gallery with a local text preview, two rare stamps and two secret achievements.

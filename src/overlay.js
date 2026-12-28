@@ -26,7 +26,7 @@ const celebration = (() => {
 })()
 export function createOverlay(
   { createElement: h, Fragment, useState, useRef, useEffect },
-  { useDelightSettings, getSettings, observeStorage },
+  { useDelightSettings, getSettings, observeStorage, activity },
   getSession,
 ) {
   function ConfettiLayer({ burst, scale }) {
@@ -57,6 +57,11 @@ export function createOverlay(
   function FrameDelights({ locale }) {
     useEffect(observeStorage, [])
     const settings = useDelightSettings()
+    useEffect(() => {
+      window.addEventListener('storage', activity.sync)
+      return () => window.removeEventListener('storage', activity.sync)
+    }, [])
+    useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet])
     const [bursts, setBursts] = useState([])
     const [pulses, setPulses] = useState([])
     const timers = useRef(new Set())
@@ -92,7 +97,7 @@ export function createOverlay(
 
     useEffect(() => {
       setPulses([])
-      if (settings.quiet || !settings.pulses) return
+      if (settings.quiet || !(settings.pulses || settings.companion || settings.receiptStats)) return
       const addPulse = (event) => {
         if (getSettings().quiet || !getSettings().pulses) return
         const baseLifetime = event && event.ok === false ? 6000 : 2400
@@ -106,8 +111,22 @@ export function createOverlay(
         timers.current.add(timer)
       }
 
-      return watchRuntime(window, getSession, addPulse, () => setPulses([]))
-    }, [settings.quiet, settings.pulses])
+      const stop = watchRuntime(
+        window,
+        getSession,
+        addPulse,
+        () => setPulses([]),
+        settings.companion || settings.receiptStats ? activity : null,
+      )
+      return () => {
+        stop()
+        activity.reset()
+      }
+    }, [
+      settings.quiet,
+      settings.pulses || settings.companion || settings.receiptStats,
+      settings.companion || settings.receiptStats,
+    ])
 
     if (settings.quiet || (bursts.length === 0 && pulses.length === 0)) return null
     const language = languageOf(locale)
@@ -121,7 +140,7 @@ export function createOverlay(
             bursts.map((burst) => h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale })),
           )
         : null,
-      pulses.length > 0
+      settings.pulses && pulses.length > 0
         ? h(
             'div',
             { className: 'dshd-pulses', role: 'status', 'aria-live': 'polite' },

@@ -1,17 +1,24 @@
 /**
  * Host half of the interaction-delights plugin.
  *
- * The visual effects live in client.js. This half watches two live runtime
+ * The visual effects live in client.js. This half watches live runtime
  * event streams and exposes a tiny, content-free summary at a local route so
  * the frame-wide Client overlay can show "tool settled" and "agent status" pills.
  */
+import { turnOutcome } from './src/turn.js'
+
 export const inject = ['webServer']
 
 const RUNTIME_PATH = '/api/dsh-interaction-delights/runtime'
 const RECENT_LIMIT = 64
 
 export function apply(ctx) {
+  const crew = new Map()
+  const driving = new Map()
+  const turns = new Map()
+  let serial = 0
   const runtime = {
+    boot: Date.now().toString(36),
     seq: 0,
     last: null,
     recent: [],
@@ -41,11 +48,103 @@ export function apply(ctx) {
       value && typeof value === 'object' && typeof value.exitCode === 'number' ? value.exitCode : null
     const ok =
       !!result && !result.isError && !result.cancelled && !result.canceled && (exitCode === null || exitCode === 0)
-    record({ kind: 'tool', ok, sessionId: sessionIdOf(exec && exec.agent) })
+    const sessionId = sessionIdOf(exec?.agent)
+    settleTool(sessionId, exec?.callId)
+    record({ kind: 'tool', ok, sessionId })
   })
 
   ctx.on('agent/status', ({ agent, status }) => {
-    record({ kind: 'status', status: String(status), sessionId: sessionIdOf(agent) })
+    const sessionId = sessionIdOf(agent)
+    // Status describes the driver. An open turn has more specific state.
+    if (sessionId && !turns.has(sessionId)) {
+      if (status === 'running') remember(driving, sessionId, 'thinking')
+      else if (status === 'idle') driving.delete(sessionId)
+    }
+    record({ kind: 'status', status: String(status), sessionId })
+  })
+
+  // Only transient numeric counters, phase flags and ephemeral child numbers
+  // leave this observer. Never forward model output, prompts or tool names.
+  function remember(map, key, value) {
+    map.delete(key)
+    map.set(key, value)
+    if (map.size > 128) map.delete(map.keys().next().value)
+  }
+  // The tools service and the session log may both report the same result.
+  // Keep call IDs in memory only and wait for all parallel calls to settle.
+  function settleTool(id, callId) {
+    const turn = turns.get(id)
+    if (!turn || !turn.pending.delete(callId) || turn.pending.size) return
+    remember(driving, id, 'thinking')
+  }
+  ctx.on('agent/disposed', ({ agent }) => {
+    const id = sessionIdOf(agent)
+    driving.delete(id)
+    turns.delete(id)
+  })
+  ctx.on('session/event', (session, event) => {
+    const sessionId = session?.id
+    if (typeof sessionId !== 'string' || !event) return
+    const data = event.data
+    switch (event.type) {
+      case 'turn/start':
+        remember(turns, sessionId, { since: Date.now(), pending: new Set() })
+        remember(driving, sessionId, 'thinking')
+        break
+      case 'step/end':
+      case 'step/start':
+        if (!turns.has(sessionId)) break
+        turns.get(sessionId).pending.clear()
+        remember(driving, sessionId, 'thinking')
+        break
+      case 'tool/result':
+        settleTool(sessionId, data?.message?.toolCallId ?? data?.message?.source?.callId)
+        break
+      case 'tool/call':
+        if (!turns.has(sessionId)) break
+        turns.get(sessionId).pending.add(data?.callId)
+        remember(driving, sessionId, 'tool')
+        break
+      case 'assistant/message': {
+        const usage = data?.usage
+        const count = (n) => Number.isSafeInteger(n) && n >= 0
+        const total = count(usage?.totalTokens)
+          ? usage.totalTokens
+          : count(usage?.inputTokens) && count(usage?.outputTokens)
+            ? usage.inputTokens + usage.outputTokens
+            : null
+        record({ kind: 'usage', sessionId, tokens: count(total) ? total : null })
+        break
+      }
+      case 'turn/end': {
+        const begin = turns.get(sessionId)?.since
+        const reason = data?.reason?.kind
+        turns.delete(sessionId)
+        driving.delete(sessionId)
+        record({
+          kind: 'turn',
+          sessionId,
+          duration: begin == null ? null : Math.max(0, Date.now() - begin),
+          outcome: turnOutcome(reason),
+        })
+        break
+      }
+    }
+  })
+  // A run is a residency, not the child session. A resumed child gets a new
+  // runId, and concurrent runs may finish in any order.
+  ctx.on('subagent/start', (info) => {
+    if (!info?.runId || !info.parentSessionId || crew.has(info.runId)) return
+    const member = { key: ++serial, sessionId: info.parentSessionId, since: Date.now() }
+    remember(crew, info.runId, member)
+    record({ kind: 'crew', ...member, outcome: 'start' })
+  })
+  ctx.on('subagent/end', (info) => {
+    const member = crew.get(info?.runId)
+    if (!member) return
+    crew.delete(info.runId)
+    const outcome = info.stopReason === 'completed' ? 'done' : info.stopReason === 'aborted' ? 'cancel' : 'fail'
+    record({ kind: 'crew', ...member, outcome })
   })
 
   ctx.effect(
@@ -53,9 +152,9 @@ export function apply(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: RUNTIME_PATH,
-        auth: 'anonymous',
+        auth: 'required',
         resource() {
-          return new Response(JSON.stringify(runtime), {
+          return new Response(JSON.stringify({ ...runtime, crew: [...crew.values()], driving: [...driving] }), {
             status: 200,
             headers: {
               'content-type': 'application/json; charset=utf-8',

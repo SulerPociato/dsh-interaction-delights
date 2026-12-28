@@ -103,6 +103,12 @@ test('settings default, sanitize, and persist', () => {
   const api = env.mod.__testing
   assert.deepEqual(api.getSettings(), {
     quiet: false,
+    companion: true,
+    collaboration: true,
+    receiptStats: false,
+    whaleColor: 'blue',
+    whaleSize: 'regular',
+    whalePosition: null,
     trackHabits: false,
     packs: [],
     cooldown: 3,
@@ -124,6 +130,12 @@ test('settings default, sanitize, and persist', () => {
   assert.equal(api.durationScale({ duration: 'long' }), 1.5)
   assert.deepEqual(api.sanitizeSettings({ quiet: false, composer: false, duration: 'wat' }), {
     quiet: false,
+    companion: true,
+    collaboration: true,
+    receiptStats: false,
+    whaleColor: 'blue',
+    whaleSize: 'regular',
+    whalePosition: null,
     trackHabits: false,
     packs: [],
     cooldown: 3,

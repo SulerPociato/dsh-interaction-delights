@@ -1,7 +1,9 @@
+*.md text eol=lf
 *.js text eol=lf
 *.mjs text eol=lf
 *.css text eol=lf
 *.json text eol=lf
+*.png binary
 *.gif binary
 *.mp4 binary
 client.js linguist-generated=true

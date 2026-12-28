@@ -1,3 +1,7 @@
+import { createUseSkins } from './skins.js'
+import { createUseTurn } from './turn.js'
+import { createTicket } from './ticket.js'
+import { createCompanion } from './companion.js'
 import { createGallery } from './gallery.js'
 import { createPackPanel } from './pack-panel.js'
 import { sanitizePacks } from './packs.js'
@@ -23,7 +27,11 @@ export function createSettings(React, store) {
 
   const Gallery = createGallery(React, store)
   const PackPanel = createPackPanel(React, store, SettingSwitch)
-  const tabs = ['layers', 'mine', 'album', 'packs']
+  const useTurn = createUseTurn(React)
+  const useSkins = createUseSkins(React)
+  const Ticket = createTicket(React, store)
+  const { Partner, PartnerPanel } = createCompanion(React, store)
+  const tabs = ['layers', 'partner', 'ticket', 'mine', 'album', 'packs']
 
   function fillTemplate(template, values) {
     return String(template || '').replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''))
@@ -228,7 +236,15 @@ export function createSettings(React, store) {
     )
   }
 
-  function DelightsSettingsButton({ locale, useDocumentPortal, useMobile }) {
+  function DelightsSettingsButton({
+    locale,
+    useDocumentPortal,
+    useMobile,
+    sessionId,
+    useInput,
+    useSession,
+    useChat,
+  }) {
     const language = languageOf(locale)
     const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en
     const settings = useDelightSettings()
@@ -237,9 +253,23 @@ export function createSettings(React, store) {
     const mobile = useMobile()
     const [open, setOpen] = useState(false)
     const [tab, setTab] = useState('layers')
+    const skins = useSkins()
+    const liveMood = useTurn(
+      { sessionId, useInput, useSession, useChat },
+      !settings.quiet && (settings.companion || (open && tab === 'partner')),
+    )
     const buttonRef = useRef(null)
     const dialogRef = useRef(null)
     const previousFocusRef = useRef(null)
+    function openPage(id) {
+      if (!open) {
+        previousFocusRef.current = window.document.activeElement
+        setOpen(true)
+        recordHabit('settingsOpen')
+      }
+      setTab(id)
+      if (id === 'ticket') store.activity.dismiss()
+    }
 
     useEffect(() => {
       if (!open) return undefined
@@ -335,6 +365,24 @@ export function createSettings(React, store) {
         h('span', { className: 'dshg-button-icon', 'aria-hidden': 'true' }, '⚙'),
         mobile ? null : h('span', null, copy.button),
       ),
+      !settings.quiet && !open && settings.companion
+        ? h(
+            Portal,
+            null,
+            h(Partner, {
+              skin: skins.active,
+              liveMood,
+              key: sessionId,
+              sessionId,
+              language,
+              settings,
+              openPage,
+              useInput,
+              buttonRef,
+              mobile,
+            }),
+          )
+        : null,
       open
         ? h(
             Portal,
@@ -418,80 +466,88 @@ export function createSettings(React, store) {
                     id: 'dshg-panel-' + tab,
                     'aria-labelledby': 'dshg-tab-' + tab,
                   },
-                  tab === 'album'
-                    ? h(Gallery, { settings, habits, language, copy })
-                    : tab === 'packs'
-                      ? h(PackPanel, { settings, language })
-                      : tab === 'mine'
-                        ? h(PersonalEggsPanel, {
-                            copy,
-                            language,
-                            settings,
-                            habits,
-                            updateSettings: updateDelightSettings,
-                          })
-                        : h(
-                            Fragment,
-                            null,
-                            h('div', { className: 'dshg-group' }, toggleRow('quiet', copy.quiet, copy.quietHint)),
-                            h(
-                              'div',
-                              { className: 'dshg-group' },
-                              h('h3', { className: 'dshg-group-title' }, copy.cooldown),
-                              h('p', { className: 'dshg-row-hint' }, copy.cooldownHint),
-                              h(
-                                'div',
-                                { className: 'dshg-segment', role: 'group', 'aria-label': copy.cooldown },
-                                [0, 3, 10].map((cooldown) =>
+                  tab === 'ticket'
+                    ? h(Ticket, { settings, language, sessionId, toggleRow })
+                    : tab === 'partner'
+                      ? h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow, openPage })
+                      : tab === 'album'
+                        ? h(Gallery, { settings, habits, language, copy })
+                        : tab === 'packs'
+                          ? h(PackPanel, { settings, language })
+                          : tab === 'mine'
+                            ? h(PersonalEggsPanel, {
+                                copy,
+                                language,
+                                settings,
+                                habits,
+                                updateSettings: updateDelightSettings,
+                              })
+                            : h(
+                                Fragment,
+                                null,
+                                h(
+                                  'div',
+                                  { className: 'dshg-group' },
+                                  toggleRow('quiet', copy.quiet, copy.quietHint),
+                                ),
+                                h(
+                                  'div',
+                                  { className: 'dshg-group' },
+                                  h('h3', { className: 'dshg-group-title' }, copy.cooldown),
+                                  h('p', { className: 'dshg-row-hint' }, copy.cooldownHint),
                                   h(
-                                    'button',
-                                    {
-                                      key: cooldown,
-                                      type: 'button',
-                                      className: 'dshg-seg-btn',
-                                      'aria-pressed': settings.cooldown === cooldown,
-                                      onClick: () => updateDelightSettings({ cooldown }),
-                                    },
-                                    cooldown ? cooldown + (language === 'zh' ? ' 秒' : ' s') : copy.off,
+                                    'div',
+                                    { className: 'dshg-segment', role: 'group', 'aria-label': copy.cooldown },
+                                    [0, 3, 10].map((cooldown) =>
+                                      h(
+                                        'button',
+                                        {
+                                          key: cooldown,
+                                          type: 'button',
+                                          className: 'dshg-seg-btn',
+                                          'aria-pressed': settings.cooldown === cooldown,
+                                          onClick: () => updateDelightSettings({ cooldown }),
+                                        },
+                                        cooldown ? cooldown + (language === 'zh' ? ' 秒' : ' s') : copy.off,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
 
-                            h(
-                              'div',
-                              { className: 'dshg-group' },
-                              h('h3', { className: 'dshg-group-title' }, copy.layers),
-                              toggleRow('composer', copy.composer, copy.composerHint),
-                              toggleRow('stamps', copy.stamps, copy.stampsHint),
-                              toggleRow('fortune', copy.fortune, copy.fortuneHint),
-                              toggleRow('pulses', copy.pulses, copy.pulsesHint),
-                              toggleRow('confetti', copy.confetti, copy.confettiHint),
-                            ),
-                            h(
-                              'div',
-                              { className: 'dshg-group' },
-                              h('h3', { className: 'dshg-group-title' }, copy.duration),
-                              h('p', { className: 'dshg-row-hint' }, copy.durationHint),
-                              h(
-                                'div',
-                                { className: 'dshg-segment', role: 'group', 'aria-label': copy.duration },
-                                durations.map((value) =>
+                                h(
+                                  'div',
+                                  { className: 'dshg-group' },
+                                  h('h3', { className: 'dshg-group-title' }, copy.layers),
+                                  toggleRow('composer', copy.composer, copy.composerHint),
+                                  toggleRow('stamps', copy.stamps, copy.stampsHint),
+                                  toggleRow('fortune', copy.fortune, copy.fortuneHint),
+                                  toggleRow('pulses', copy.pulses, copy.pulsesHint),
+                                  toggleRow('confetti', copy.confetti, copy.confettiHint),
+                                ),
+                                h(
+                                  'div',
+                                  { className: 'dshg-group' },
+                                  h('h3', { className: 'dshg-group-title' }, copy.duration),
+                                  h('p', { className: 'dshg-row-hint' }, copy.durationHint),
                                   h(
-                                    'button',
-                                    {
-                                      key: value,
-                                      type: 'button',
-                                      className: 'dshg-seg-btn',
-                                      'aria-pressed': settings.duration === value,
-                                      onClick: () => updateDelightSettings({ duration: value }),
-                                    },
-                                    copy[value],
+                                    'div',
+                                    { className: 'dshg-segment', role: 'group', 'aria-label': copy.duration },
+                                    durations.map((value) =>
+                                      h(
+                                        'button',
+                                        {
+                                          key: value,
+                                          type: 'button',
+                                          className: 'dshg-seg-btn',
+                                          'aria-pressed': settings.duration === value,
+                                          onClick: () => updateDelightSettings({ duration: value }),
+                                        },
+                                        copy[value],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
                 ),
                 h(
                   'div',

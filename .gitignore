@@ -2,3 +2,12 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local previews, companion imports and private builds
+.local/
+*.local.*
+*.zip
+src/*.webp
+src/*.png
+src/*.jpg
+src/*.jpeg

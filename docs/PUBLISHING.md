@@ -4,6 +4,8 @@ The package is prepared for npm as `dsh-interaction-delights` and for GitHub as 
 
 ## Before publishing
 
+Keep personal imports outside the repository. Build the client from source and check the staged files, bundled assets and any demo media. The only skin example distributed here is the original Star whale sheet in `docs/whale-poses.png`.
+
 1. Keep the public repo `SulerPociato/dsh-interaction-delights` root aligned with this directory. Keep `LICENSE`, `CHANGELOG.md`, `README.md`, `docs/demo.gif`, and `.github/ISSUE_TEMPLATE/` in the repo.
 2. `package.json` already points `repository`, `homepage`, and `bugs` at `https://github.com/SulerPociato/dsh-interaction-delights`; update them if the repo moves.
 3. Run:

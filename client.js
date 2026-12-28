@@ -1,148 +1,5 @@
 // Generated from src/ by npm run build. Edit the sources, then rebuild.
 (() => {
-  // src/triggers.js
-  var TRIGGER_RE = /(?:^|[^\p{L}\p{M}\p{N}\p{Cf}_])(megacook|(?:swarm|zerg)[ \u00A0]it|tokens|hallucinate|ship[ \u00A0]it|context[ \u00A0]window|eureka|whale|d[\u00E9e]j[\u00E0a][ \u00A0]vu)$/iu;
-  var CHINESE = {
-    下班了: "lamp",
-    再改一次: "wrench",
-    终于好了: "firework",
-    救命: "buoy",
-    别再改了: "stop",
-    摸鱼: "fish",
-    又报错了: "bug",
-    开工: "coffee"
-  };
-  var RESERVED_TRIGGERS = /* @__PURE__ */ new Set([
-    "megacook",
-    "swarm it",
-    "zerg it",
-    "tokens",
-    "hallucinate",
-    "ship it",
-    "context window",
-    "eureka",
-    "whale",
-    "deja vu"
-  ]);
-  function normalizeTriggerText(value) {
-    return String(value || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  }
-  function clampText(value, max) {
-    return Array.from(String(value || "").trim()).slice(0, max).join("");
-  }
-  function isValidCustomTrigger(value) {
-    const raw = String(value || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
-    if (!raw) return true;
-    if (Array.from(raw).length > 24) return false;
-    return !RESERVED_TRIGGERS.has(normalizeTriggerText(raw));
-  }
-  function personalTriggerAtEnd(text2, trigger) {
-    const raw = String(trigger || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
-    if (!raw || !isValidCustomTrigger(raw) || text2.length < raw.length) return null;
-    const start = text2.length - raw.length;
-    const tail = text2.slice(start).replace(/\u00A0/g, " ").toLowerCase();
-    if (tail !== raw.toLowerCase()) return null;
-    if (start > 0 && /[\p{L}\p{M}\p{N}\p{Cf}_]/u.test(text2[start - 1])) return null;
-    return { token: text2.slice(start), kind: "personal", start };
-  }
-  function triggerAtEnd(text2, customTrigger, packs = []) {
-    const match = TRIGGER_RE.exec(text2);
-    if (!match) {
-      const personal = personalTriggerAtEnd(text2, customTrigger);
-      if (personal) return personal;
-      for (const [token2, kind2] of Object.entries(CHINESE)) {
-        if (text2.endsWith(token2)) return { token: token2, kind: kind2, start: text2.length - token2.length };
-      }
-      for (const pack of packs) {
-        if (!pack.enabled) continue;
-        for (const item of pack.effects) {
-          const hit = personalTriggerAtEnd(text2, item.trigger);
-          if (hit) return { ...hit, kind: item.effect, pack: pack.id, stamp: item.stamp, tone: item.tone };
-        }
-      }
-      return null;
-    }
-    const token = match[1];
-    const normalized = token.toLowerCase().replace(/\u00A0/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const kinds = {
-      megacook: "megacook",
-      "swarm it": "swarm",
-      "zerg it": "zerg",
-      tokens: "tokens",
-      hallucinate: "hallucinate",
-      "ship it": "ship",
-      "context window": "window",
-      eureka: "eureka",
-      whale: "whale",
-      "deja vu": "deja"
-    };
-    const kind = kinds[normalized];
-    if (!kind) return personalTriggerAtEnd(text2, customTrigger);
-    return {
-      token,
-      kind,
-      start: text2.length - token.length
-    };
-  }
-
-  // src/packs.js
-  var MAX_BYTES = 16384;
-  var MAX_PACKS = 8;
-  var effects = /* @__PURE__ */ new Set([
-    "ship",
-    "tokens",
-    "swarm",
-    "zerg",
-    "megacook",
-    "hallucinate",
-    "window",
-    "eureka",
-    "whale",
-    "deja",
-    "personal",
-    ...Object.values(CHINESE)
-  ]);
-  var tones = ["classic", "green", "blue", "amber"];
-  function fields(value, allowed) {
-    return value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((k) => allowed.includes(k));
-  }
-  function text(value, max) {
-    return typeof value === "string" && value.trim() && value.trim() === value && Array.from(value).length <= max && !/[\p{Cc}\p{Cf}<>]/u.test(value);
-  }
-  function parsePack(raw, installed = [], customTrigger = "") {
-    if (!fields(raw, ["id", "name", "version", "license", "author", "effects"]) || !text(raw.id, 48) || !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(raw.id) || !text(raw.name, 30) || !text(raw.version, 20) || !/^\d+\.\d+\.\d+$/.test(raw.version) || !text(raw.author, 32) || !text(raw.license, 32) || !Array.isArray(raw.effects) || !raw.effects.length || raw.effects.length > 12)
-      throw Error("invalid");
-    if (installed.length >= MAX_PACKS) throw Error("limit");
-    if (installed.some((p) => p.id === raw.id)) throw Error("duplicate");
-    const seen = installed.flatMap((p) => p.effects.map((e) => e.trigger));
-    if (customTrigger) seen.push(customTrigger);
-    const list = raw.effects.map((item) => {
-      const badge = item?.effect === "personal";
-      if (!fields(item, badge ? ["trigger", "effect", "stamp", "tone"] : ["trigger", "effect"]) || !text(item.trigger, 24) || /\s{2}|\u00a0/u.test(item.trigger) || !effects.has(item.effect) || badge && (!text(item.stamp, 12) || !tones.includes(item.tone)))
-        throw Error("invalid");
-      const word = item.trigger;
-      if (triggerAtEnd(word, "") || !personalTriggerAtEnd(word, word) || seen.some(
-        (t) => normalizeTriggerText(t) === normalizeTriggerText(word) || personalTriggerAtEnd(t, word) || personalTriggerAtEnd(word, t)
-      ))
-        throw Error("conflict");
-      seen.push(word);
-      return { ...item };
-    });
-    return { ...raw, effects: list };
-  }
-  function sanitizePacks(value, customTrigger) {
-    const result = [];
-    if (Array.isArray(value))
-      for (const item of value.slice(0, MAX_PACKS)) {
-        try {
-          const { enabled, ...manifest } = item;
-          result.push({ ...parsePack(manifest, result, customTrigger), enabled: enabled === true });
-        } catch {
-        }
-      }
-    return result;
-  }
-
   // src/habits.js
   var PERSONAL_EGGS = [
     {
@@ -330,11 +187,402 @@
     return unlocked.find((egg) => egg.id === settings.favoriteEgg) || unlocked[0];
   }
 
+  // src/ledger.js
+  var LEDGER_KEY = "dsh-interaction-delights:receipts:v1";
+  var fields = [
+    "turns",
+    "tools",
+    "errors",
+    "agents",
+    "done",
+    "aborted",
+    "failed",
+    "tokens",
+    "samples",
+    "missing",
+    "ms",
+    "timed",
+    "eggs",
+    "gaps"
+  ];
+  function safe(n) {
+    return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  }
+  function totals(source = {}) {
+    return Object.fromEntries(fields.map((k) => [k, safe(source?.[k])]));
+  }
+  function add(target, delta) {
+    for (const k of fields) target[k] += safe(delta[k]);
+  }
+  function contribution(event, since) {
+    switch (event.kind) {
+      case "tool":
+        return { tools: 1, errors: event.ok ? 0 : 1 };
+      case "crew":
+        if (event.outcome === "start") return { agents: 1 };
+        if (event.outcome === "done") return { done: 1 };
+        return event.outcome === "cancel" ? { aborted: 1 } : { failed: 1 };
+      case "usage":
+        return event.tokens == null ? { missing: 1 } : { tokens: safe(event.tokens), samples: 1 };
+      case "turn":
+        return {
+          turns: 1,
+          timed: event.duration == null ? 0 : 1,
+          ms: Math.min(safe(event.duration), Math.max(0, event.at - since))
+        };
+      case "egg":
+        return { eggs: 1 };
+      case "gap":
+        return { gaps: 1 };
+      default:
+        return null;
+    }
+  }
+  function read(storage) {
+    try {
+      const data = JSON.parse(storage.getItem(LEDGER_KEY));
+      const days = Object.entries(data?.days || {}).filter(([d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort(([a], [b]) => a.localeCompare(b)).slice(-35).map(([d, row]) => [d, totals(row)]);
+      return {
+        days: Object.fromEntries(days),
+        boot: typeof data?.boot === "string" ? data.boot : "",
+        seq: safe(data?.seq)
+      };
+    } catch {
+      return { days: {}, boot: "", seq: 0 };
+    }
+  }
+  function periodStart(scope, now) {
+    const d = new Date(now);
+    if (scope === "week") d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    if (scope === "month") d.setDate(1);
+    return localDateKey(d);
+  }
+  function createLedger(storage, clock = Date.now) {
+    const sessions = /* @__PURE__ */ new Map();
+    let state = read(storage), persistent = !!storage, enabled = false, since = 0, lastBoot = "", lastSeq = 0;
+    function setEnabled(value) {
+      if (!!value !== enabled) {
+        enabled = !!value;
+        since = clock();
+      }
+    }
+    function save() {
+      const dates = Object.keys(state.days).sort();
+      for (const k of dates.slice(0, -35)) delete state.days[k];
+      try {
+        storage.setItem(LEDGER_KEY, JSON.stringify(state));
+      } catch {
+        persistent = false;
+      }
+    }
+    function collect(events, boot, seq) {
+      if (!enabled || !events.length) return;
+      if (persistent) state = read(storage);
+      const globalAfter = boot === state.boot ? state.seq : 0;
+      const localAfter = boot === lastBoot ? lastSeq : 0;
+      let changed = false;
+      for (const e of events) {
+        if (!Number.isSafeInteger(e.at) || e.at < since || e.at > clock() + 6e4) continue;
+        const delta = contribution(e, since);
+        if (!delta) continue;
+        if (e.sessionId && (!boot || e.seq > localAfter)) {
+          if (!sessions.has(e.sessionId)) sessions.set(e.sessionId, totals());
+          if (sessions.size > 80) sessions.delete(sessions.keys().next().value);
+          add(sessions.get(e.sessionId), delta);
+        }
+        if (boot && e.seq <= globalAfter) continue;
+        const day = localDateKey(new Date(e.at));
+        add(state.days[day] ??= totals(), delta);
+        changed = true;
+      }
+      if (boot) {
+        lastBoot = boot;
+        lastSeq = Math.max(localAfter, seq);
+        state.boot = boot;
+        state.seq = Math.max(globalAfter, seq);
+      }
+      if (changed) save();
+    }
+    function summary(scope, sessionId, now = new Date(clock())) {
+      if (scope === "session") return totals(sessions.get(sessionId));
+      if (persistent) state = read(storage);
+      const start = periodStart(scope, now), end = localDateKey(now), row = totals();
+      for (const [date, one] of Object.entries(state.days)) {
+        if (date >= start && date <= end) add(row, one);
+      }
+      return row;
+    }
+    function clear(local = true) {
+      sessions.clear();
+      since = clock();
+      state = { days: {}, boot: lastBoot, seq: lastSeq };
+      if (local) save();
+    }
+    return { setEnabled, collect, summary, clear, isPersistent: () => persistent };
+  }
+
+  // src/activity.js
+  function crewFor(data, sessionId, now) {
+    if (!sessionId) return [];
+    const active = (data?.crew || []).filter((m) => m.sessionId === sessionId);
+    const finished = (data?.recent || []).filter(
+      (e) => e.kind === "crew" && e.sessionId === sessionId && e.outcome !== "start" && e.at > now - 4200 && !active.some((m) => m.key === e.key)
+    );
+    return [...active, ...finished];
+  }
+  function companionState(data, sessionId, now) {
+    if (!sessionId) return "idle";
+    const phase = data?.driving?.find((pair) => pair[0] === sessionId)?.[1];
+    if (phase === "tool" || phase === "thinking") return phase;
+    const end = data?.recent?.findLast((e) => e.kind === "turn" && e.sessionId === sessionId && now - e.at < 3600);
+    return end?.outcome || "idle";
+  }
+  function createActivity({ useState, useEffect }, store, win) {
+    let storage;
+    try {
+      storage = win.localStorage;
+    } catch {
+    }
+    const ledger = createLedger(storage);
+    const subscribers = /* @__PURE__ */ new Set();
+    let snapshot = null, revision = 0, checkOut = null, promptTime = 0, tick;
+    const signal = () => {
+      revision++;
+      for (const fn of subscribers) fn(revision);
+    };
+    function useActivity() {
+      const [, update] = useState(0);
+      useEffect(() => {
+        subscribers.add(update);
+        update(revision);
+        return () => subscribers.delete(update);
+      }, []);
+      return { snapshot, checkOut, promptTime };
+    }
+    function setTracking() {
+      const s = store.getSettings();
+      ledger.setEnabled(s.receiptStats && !s.quiet && !win.document.hidden);
+    }
+    function accept(data, previous) {
+      const now = Date.now();
+      const boot = data.boot || "legacy";
+      const events = previous === null ? [] : (data.recent || []).filter((e) => e.seq > previous && e.seq <= data.seq);
+      if (events.length && events[0].seq > previous + 1)
+        events.unshift({ kind: "gap", seq: events[0].seq - 1, at: now });
+      setTracking();
+      ledger.collect(events, boot, data.seq);
+      if (snapshot?.boot === boot && snapshot.seq === data.seq && JSON.stringify(snapshot.driving) === JSON.stringify(data.driving))
+        return;
+      const recent = previous === null ? [] : [...snapshot?.recent || [], ...events].filter((e) => now - e.at < 4500).slice(-64);
+      snapshot = { boot, seq: data.seq, crew: data.crew || [], driving: data.driving || [], recent };
+      signal();
+      win.clearTimeout(tick);
+      function expire() {
+        if (!snapshot) return;
+        const ages = snapshot.recent.map((e) => e.at + (e.kind === "crew" ? 4200 : 3600) - Date.now());
+        if (!ages.length) return;
+        tick = win.setTimeout(
+          () => {
+            if (!snapshot) return;
+            snapshot = {
+              ...snapshot,
+              recent: snapshot.recent.filter((e) => e.at + (e.kind === "crew" ? 4200 : 3600) > Date.now())
+            };
+            signal();
+            expire();
+          },
+          Math.max(1, Math.min(...ages) + 5)
+        );
+      }
+      expire();
+    }
+    function dismiss() {
+      checkOut = null;
+      promptTime = 0;
+      signal();
+    }
+    function reset() {
+      ledger.setEnabled(false);
+      checkOut = null;
+      promptTime = 0;
+      win.clearTimeout(tick);
+      snapshot = null;
+      signal();
+    }
+    function trigger(sessionId, kind) {
+      setTracking();
+      ledger.collect([{ kind: "egg", sessionId, at: Date.now() }]);
+      if (kind === "lamp" && !win.document.hidden) {
+        checkOut = sessionId;
+        promptTime = Date.now();
+      }
+      signal();
+    }
+    function sync(e) {
+      if (e.key !== LEDGER_KEY && e.key !== null) return;
+      try {
+        if (!Object.keys(JSON.parse(e.newValue || "{}").days || {}).length) ledger.clear(false);
+      } catch {
+      }
+      signal();
+    }
+    return { ledger, trigger, dismiss, accept, reset, setTracking, useActivity, signal, sync };
+  }
+
+  // src/triggers.js
+  var TRIGGER_RE = /(?:^|[^\p{L}\p{M}\p{N}\p{Cf}_])(megacook|(?:swarm|zerg)[ \u00A0]it|tokens|hallucinate|ship[ \u00A0]it|context[ \u00A0]window|eureka|whale|d[\u00E9e]j[\u00E0a][ \u00A0]vu)$/iu;
+  var CHINESE = {
+    下班了: "lamp",
+    再改一次: "wrench",
+    终于好了: "firework",
+    救命: "buoy",
+    别再改了: "stop",
+    摸鱼: "fish",
+    又报错了: "bug",
+    开工: "coffee"
+  };
+  var RESERVED_TRIGGERS = /* @__PURE__ */ new Set([
+    "megacook",
+    "swarm it",
+    "zerg it",
+    "tokens",
+    "hallucinate",
+    "ship it",
+    "context window",
+    "eureka",
+    "whale",
+    "deja vu"
+  ]);
+  function normalizeTriggerText(value) {
+    return String(value || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function clampText(value, max) {
+    return Array.from(String(value || "").trim()).slice(0, max).join("");
+  }
+  function isValidCustomTrigger(value) {
+    const raw = String(value || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+    if (!raw) return true;
+    if (Array.from(raw).length > 24) return false;
+    return !RESERVED_TRIGGERS.has(normalizeTriggerText(raw));
+  }
+  function personalTriggerAtEnd(text2, trigger) {
+    const raw = String(trigger || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+    if (!raw || !isValidCustomTrigger(raw) || text2.length < raw.length) return null;
+    const start = text2.length - raw.length;
+    const tail = text2.slice(start).replace(/\u00A0/g, " ").toLowerCase();
+    if (tail !== raw.toLowerCase()) return null;
+    if (start > 0 && /[\p{L}\p{M}\p{N}\p{Cf}_]/u.test(text2[start - 1])) return null;
+    return { token: text2.slice(start), kind: "personal", start };
+  }
+  function triggerAtEnd(text2, customTrigger, packs = []) {
+    const match = TRIGGER_RE.exec(text2);
+    if (!match) {
+      const personal = personalTriggerAtEnd(text2, customTrigger);
+      if (personal) return personal;
+      for (const [token2, kind2] of Object.entries(CHINESE)) {
+        if (text2.endsWith(token2)) return { token: token2, kind: kind2, start: text2.length - token2.length };
+      }
+      for (const pack of packs) {
+        if (!pack.enabled) continue;
+        for (const item of pack.effects) {
+          const hit = personalTriggerAtEnd(text2, item.trigger);
+          if (hit) return { ...hit, kind: item.effect, pack: pack.id, stamp: item.stamp, tone: item.tone };
+        }
+      }
+      return null;
+    }
+    const token = match[1];
+    const normalized = token.toLowerCase().replace(/\u00A0/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const kinds = {
+      megacook: "megacook",
+      "swarm it": "swarm",
+      "zerg it": "zerg",
+      tokens: "tokens",
+      hallucinate: "hallucinate",
+      "ship it": "ship",
+      "context window": "window",
+      eureka: "eureka",
+      whale: "whale",
+      "deja vu": "deja"
+    };
+    const kind = kinds[normalized];
+    if (!kind) return personalTriggerAtEnd(text2, customTrigger);
+    return {
+      token,
+      kind,
+      start: text2.length - token.length
+    };
+  }
+
+  // src/packs.js
+  var MAX_BYTES = 16384;
+  var MAX_PACKS = 8;
+  var effects = /* @__PURE__ */ new Set([
+    "ship",
+    "tokens",
+    "swarm",
+    "zerg",
+    "megacook",
+    "hallucinate",
+    "window",
+    "eureka",
+    "whale",
+    "deja",
+    "personal",
+    ...Object.values(CHINESE)
+  ]);
+  var tones = ["classic", "green", "blue", "amber"];
+  function fields2(value, allowed) {
+    return value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((k) => allowed.includes(k));
+  }
+  function text(value, max) {
+    return typeof value === "string" && value.trim() && value.trim() === value && Array.from(value).length <= max && !/[\p{Cc}\p{Cf}<>]/u.test(value);
+  }
+  function parsePack(raw, installed = [], customTrigger = "") {
+    if (!fields2(raw, ["id", "name", "version", "license", "author", "effects"]) || !text(raw.id, 48) || !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(raw.id) || !text(raw.name, 30) || !text(raw.version, 20) || !/^\d+\.\d+\.\d+$/.test(raw.version) || !text(raw.author, 32) || !text(raw.license, 32) || !Array.isArray(raw.effects) || !raw.effects.length || raw.effects.length > 12)
+      throw Error("invalid");
+    if (installed.length >= MAX_PACKS) throw Error("limit");
+    if (installed.some((p) => p.id === raw.id)) throw Error("duplicate");
+    const seen = installed.flatMap((p) => p.effects.map((e) => e.trigger));
+    if (customTrigger) seen.push(customTrigger);
+    const list = raw.effects.map((item) => {
+      const badge = item?.effect === "personal";
+      if (!fields2(item, badge ? ["trigger", "effect", "stamp", "tone"] : ["trigger", "effect"]) || !text(item.trigger, 24) || /\s{2}|\u00a0/u.test(item.trigger) || !effects.has(item.effect) || badge && (!text(item.stamp, 12) || !tones.includes(item.tone)))
+        throw Error("invalid");
+      const word = item.trigger;
+      if (triggerAtEnd(word, "") || !personalTriggerAtEnd(word, word) || seen.some(
+        (t) => normalizeTriggerText(t) === normalizeTriggerText(word) || personalTriggerAtEnd(t, word) || personalTriggerAtEnd(word, t)
+      ))
+        throw Error("conflict");
+      seen.push(word);
+      return { ...item };
+    });
+    return { ...raw, effects: list };
+  }
+  function sanitizePacks(value, customTrigger) {
+    const result = [];
+    if (Array.isArray(value))
+      for (const item of value.slice(0, MAX_PACKS)) {
+        try {
+          const { enabled, ...manifest } = item;
+          result.push({ ...parsePack(manifest, result, customTrigger), enabled: enabled === true });
+        } catch {
+        }
+      }
+    return result;
+  }
+
   // src/store.js
   var SETTINGS_STORAGE_KEY = "dsh-interaction-delights:settings:v1";
   var HABITS_STORAGE_KEY = "dsh-interaction-delights:habits:v1";
   var DEFAULT_SETTINGS = Object.freeze({
     quiet: false,
+    companion: true,
+    collaboration: true,
+    receiptStats: false,
+    whaleColor: "blue",
+    whaleSize: "regular",
+    whalePosition: null,
     trackHabits: false,
     cooldown: 3,
     packs: [],
@@ -354,12 +602,27 @@
   function sanitizeSettings(raw) {
     const value = raw && typeof raw === "object" ? raw : {};
     const next = { ...DEFAULT_SETTINGS };
-    for (const key of ["quiet", "trackHabits", "composer", "stamps", "fortune", "pulses", "confetti"]) {
+    for (const key of [
+      "quiet",
+      "companion",
+      "collaboration",
+      "receiptStats",
+      "trackHabits",
+      "composer",
+      "stamps",
+      "fortune",
+      "pulses",
+      "confetti"
+    ]) {
       if (typeof value[key] === "boolean") next[key] = value[key];
     }
     if (value.duration === "short" || value.duration === "normal" || value.duration === "long") {
       next.duration = value.duration;
     }
+    if (["small", "regular", "large"].includes(value.whaleSize)) next.whaleSize = value.whaleSize;
+    if (["blue", "mint", "lilac"].includes(value.whaleColor)) next.whaleColor = value.whaleColor;
+    if (Array.isArray(value.whalePosition) && value.whalePosition.length === 2 && value.whalePosition.every((v) => Number.isFinite(v) && v >= 0 && v <= 1))
+      next.whalePosition = [...value.whalePosition];
     const trigger = String(value.customTrigger || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
     const stamp = clampText(value.customStamp, 12);
     if (trigger && stamp && isValidCustomTrigger(trigger)) {
@@ -677,7 +940,8 @@
   }
   var FAST = 700;
   var IDLE = 5e3;
-  function watchRuntime(win, getSession, emit, clear) {
+  function watchRuntime(win, getSession, emit, clear, activity) {
+    let boot = null;
     let lastSeq = null;
     let delay = FAST;
     let timer, request;
@@ -697,8 +961,13 @@
           session = getSession();
           clear();
         }
+        if (boot !== data.boot) {
+          lastSeq = null;
+          boot = data.boot;
+        }
+        activity?.accept(data, lastSeq);
         const snapshot = consumeRuntimeSnapshot(lastSeq, data, session);
-        delay = lastSeq === null || snapshot.fresh.length ? FAST : Math.min(delay * 2, IDLE);
+        delay = lastSeq === null || data.seq !== lastSeq || data.crew?.length || data.driving?.length ? FAST : Math.min(delay * 2, activity ? 2800 : IDLE);
         lastSeq = snapshot.lastSeq;
         for (const event of snapshot.fresh) emit(event);
       } catch {
@@ -720,6 +989,7 @@
     }
     function onVisibility() {
       pause();
+      activity?.reset();
       clear();
       if (!win.document.hidden) poll();
     }
@@ -801,7 +1071,14 @@
       normal: "标准",
       long: "长",
       close: "关闭",
-      tabs: { layers: "图层", mine: "我的彩蛋", album: "印章图鉴", packs: "彩蛋包" },
+      tabs: {
+        layers: "图层",
+        partner: "伙伴",
+        ticket: "小票",
+        mine: "我的彩蛋",
+        album: "印章图鉴",
+        packs: "彩蛋包"
+      },
       profile: "本地画像",
       track: "允许本地习惯统计",
       profileHint: "记录访问日期、活跃时段和操作次数，用于解锁图鉴。安静模式暂停记录。关闭后保留进度，可随时清空。",
@@ -861,7 +1138,14 @@
       normal: "Normal",
       long: "Long",
       close: "Close",
-      tabs: { layers: "Layers", mine: "My eggs", album: "Stamps", packs: "Packs" },
+      tabs: {
+        layers: "Layers",
+        partner: "Buddy",
+        ticket: "Receipt",
+        mine: "My eggs",
+        album: "Stamps",
+        packs: "Packs"
+      },
       profile: "Local profile",
       track: "Allow local habit tracking",
       profileHint: "Count visit dates, hours and actions to unlock stamps. Quiet mode pauses tracking. Your progress stays here until cleared.",
@@ -1036,7 +1320,7 @@
       }
     };
   })();
-  function createOverlay({ createElement: h, Fragment, useState, useRef, useEffect }, { useDelightSettings, getSettings, observeStorage }, getSession) {
+  function createOverlay({ createElement: h, Fragment, useState, useRef, useEffect }, { useDelightSettings, getSettings, observeStorage, activity }, getSession) {
     function ConfettiLayer({ burst, scale }) {
       const seed = Number(burst.id) || 1;
       const factor = Number(scale) > 0 ? Number(scale) : 1;
@@ -1065,6 +1349,11 @@
     function FrameDelights({ locale }) {
       useEffect(observeStorage, []);
       const settings = useDelightSettings();
+      useEffect(() => {
+        window.addEventListener("storage", activity.sync);
+        return () => window.removeEventListener("storage", activity.sync);
+      }, []);
+      useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet]);
       const [bursts, setBursts] = useState([]);
       const [pulses, setPulses] = useState([]);
       const timers = useRef(/* @__PURE__ */ new Set());
@@ -1097,7 +1386,7 @@
       }, [settings.quiet, settings.confetti]);
       useEffect(() => {
         setPulses([]);
-        if (settings.quiet || !settings.pulses) return;
+        if (settings.quiet || !(settings.pulses || settings.companion || settings.receiptStats)) return;
         const addPulse = (event) => {
           if (getSettings().quiet || !getSettings().pulses) return;
           const baseLifetime = event && event.ok === false ? 6e3 : 2400;
@@ -1110,8 +1399,22 @@
           }, lifetime);
           timers.current.add(timer);
         };
-        return watchRuntime(window, getSession, addPulse, () => setPulses([]));
-      }, [settings.quiet, settings.pulses]);
+        const stop = watchRuntime(
+          window,
+          getSession,
+          addPulse,
+          () => setPulses([]),
+          settings.companion || settings.receiptStats ? activity : null
+        );
+        return () => {
+          stop();
+          activity.reset();
+        };
+      }, [
+        settings.quiet,
+        settings.pulses || settings.companion || settings.receiptStats,
+        settings.companion || settings.receiptStats
+      ]);
       if (settings.quiet || bursts.length === 0 && pulses.length === 0) return null;
       const language = languageOf(locale);
       return h(
@@ -1122,7 +1425,7 @@
           { className: "dshd-overlay", "aria-hidden": "true" },
           bursts.map((burst) => h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale }))
         ) : null,
-        pulses.length > 0 ? h(
+        settings.pulses && pulses.length > 0 ? h(
           "div",
           { className: "dshd-pulses", role: "status", "aria-live": "polite" },
           pulses.map(
@@ -1144,8 +1447,11 @@
     return FrameDelights;
   }
 
+  // src/companion.css
+  var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tabs {\n  grid-template-columns: repeat(6, minmax(0, 1fr));\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n@media (max-width: 410px) {\n  .dshg-tabs {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 322px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 202px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n";
+
   // src/desk.css
-  var desk_default = ".dshx-art { position:absolute; overflow:visible; filter:drop-shadow(0 2px 2px rgba(30,45,80,.17)); animation:dshx-pop var(--dshc-duration) ease-out both; }\n.dshx-light { animation:dshx-off 1s steps(1) both; }\n.dshx-steam { animation:dshx-rise .68s ease-out 2 both; }\n.dshx-wrench { transform-origin:20% 80%; animation-name:dshx-tap; }\n.dshx-firework { animation-name:dshx-boom; }\n.dshx-fish { animation-name:dshx-swim; }\n.dshx-bug { animation-name:dshx-peek; }\n.dshx-buoy { animation-name:dshx-bounce; }\n.dshx-stop { transform-origin:bottom; animation-name:dshx-wave; }\n@keyframes dshx-pop { 0%,100% { opacity:0; transform:translateY(8px) scale(.6) } 22%,80% { opacity:1; transform:none } }\n@keyframes dshx-peek { 0%,100% { clip-path:inset(0 0 100%); transform:translateY(70%) } 28%,76% { clip-path:inset(0); transform:none } 51% { transform:rotate(-9deg) } }\n@keyframes dshx-off { 0% { opacity:.85 } 40% { opacity:0 } 48% { opacity:.7 } 55%,100% { opacity:0 } }\n@keyframes dshx-rise { 0% { opacity:0; transform:translateY(5px) } 35% { opacity:1 } 100% { opacity:0; transform:translateY(-5px) } }\n@keyframes dshx-tap { 0%,100% { opacity:0; transform:rotate(-30deg) } 20%,55% { opacity:1; transform:rotate(-24deg) } 34%,69% { transform:rotate(36deg) } 82% { opacity:1; transform:rotate(9deg) } }\n@keyframes dshx-boom { 0% { transform:translateY(40%) scale(.08) } 24% { transform:scale(.18) } 55% { opacity:1; transform:scale(1.1) } 100% { transform:translateY(20%) scale(1.35); opacity:0 } }\n@keyframes dshx-bounce { 0% { transform:translateY(-75%) rotate(-90deg); opacity:0 } 34%,67% { transform:none; opacity:1 } 50% { transform:translateY(-22%) rotate(20deg) } 100% { transform:scale(.7); opacity:0 } }\n@keyframes dshx-wave { 0%,100% { opacity:0; transform:scale(.65) } 23%,63% { opacity:1; transform:rotate(-10deg) } 43%,81% { opacity:1; transform:rotate(10deg) } }\n@keyframes dshx-swim { 0% { opacity:0; transform:translateX(-100%) } 26% { opacity:1; transform:translate(-50%,-12%) rotate(-8deg) } 52% { transform:translate(4%,6%) rotate(6deg) } 78% { opacity:1; transform:translate(60%,-10%) rotate(-6deg) } 100% { opacity:0; transform:translateX(110%) } }\n@media (prefers-reduced-motion:reduce) { .dshx-art, .dshx-art * { animation:none !important; } }\r\n";
+  var desk_default = ".dshx-art { position:absolute; overflow:visible; filter:drop-shadow(0 2px 2px rgba(30,45,80,.17)); animation:dshx-pop var(--dshc-duration) ease-out both; }\n.dshx-light { animation:dshx-off 1s steps(1) both; }\n.dshx-steam { animation:dshx-rise .68s ease-out 2 both; }\n.dshx-wrench { transform-origin:20% 80%; animation-name:dshx-tap; }\n.dshx-firework { animation-name:dshx-boom; }\n.dshx-fish { animation-name:dshx-swim; }\n.dshx-bug { animation-name:dshx-peek; }\n.dshx-buoy { animation-name:dshx-bounce; }\n.dshx-stop { transform-origin:bottom; animation-name:dshx-wave; }\n@keyframes dshx-pop { 0%,100% { opacity:0; transform:translateY(8px) scale(.6) } 22%,80% { opacity:1; transform:none } }\n@keyframes dshx-peek { 0%,100% { clip-path:inset(0 0 100%); transform:translateY(70%) } 28%,76% { clip-path:inset(0); transform:none } 51% { transform:rotate(-9deg) } }\n@keyframes dshx-off { 0% { opacity:.85 } 40% { opacity:0 } 48% { opacity:.7 } 55%,100% { opacity:0 } }\n@keyframes dshx-rise { 0% { opacity:0; transform:translateY(5px) } 35% { opacity:1 } 100% { opacity:0; transform:translateY(-5px) } }\n@keyframes dshx-tap { 0%,100% { opacity:0; transform:rotate(-30deg) } 20%,55% { opacity:1; transform:rotate(-24deg) } 34%,69% { transform:rotate(36deg) } 82% { opacity:1; transform:rotate(9deg) } }\n@keyframes dshx-boom { 0% { transform:translateY(40%) scale(.08) } 24% { transform:scale(.18) } 55% { opacity:1; transform:scale(1.1) } 100% { transform:translateY(20%) scale(1.35); opacity:0 } }\n@keyframes dshx-bounce { 0% { transform:translateY(-75%) rotate(-90deg); opacity:0 } 34%,67% { transform:none; opacity:1 } 50% { transform:translateY(-22%) rotate(20deg) } 100% { transform:scale(.7); opacity:0 } }\n@keyframes dshx-wave { 0%,100% { opacity:0; transform:scale(.65) } 23%,63% { opacity:1; transform:rotate(-10deg) } 43%,81% { opacity:1; transform:rotate(10deg) } }\n@keyframes dshx-swim { 0% { opacity:0; transform:translateX(-100%) } 26% { opacity:1; transform:translate(-50%,-12%) rotate(-8deg) } 52% { transform:translate(4%,6%) rotate(6deg) } 78% { opacity:1; transform:translate(60%,-10%) rotate(-6deg) } 100% { opacity:0; transform:translateX(110%) } }\n@media (prefers-reduced-motion:reduce) { .dshx-art, .dshx-art * { animation:none !important; } }\n";
 
   // src/styles.css
   var styles_default = `.dshc-layer {
@@ -2882,7 +3188,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     }
     return roots.length === 1 ? roots[0] : null;
   }
-  function createComposer(React, { useDelightSettings, recordHabit }) {
+  function createComposer(React, { useDelightSettings, recordHabit, activity }) {
     const { createElement: h, Fragment, useEffect, useRef, useState } = React;
     const BurstView = createEffects(React);
     function ComposerDelights({ useInput, useDocumentPortal, sessionId, locale }) {
@@ -2958,6 +3264,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           state.signature = signature;
           if (!canPlay(lastPlay.current, hit.kind, settings.cooldown, performance.now())) return;
           recordHabit("trigger", hit.pack ? "pack" : hit.kind);
+          activity.trigger(sessionId, hit.pack ? "pack" : hit.kind);
           const duration = Object.values(CHINESE).includes(hit.kind) ? 1350 : DURATION_MS;
           const id = ++sequence.current;
           const personal = hit.pack ? { stamp: hit.stamp, tone: hit.tone } : hit.kind === "personal" ? { stamp: settings.customStamp || "我的彩蛋", tone: settings.customTone || "classic" } : {};
@@ -3012,7 +3319,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           Fragment,
           null,
-          h("style", { "data-dshc-style": "" }, styles_default + desk_default),
+          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default),
           h(
             "div",
             { className: "dshc-layer", "aria-hidden": "true" },
@@ -3033,6 +3340,1218 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       );
     }
     return ComposerDelights;
+  }
+
+  // src/skins.js
+  var database = "dsh-interaction-delights:buddy:v1";
+  var maxBytes = 8 * 1024 * 1024;
+  var formats = ["image/png", "image/webp", "image/jpeg"];
+  function rasterType(bytes) {
+    const match = (i, values) => values.every((b, j) => bytes[i + j] === b);
+    if (match(0, [137, 80, 78, 71, 13, 10, 26, 10])) return "image/png";
+    if (match(0, [255, 216, 255])) return "image/jpeg";
+    if (match(0, [82, 73, 70, 70]) && match(8, [87, 69, 66, 80])) return "image/webp";
+    return null;
+  }
+  function checkLayout(layout, width, height) {
+    if (!(width > 0 && height > 0) || width > 4096 || height > 4096) throw Error("dimensions");
+    if (layout === "single") return;
+    if (layout !== "sheet" || width % 3 || height % 2 || width / 3 !== height / 2) throw Error("layout");
+  }
+  async function prepareSkin(file, layout) {
+    if (!file.size || file.size > maxBytes) throw Error("size");
+    const type = rasterType(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+    if (!type) throw Error("format");
+    const blob = file.slice(0, file.size, type);
+    const decoded = await createImageBitmap(blob);
+    try {
+      checkLayout(layout, decoded.width, decoded.height);
+      return { layout, blob };
+    } finally {
+      decoded.close();
+    }
+  }
+  function transact(value) {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(database, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("skins");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const read2 = value === void 0;
+        try {
+          const tx = db.transaction("skins", read2 ? "readonly" : "readwrite");
+          const store = tx.objectStore("skins");
+          const result = read2 ? store.get("active") : value === null ? store.delete("active") : store.put(value, "active");
+          tx.oncomplete = () => resolve(read2 ? result.result : value);
+          tx.onabort = () => reject(tx.error);
+        } catch (e) {
+          reject(e);
+        } finally {
+          db.close();
+        }
+      };
+    });
+  }
+  function createUseSkins({ useEffect, useRef, useState }) {
+    return function useSkins() {
+      const [active, setActive] = useState(null);
+      const revision = useRef(0);
+      const channel = useRef(null);
+      useEffect(() => {
+        const refresh = async () => {
+          const ticket = ++revision.current;
+          try {
+            const saved = await transact();
+            if (ticket !== revision.current) return;
+            const valid = saved?.blob instanceof Blob && saved.blob.size <= maxBytes && formats.includes(saved.blob.type) && ["single", "sheet"].includes(saved.layout);
+            setActive(valid ? saved : null);
+          } catch {
+          }
+        };
+        refresh();
+        try {
+          channel.current = new BroadcastChannel(database);
+          channel.current.onmessage = refresh;
+        } catch {
+        }
+        return () => {
+          revision.current++;
+          channel.current?.close();
+          channel.current = null;
+        };
+      }, []);
+      async function save(next) {
+        const ticket = ++revision.current;
+        await transact(next);
+        if (ticket === revision.current) setActive(next);
+        channel.current?.postMessage("changed");
+      }
+      return { active, save };
+    };
+  }
+  function useSkinUrl({ useState, useEffect }, blob) {
+    const [source, setSource] = useState(null);
+    useEffect(() => {
+      if (!blob) {
+        setSource(null);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      setSource({ url, blob });
+      return () => URL.revokeObjectURL(url);
+    }, [blob]);
+    return blob && source?.blob === blob ? source.url : null;
+  }
+  var errors = {
+    size: ["请选择 8 MB 以内的非空图片。", "Choose a nonempty file up to 8 MB."],
+    format: ["请选择 PNG、WebP 或 JPG 图片。", "Choose a PNG, WebP or JPEG file."],
+    dimensions: ["图片的宽和高均不能超过 4096 像素。", "Width and height must be at most 4096 px."],
+    layout: [
+      "六格图需要 3 列 × 2 行正方形，例如 1536 × 1024。",
+      "Use 3 columns × 2 rows of squares, e.g. 1536 × 1024."
+    ],
+    decode: ["无法读取图片，请检查文件。", "Unable to decode the image."],
+    save: [
+      "本机存储不可用或空间不足，原形象已保留。",
+      "Storage unavailable or full. Your previous look is unchanged."
+    ]
+  };
+  function createSkinPicker({ createElement: h, useState, useRef }) {
+    return function SkinPicker({ zh, skins, draft, setDraft }) {
+      const file = useRef(null);
+      const [layout, setLayout] = useState(skins.active?.layout || "single");
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState(null);
+      const [message, setMessage] = useState("");
+      const label = (a, b) => zh ? a : b;
+      function action(text2, onClick, primary = false) {
+        return h(
+          "button",
+          { type: "button", disabled: busy, onClick, className: primary ? "dshg-save" : "dshg-reset" },
+          text2
+        );
+      }
+      async function choose(e) {
+        const selected = e.target.files?.[0];
+        e.target.value = "";
+        if (!selected) return;
+        setBusy(true);
+        setError(null);
+        setMessage("");
+        try {
+          setDraft(await prepareSkin(selected, layout));
+        } catch (e2) {
+          setError(errors[e2.message] || errors.decode);
+        } finally {
+          setBusy(false);
+        }
+      }
+      async function apply(next) {
+        setBusy(true);
+        setError(null);
+        setMessage("");
+        try {
+          await skins.save(next);
+          setDraft(null);
+          setMessage(
+            next ? label("已在本机应用", "Saved locally") : label("已恢复小鲸鱼，自定义图已移除", "Restored the whale and removed the local image")
+          );
+        } catch {
+          setError(errors.save);
+        } finally {
+          setBusy(false);
+        }
+      }
+      return h(
+        "section",
+        { className: "dshw-custom", "aria-label": label("伙伴形象", "Buddy image") },
+        h(
+          "div",
+          { className: "dshw-skin-line" },
+          h("strong", null, label("伙伴形象", "Buddy image")),
+          h(
+            "span",
+            { className: "dshw-kind" },
+            draft ? label("预览中", "Preview") : skins.active ? label("本地自定义", "Custom") : label("小星鲸", "Star whale")
+          ),
+          !draft && skins.active ? action(label("恢复小鲸鱼", "Restore whale"), () => apply(null)) : null
+        ),
+        h(
+          "div",
+          { className: "dshw-skin-line" },
+          draft ? h("span", { className: "dshg-row-hint" }, label("可在上方试切动作", "Preview poses above")) : h(
+            "div",
+            { className: "dshg-segment dshw-layout" },
+            ["single", "sheet"].map(
+              (type, i) => h(
+                "button",
+                {
+                  type: "button",
+                  key: type,
+                  disabled: busy,
+                  "aria-pressed": layout === type,
+                  className: "dshg-seg-btn",
+                  onClick: () => {
+                    setLayout(type);
+                    setMessage("");
+                    setError(null);
+                  }
+                },
+                zh ? ["单张图", "六格动作图"][i] : ["Single", "6 poses"][i]
+              )
+            )
+          ),
+          h("input", {
+            ref: file,
+            hidden: true,
+            type: "file",
+            accept: formats.join(","),
+            onChange: choose,
+            "aria-label": label("选择伙伴图片", "Choose buddy image")
+          }),
+          draft ? action(label("取消", "Cancel"), () => {
+            setDraft(null);
+            setError(null);
+          }) : null,
+          draft ? action(label("应用形象", "Apply"), () => apply(draft), true) : action(label("选择图片", "Choose image"), () => file.current.click())
+        ),
+        error ? h("div", { role: "alert" }, error[zh ? 0 : 1]) : null,
+        h(
+          "div",
+          { className: "dshg-row-hint", role: "status" },
+          message || (layout === "sheet" ? label(
+            "3 列 × 2 行，每格正方形。上排为待机、打字、思考，下排为完成、异常、打盹。",
+            "3 × 2 squares. Top row: idle, typing, thinking. Bottom: done, error, sleep."
+          ) : label(
+            "一张图用于所有动作，保留气泡和状态提示。",
+            "One image for all poses, with bubbles and status cues."
+          ))
+        ),
+        h(
+          "div",
+          { className: "dshg-row-hint" },
+          label("PNG、WebP、JPG，最大 8 MB，仅保存在本机。", "PNG, WebP or JPG up to 8 MB. Stored on this device.")
+        )
+      );
+    };
+  }
+
+  // src/turn.js
+  function turnOutcome(reason) {
+    return reason === "completed" ? "done" : reason === "aborted" ? "cancel" : "fail";
+  }
+  function chatSignal(chat) {
+    const timeline = chat?.timeline;
+    const number = timeline?.turnOrder?.at(-1);
+    if (number == null) return null;
+    const turn = timeline.turns?.get(number);
+    if (turn?.end) return turn.end;
+    if (turn?.status !== "open") return null;
+    const step = turn.steps?.at(-1);
+    if (step?.status === "open") {
+      const keys = chat.locations?.getStep?.(number, step.step) || [];
+      for (const key of keys) {
+        const node = chat.nodes?.get(key);
+        if (node?.kind === "tool-call" && node.data?.root?.phase === "start") return "tool";
+      }
+    }
+    return "thinking";
+  }
+  var unavailable = () => null;
+  function createUseTurn({ useState, useRef, useEffect }) {
+    return function useTurn({ sessionId, useInput = unavailable, useSession = unavailable, useChat = unavailable }, enabled) {
+      const sending = useInput((s) => enabled && s?.phase === "sending");
+      const running = useSession((s) => enabled && !!(s?.running || s?.awaitingFirstTurn));
+      const signal = useChat((s) => enabled ? chatSignal(s) : null);
+      const phase = typeof signal === "string" ? signal : null;
+      const end = signal?.type === "turn/end" ? signal : null;
+      const seenOpen = useRef(null);
+      const [result, setResult] = useState(null);
+      useEffect(() => {
+        const followed = seenOpen.current === sessionId;
+        seenOpen.current = phase ? sessionId : null;
+        const remaining = end ? Math.min(3600, end.time + 3600 - Date.now()) : 0;
+        if (!enabled || !followed || !end || !(remaining > 0) || document.hidden) {
+          setResult(null);
+          return;
+        }
+        setResult({ sessionId, seq: end.seq, mood: turnOutcome(end.data?.reason?.kind) });
+        const timer = setTimeout(() => setResult(null), remaining);
+        return () => clearTimeout(timer);
+      }, [sessionId, enabled, phase, end?.seq, end?.time]);
+      if (!enabled) return null;
+      if (phase) return phase;
+      if (sending || running) return "thinking";
+      if (end && result?.sessionId === sessionId && result?.seq === end.seq) return result.mood;
+      return null;
+    };
+  }
+
+  // src/ticket.js
+  var scopes = ["today", "session", "week", "month"];
+  var labels = {
+    zh: ["今日", "本会话", "本周", "本月"],
+    en: ["Today", "Session", "Week", "Month"]
+  };
+  function elapsed(ms) {
+    const sec = Math.floor(ms / 1e3);
+    if (ms > 0 && sec === 0) return "< 1 s";
+    return [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  }
+  function ticketContent(data, language, scope, now, masked) {
+    const zh = language === "zh";
+    const num = (n) => n.toLocaleString("en-US");
+    const pick = (cn, en) => zh ? cn : en;
+    const start = periodStart(scope, now);
+    const date = localDateKey(now);
+    const dateText = scope === "session" ? pick("当前窗口 · 本会话", "This window · Session") : start === date ? date : start + " – " + date;
+    const rows = [
+      [pick("已结束回合", "Closed turns"), num(data.turns)],
+      [pick("回合累计用时", "Turn time"), data.timed ? elapsed(data.ms) : "—"],
+      [pick("工具调用", "Tool results"), num(data.tools)],
+      [
+        pick("成功 / 异常", "OK / Error"),
+        num(data.tools - data.errors < 0 ? 0 : data.tools - data.errors) + " / " + num(data.errors)
+      ],
+      [pick("助手启动", "Agent starts"), num(data.agents)],
+      [
+        pick("完成 / 取消 / 异常", "Done / Stop / Error"),
+        [data.done, data.aborted, data.failed].map(num).join(" / ")
+      ],
+      [pick("已上报 Tokens", "Reported tokens"), data.samples ? num(data.tokens) + (data.missing ? " *" : "") : "—"],
+      [pick("触发彩蛋", "Draft effects"), num(data.eggs)]
+    ];
+    const title = data.agents >= 2 ? pick("鲸群指挥官", "Pod captain") : data.tools >= 10 ? pick("工具达人", "Tool expert") : data.eggs >= 3 ? pick("彩蛋探险家", "Egg explorer") : data.turns > 0 ? pick("深海探索者", "Deep diver") : pick("轻装出发", "Ready to dive");
+    return {
+      header: labels[language][scopes.indexOf(scope)] + pick("下班小票", " receipt"),
+      date: masked ? pick("隐藏明细", "Private copy") : dateText,
+      rows: masked ? rows.map(([title2]) => [title2, "•••"]) : rows,
+      title: masked ? pick("辛苦了", "Nice work") : title,
+      note: data.gaps ? pick("仅含已观察事件 · 有缺口", "Partial · events missed") : pick("仅含已观察事件", "Observed events only")
+    };
+  }
+  function paintTicket(canvas, model, lang, blue) {
+    const zh = lang === "zh";
+    const ink = blue ? "#163f71" : "#2f2d29", faded = blue ? "#446792" : "#776857", accent = blue ? "#2057e4" : "#c64527";
+    const paper = blue ? "#eef7ff" : "#fff9ec";
+    const W = 340, H = 448, Z = 3;
+    canvas.width = W * Z;
+    canvas.height = H * Z;
+    const c = canvas.getContext("2d");
+    c.scale(Z, Z);
+    c.beginPath();
+    c.moveTo(0, 0);
+    for (let i = 0; i < 34; i++) {
+      c.lineTo(i * 10 + 5, 4);
+      c.lineTo(i * 10 + 10, 0);
+    }
+    c.lineTo(W, H);
+    for (let i = 34; i > 0; i--) {
+      c.lineTo(i * 10 - 5, H - 4);
+      c.lineTo(i * 10 - 10, H);
+    }
+    c.closePath();
+    c.fillStyle = paper;
+    c.fill();
+    function text2(t, x, y, size, weight = 500, align = "left", color = ink, mono = false, limit = 290) {
+      c.font = weight + " " + size + "px " + (mono ? "Consolas, monospace" : '"Segoe UI","Microsoft YaHei",sans-serif');
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.fillText(t, x, y, limit);
+    }
+    function line(y) {
+      c.strokeStyle = faded;
+      c.lineWidth = 0.8;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(22, y);
+      c.lineTo(318, y);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    c.strokeStyle = accent;
+    c.lineWidth = 2.6;
+    c.lineCap = "round";
+    for (let y of [22, 28]) {
+      c.beginPath();
+      c.moveTo(148, y);
+      for (let x = 148; x < 190; x += 14) c.bezierCurveTo(x + 6, y - 7, x + 8, y + 7, x + 14, y);
+      c.stroke();
+    }
+    text2("D S H   /   S T U D I O", 170, 46, 10, 700, "center", faded, true);
+    text2(model.header, 170, 75, 23, 800, "center");
+    text2(model.date, 170, 95, 12, 500, "center", faded);
+    line(108);
+    model.rows.forEach(([name, val], i) => {
+      text2(name, 24, 131 + 23 * i, 13, 500, "left", ink, false, 147);
+      text2(val, 316, 131 + 23 * i, 14, 700, "right", ink, true, 149);
+    });
+    line(308);
+    text2(zh ? "本期称号" : "YOUR TITLE", 24, 332, 11, 600, "left", faded);
+    text2(model.title, 24, 357, 20, 800, "left", ink, false, 190);
+    c.save();
+    c.translate(269, 339);
+    c.rotate(-0.13);
+    c.strokeStyle = accent;
+    c.lineWidth = 2;
+    c.strokeRect(-43, -17, 86, 34);
+    c.lineWidth = 0.8;
+    c.strokeRect(-40, -14, 80, 28);
+    text2(zh ? "已 收 工" : "OFF DUTY", 0, 6, 16, 800, "center", accent, false, 74);
+    c.restore();
+    c.fillStyle = ink;
+    for (let x = 45, n = 0; x < 292; n++) {
+      const w = [1, 2, 4, 1, 1, 3, 2, 1, 5, 2, 1][n % 11];
+      c.fillRect(x, 378, w, 23);
+      x += w + [2, 1, 3, 2, 4][n % 5];
+    }
+    text2(model.note, 170, 424, 11, 500, "center", faded);
+  }
+  function createTicket({ createElement: h, useRef, useState, useEffect }, store) {
+    return function Ticket({ sessionId, settings, language, toggleRow }) {
+      const zh = language === "zh", { ledger } = store.activity;
+      store.activity.useActivity();
+      const [scope, setScope] = useState("today"), [blue, setBlue] = useState(false), [masked, setMasked] = useState(false);
+      const [confirm, setConfirm] = useState(false), [message, setMessage] = useState("");
+      const canvas = useRef(null);
+      const now = /* @__PURE__ */ new Date();
+      const data = ledger.summary(scope, sessionId, now);
+      const model = ticketContent(data, language, scope, now, masked);
+      useEffect(() => {
+        paintTicket(canvas.current, model, language, blue);
+      }, [JSON.stringify(model), language, blue]);
+      function download2() {
+        paintTicket(canvas.current, model, language, blue);
+        const link = document.createElement("a");
+        link.href = canvas.current.toDataURL("image/png");
+        link.download = "DSH-" + scope + (masked ? "-private" : "-" + localDateKey(now)) + ".png";
+        link.click();
+      }
+      return h(
+        "section",
+        { className: "dshw-ticket" },
+        toggleRow(
+          "receiptStats",
+          zh ? "记录小票数据" : "Track receipts",
+          settings.quiet ? zh ? "安静模式已暂停记录" : "Paused in quiet mode" : zh ? "仅在开启期间记录。本机按日汇总，保留最近 35 个有记录的日期。" : "Keep the last 35 recorded dates on this device."
+        ),
+        h(
+          "div",
+          { className: "dshg-segment dshw-scopes" },
+          scopes.map(
+            (id, i) => h(
+              "button",
+              {
+                key: id,
+                type: "button",
+                className: "dshg-seg-btn",
+                "aria-pressed": scope === id,
+                onClick: () => setScope(id)
+              },
+              labels[language][i]
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "dshw-ticket-actions" },
+          h(
+            "button",
+            { type: "button", className: "dshg-reset", onClick: () => setBlue(!blue) },
+            blue ? zh ? "暖白纸" : "Cream" : zh ? "海盐蓝" : "Blue"
+          ),
+          h(
+            "label",
+            null,
+            h("input", { type: "checkbox", checked: masked, onChange: (e) => setMasked(e.target.checked) }),
+            zh ? "隐藏明细" : "Hide figures"
+          ),
+          h("button", { type: "button", className: "dshg-save", onClick: download2 }, zh ? "保存 PNG" : "Save PNG")
+        ),
+        h(
+          "div",
+          { className: "dshw-paper" },
+          h("canvas", {
+            ref: canvas,
+            role: "img",
+            "aria-label": [model.header, model.date, ...model.rows.map((r) => r.join(" ")), model.title].join(" · ")
+          })
+        ),
+        h(
+          "p",
+          { className: "dshg-row-hint" },
+          zh ? "按日汇总可见窗口内观察到的所有会话。本会话仅计当前窗口，刷新后归零。用时按回合累加，并发可重叠。— 为未上报，* 为部分上报。" : "Dates cover all sessions observed in visible windows. Session totals reset on reload. Concurrent turns may overlap. — unavailable, * partial."
+        ),
+        !ledger.isPersistent() && h("p", { role: "alert" }, zh ? "本地写入失败，本次仅保留在内存。" : "Storage unavailable. Memory only."),
+        h(
+          "button",
+          {
+            className: "dshg-reset",
+            type: "button",
+            onClick: () => {
+              if (!confirm) {
+                setConfirm(true);
+                return;
+              }
+              ledger.clear();
+              store.activity.signal();
+              setConfirm(false);
+              setMessage(zh ? "已清空" : "Cleared");
+            }
+          },
+          confirm ? zh ? "确认清空所有小票记录" : "Confirm clear all" : zh ? "清空小票数据" : "Clear receipt data"
+        ),
+        confirm ? h(
+          "button",
+          { type: "button", className: "dshg-reset", onClick: () => setConfirm(false) },
+          zh ? "取消" : "Cancel"
+        ) : h("span", { role: "status", className: "dshg-row-hint" }, message)
+      );
+    };
+  }
+
+  // src/crew.js
+  function rehearsal(t) {
+    if (t < 0 || t >= 9500) return null;
+    const members = [
+      ["done", 3800],
+      ["fail", 5700],
+      ["done", 7300]
+    ].flatMap(
+      ([outcome, end], i) => t >= i * 780 + 700 && t < end + 2e3 ? [{ key: i + 1, outcome: t < end ? "start" : outcome }] : []
+    );
+    return { members, mood: t < 700 ? "thinking" : t < 7500 ? "tool" : "done" };
+  }
+  function presentation(snapshot, id, now, settings, liveMood) {
+    if (settings.quiet) return { members: [], mood: "idle" };
+    return {
+      members: settings.collaboration ? crewFor(snapshot, id, now) : [],
+      mood: liveMood ?? companionState(snapshot, id, now)
+    };
+  }
+  function createCrew({ createElement: h }) {
+    const colors = [
+      ["#97e2d6", "#27776f"],
+      ["#c9baff", "#7157ae"],
+      ["#ffcb8b", "#a25822"]
+    ];
+    function Helper({ member, index, distance, language }) {
+      const [fill, stroke] = colors[(member.key - 1) % 3];
+      const result = member.outcome || "start";
+      const zh = language === "zh";
+      const label = {
+        start: zh ? "工作中" : "Working",
+        done: zh ? "完成" : "Done",
+        fail: zh ? "异常" : "Error",
+        cancel: zh ? "取消" : "Stopped"
+      }[result];
+      const path = (d, attrs = {}) => h("path", { d, ...attrs });
+      return h(
+        "span",
+        {
+          className: "dshw-helper",
+          "data-result": result,
+          style: { "--i": index, "--accent": stroke, "--distance": distance },
+          role: "img",
+          "aria-label": (zh ? "助手 " : "Agent ") + member.key + " · " + label
+        },
+        h(
+          "svg",
+          {
+            viewBox: "0 0 66 58",
+            fill: "none",
+            stroke,
+            strokeWidth: 2,
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": true
+          },
+          h(
+            "g",
+            { className: "dshw-swim" },
+            path("M21 31 C8 32 4 22 5 17 Q15 16 18 23 Q19 14 27 14 Q33 24 21 31Z", { fill }),
+            path("M15 30 C17 38 22 12 39 12 C52 12 61 21 61 34 C61 46 51 50 38 50 C20 50 14 40 15 30Z", { fill }),
+            path("M25 46 Q43 31 58 41 Q55 50 38 49 Q30 49 25 46Z", { fill: "#fff", stroke: "none" }),
+            path("M34 12 Q27 4 32 3 Q36 2 34 12 M39 10 Q40 3 44 6 Q46 8 39 10", { fill: "#7cdaef", stroke: "none" }),
+            result === "fail" ? path("M31 28l5 4m0 -4l-5 4m21 -4l4 4m0 -4l-4 4") : h(
+              "g",
+              { fill: stroke, stroke: "none" },
+              h("circle", { cx: 34, cy: 30, r: 2.55 }),
+              h("circle", { cx: 54, cy: 30, r: 2.55 })
+            ),
+            path(result === "fail" ? "M41 35q3 -4 6 0" : "M41 33q3 4 6 0"),
+            path("M23 32 Q14 37 24 42 Q31 45 32 37", { fill })
+          ),
+          h(
+            "g",
+            { className: "dshw-note" },
+            path("M30 38h21l5 5v13H30Z", { fill: "#fff" }),
+            result === "start" ? path("M35 44h14m-14 5h9") : result === "done" ? path("M38 47l4 4 7-8", { stroke: "#15976f", strokeWidth: 3 }) : result === "cancel" ? path("M38 47h10", { stroke: "#6d7591" }) : path("M40 44l6 6m0 -6l-6 6", { stroke: "#db534f", strokeWidth: 3 })
+          )
+        )
+      );
+    }
+    return function Crew({ members, language }) {
+      const live = members.filter((m) => !m.outcome || m.outcome === "start");
+      const returned = members.filter((m) => m.outcome && m.outcome !== "start");
+      const display = [
+        ...live.slice(0, returned.length ? 2 : 3),
+        ...returned.slice(-(3 - Math.min(live.length, 2)))
+      ].slice(0, 3);
+      return h(
+        "span",
+        { className: "dshw-crew" },
+        members.length > display.length ? h("span", { className: "dshw-more" }, "+" + (members.length - display.length)) : null,
+        display.map(
+          (member, index) => h(Helper, { key: member.key, index, distance: display.length - index, member, language })
+        )
+      );
+    };
+  }
+
+  // src/whale.js
+  function createWhale({ createElement: h }) {
+    const navy = "#112f5b", blue = "#579ef3", white = "#fffcf5";
+    const path = (d, fill = "none", props = {}) => h("path", { d, fill, ...props });
+    const spot = (cx, cy, rx, ry, fill) => h("ellipse", { cx, cy, rx, ry, fill, stroke: "none" });
+    function Eye({ x, mode }) {
+      return h(
+        "g",
+        { transform: "translate(" + x + " 0)" },
+        mode === "happy" ? path("M-3.4 1Q0 -5 3.4 1") : mode === "sleep" ? path("M-3 -1Q0 3 3 -1") : mode === "sad" ? path("M-3 -3L2 0L-3 3", "none", { transform: x < 35 ? "" : "scale(-1 1)" }) : h(
+          "g",
+          { className: "dshw-blink" },
+          spot(0, 0, 3.45, 4.15, navy),
+          spot(0.95, -1.5, 1.26, 1.26, "white")
+        )
+      );
+    }
+    function Face({ mood }) {
+      const happy = ["done", "ticket", "wave"].includes(mood);
+      const sad = mood === "fail" || mood === "cancel";
+      const mode = happy ? "happy" : sad ? "sad" : mood;
+      return h(
+        "g",
+        { transform: mood === "thinking" ? "translate(-2 45) rotate(-8 34 0)" : "translate(0 49)" },
+        spot(16, 5, 4.8, 2.45, "#ffacac"),
+        spot(53, 5, 4.8, 2.45, "#ffacac"),
+        h(Eye, { x: 22, mode }),
+        h(Eye, { x: 47, mode }),
+        happy ? h("g", null, path("M29 1Q34 3 40 1Q39 10 34 9Q30 8 29 1Z", navy), spot(34.5, 6, 3.1, 1.8, "#ff919b")) : sad ? path("M31 5Q34 1 38 5") : mood === "thinking" ? spot(34, 4, 2.1, 2.7, navy) : path("M30 2Q34 7 39 2"),
+        mood === "typing" || mood === "tool" ? path("M18 -8l6 3M51 -8l-6 3") : null
+      );
+    }
+    function Keyboard() {
+      return h(
+        "g",
+        null,
+        path("M6 76L11 68H60L65 76V84Q65 87 62 87H6Q3 87 3 84V80Q3 77 6 76Z", "#d8e2f7"),
+        path("M4 79L11 68H60L65 79Z", white),
+        path("M8 74H62M18 68L15 79M28 68L26 79M38 68V74M48 68L50 79M56 68L59 79", "none", { strokeWidth: 1.4 }),
+        path("M54 74H62L65 79H56Z", "#ffab42", { strokeWidth: 1.4 }),
+        h(
+          "g",
+          { className: "dshw-tap-left" },
+          path("M14 69Q13 60 23 60Q31 60 31 66Q31 72 18 72Q15 72 14 69Z", blue)
+        ),
+        h(
+          "g",
+          { className: "dshw-tap-right" },
+          path("M40 67Q41 60 49 60Q58 61 57 70Q55 74 47 71Q40 71 40 67Z", blue)
+        )
+      );
+    }
+    function Flippers({ mood }) {
+      if (mood === "typing" || mood === "tool") return h(Keyboard);
+      if (mood === "ticket")
+        return h(
+          "g",
+          null,
+          path(
+            "M20 60H53Q58 60 56 66L52 90L48 87L44 90L40 87L36 90L32 87L28 90L24 87L20 90L23 66Q23 62 20 60Z",
+            white
+          ),
+          path("M29 68H48M28 73H43", "none", { stroke: "#a0afc5" }),
+          path("M32 80l3 3 6-6", "none", { stroke: "#ef8f28" }),
+          path("M13 67Q23 58 28 65Q31 72 15 76M61 64Q47 60 47 69Q47 74 60 76", blue)
+        );
+      if (mood === "thinking") return path("M61 63Q53 77 37 64Q29 55 42 55Q50 55 55 60", blue);
+      const cheer = mood === "done";
+      const wave = mood === "wave" || cheer;
+      return h(
+        "g",
+        null,
+        wave ? h("g", { className: "dshw-hello" }, path("M14 68Q1 60 3 49Q6 41 14 48Q20 54 19 61", blue)) : mood === "fail" ? path("M12 68Q7 58 13 54Q24 49 24 60Q23 66 17 69", blue) : null,
+        cheer ? path("M51 64Q50 51 65 45Q76 43 71 56Q67 65 58 69", blue) : mood === "fail" ? path("M51 70Q37 66 44 56Q50 48 57 59Q60 63 58 67", blue) : mood === "sleep" ? path("M59 68Q53 78 42 73Q31 68 39 63Q44 60 55 62", blue) : path("M48 63Q44 77 53 81Q65 85 63 68Q62 64 60 62", blue, { className: "dshw-fin" })
+      );
+    }
+    return function Whale({ mood }) {
+      const asleep = mood === "sleep";
+      return h(
+        "svg",
+        {
+          viewBox: "0 0 100 100",
+          className: "dshw-whale",
+          fill: "none",
+          stroke: navy,
+          strokeWidth: 2.25,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": true
+        },
+        h(
+          "g",
+          { className: "dshw-float" },
+          h(
+            "g",
+            { className: "dshw-tail" },
+            path(
+              "M69 60Q82 56 81 48Q72 45 74 32Q75 29 80 31Q87 33 88 39Q93 35 98 38Q99 50 89 52Q87 65 75 70Z",
+              blue
+            ),
+            path("M76 34Q81 33 85 40Q80 37 76 38Z", "#9fd4ff", { stroke: "none" })
+          ),
+          path(
+            "M10 53C10 31 25 19 43 19C63 19 72 32 77 49Q80 55 84 52Q86 66 73 76Q63 84 40 83C21 83 10 72 10 53Z",
+            blue
+          ),
+          path("M11 58Q19 73 41 74Q72 77 84 54Q84 70 67 78Q55 84 33 82Q14 79 11 58Z", "#3781df", { stroke: "none" }),
+          path("M16 70C21 59 36 58 50 66Q68 76 81 64Q72 84 38 82Q24 81 16 70Z", white, { stroke: "none" }),
+          path("M19 34Q25 24 40 22Q47 22 40 26Q26 34 19 34Z", "#aaddff", { stroke: "none" }),
+          spot(18, 38, 2, 1.7, "#c0e6ff"),
+          path("M61 30Q62 36 67 37Q62 38 61 44Q60 38 55 37Q60 36 61 30Z", "#ffe47c", {
+            stroke: "#ffe47c",
+            strokeWidth: 1.6
+          }),
+          asleep ? null : h(
+            "g",
+            { className: "dshw-spout", stroke: "#239bbb", strokeWidth: 1.2 },
+            path("M43 16Q41 12 36 11C28 10 32 2 38 4Q45 6 43 16Z", "#46d4dc"),
+            path("M47 16Q48 8 54 9Q60 13 53 14Q50 14 47 16Z", "#46d4dc"),
+            spot(36, 6.8, 1.7, 1, "white")
+          ),
+          h(Face, { mood }),
+          h(Flippers, { mood })
+        )
+      );
+    };
+  }
+
+  // src/actor.js
+  var frames = {
+    idle: 0,
+    wave: 0,
+    typing: 1,
+    tool: 1,
+    thinking: 2,
+    cancel: 2,
+    done: 3,
+    ticket: 3,
+    fail: 4,
+    sleep: 5
+  };
+  var palettes = { blue: ["#3382e9", "#9fdcff"], mint: ["#168a76", "#92efcc"], lilac: ["#8056d1", "#dcc2ff"] };
+  function createActor(React) {
+    const { createElement: h } = React;
+    const Whale = createWhale(React);
+    function Effects({ mood }) {
+      const path = (d, attrs) => h("path", { d, ...attrs });
+      const pop = (x, y, speed, i, child) => h(
+        "g",
+        { key: i, transform: "translate(" + x + " " + y + ")" },
+        h(
+          "g",
+          { className: "dshw-pop", style: { animationDuration: speed + "s", animationDelay: -0.29 * i + "s" } },
+          child
+        )
+      );
+      const dot = (r, fill) => h("circle", { cx: 0, cy: 0, r, fill });
+      const star = (x, y, scale, i) => pop(
+        x,
+        y,
+        1.2,
+        i,
+        path("M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10Z", {
+          fill: "#ffe174",
+          stroke: "#cb8129",
+          transform: "scale(" + scale + ")"
+        })
+      );
+      switch (mood) {
+        case "ticket":
+          return h(
+            "g",
+            { transform: "rotate(12 85 21)" },
+            path("M76 7h19v27l-4 -3 -3 3 -3 -3 -3 3 -3 -3 -3 3Z", { fill: "white" }),
+            path("M80 13h11m-11 4h8m-7 6 3 3 6-6", { strokeWidth: 2 })
+          );
+        case "wave":
+          return pop(
+            86,
+            16,
+            1.6,
+            1,
+            path("M0 7Q-13 -2 -7 -7Q-4 -10 0 -6Q4 -10 7 -7Q13 -2 0 7Z", { fill: "#ff98ac", stroke: "#ad496a" })
+          );
+        case "done":
+          return [star(90, 18, 1, 1), star(12, 12, 0.68, 2), star(7, 32, 0.55, 3)];
+        case "typing":
+        case "thinking":
+          return h(
+            "g",
+            null,
+            path("M68 4q-6 0 -6 6v4q0 5 6 5h4l-1 5 7-5h14q6 0 6-6v-3q0-6-6-6Z", { fill: "#fff" }),
+            [0, 1, 2].map((i) => pop(72 + 8 * i, 12, mood === "typing" ? 0.68 : 1.45, i, dot(1.65, "currentColor")))
+          );
+        case "tool":
+          return h(
+            "g",
+            { transform: "translate(86 14)" },
+            h(
+              "g",
+              { className: "dshw-spin" },
+              dot(7, "#fff"),
+              path("M0 -10v3M0 7v3M-10 0h3M7 0h3M-7 -7l2 2M5 5l2 2M7 -7l-2 2M-5 5l-2 2", { strokeWidth: 3.6 }),
+              dot(2.5, "var(--aura)")
+            )
+          );
+        case "fail":
+          return pop(
+            9,
+            18,
+            0.75,
+            1,
+            path("M-3 -7q0-4 3-4t3 4l-2 9h-2ZM-2 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", {
+              fill: "#ffb088",
+              stroke: "#b54537"
+            })
+          );
+        case "cancel":
+          return h(
+            "g",
+            null,
+            h("circle", { cx: 87, cy: 15, r: 8, fill: "white" }),
+            path("M83 15h8", { strokeWidth: 2.8 })
+          );
+        case "sleep":
+          return [0, 1].map(
+            (i) => pop(
+              79 + 12 * i,
+              19 - 10 * i,
+              2.5,
+              i,
+              path("M-4 -4h8l-8 8h8", { strokeWidth: 2.6, transform: "scale(" + (i ? 0.78 : 1) + ")" })
+            )
+          );
+        default:
+          return [pop(88, 20, 2.8, 1, dot(4.2, "var(--aura)")), pop(82, 10, 3.3, 2, dot(2.1, "white"))];
+      }
+    }
+    return function Actor({ mood, color, skin }) {
+      const url = useSkinUrl(React, skin?.blob);
+      const frame = frames[mood] ?? 0;
+      const [ink, aura] = palettes[color] || palettes.blue;
+      return h(
+        "span",
+        { className: "dshw-figure", style: { color: ink, "--aura": aura }, "aria-hidden": true },
+        url ? h("span", {
+          className: "dshw-sprite",
+          style: {
+            backgroundImage: "url(" + url + ")",
+            backgroundSize: skin.layout === "single" ? "contain" : "300% 200%",
+            backgroundPosition: skin.layout === "single" ? "center" : frame % 3 * 50 + "% " + (frame >= 3 ? 100 : 0) + "%"
+          }
+        }) : h(Whale, { mood }),
+        h(
+          "svg",
+          {
+            className: "dshw-accents",
+            viewBox: "0 0 100 100",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 1.45,
+            strokeLinejoin: "round",
+            strokeLinecap: "round"
+          },
+          h(Effects, { mood })
+        )
+      );
+    };
+  }
+
+  // src/companion.js
+  var moods = {
+    zh: {
+      idle: "陪你开工",
+      thinking: "思考中",
+      tool: "工具执行中",
+      typing: "敲键盘",
+      done: "已完成",
+      fail: "遇到问题",
+      cancel: "已取消",
+      sleep: "打个盹",
+      ticket: "下班小票",
+      wave: "你好呀"
+    },
+    en: {
+      idle: "Ready",
+      thinking: "Thinking",
+      tool: "Using tools",
+      typing: "Typing",
+      done: "Finished",
+      fail: "Needs attention",
+      cancel: "Cancelled",
+      sleep: "Resting",
+      ticket: "Receipt",
+      wave: "Hi there"
+    }
+  };
+  var clamp = (x, max) => Math.max(4, Math.min(x, Math.max(max - 4, 4)));
+  function dock(anchor, position, size) {
+    const maxX = window.innerWidth - size, maxY = window.innerHeight - size;
+    if (position) return [clamp(position[0] * maxX, maxX), clamp(position[1] * maxY, maxY)];
+    const input = window.document.querySelector('[data-composer-input][contenteditable="true"]');
+    const rect = input?.getBoundingClientRect();
+    const bar = anchor?.getBoundingClientRect();
+    return [
+      clamp((rect?.right || bar?.right || maxX) - size + Math.round(size * 0.18), maxX),
+      clamp((rect?.top || bar?.top - 60 || maxY) - size - 20, maxY)
+    ];
+  }
+  function createCompanion(React, store) {
+    const { useState, useRef, useEffect, createElement: h } = React;
+    const SkinPicker = createSkinPicker(React);
+    const Crew = createCrew(React), Actor = createActor(React);
+    const { activity, updateDelightSettings: update } = store;
+    function sceneText(mood, members, lang) {
+      if (!members.length) return moods[lang][mood];
+      const zh = lang === "zh";
+      const n = members.filter((m) => !m.outcome || m.outcome === "start").length;
+      const result = [n ? zh ? n + " 位协作中" : n + " working" : ""];
+      for (const [outcome, word] of Object.entries(
+        zh ? { done: "完成", fail: "异常", cancel: "取消" } : { done: "done", fail: "failed", cancel: "stopped" }
+      )) {
+        const count = members.filter((m) => m.outcome === outcome).length;
+        if (count) result.push(count + " " + word);
+      }
+      return result.filter(Boolean).join(" · ");
+    }
+    function Partner({ skin, liveMood, sessionId, settings, openPage, useInput, buttonRef, mobile, language }) {
+      const zh = language === "zh";
+      const { snapshot, checkOut, promptTime } = activity.useActivity();
+      const revision = useInput((s) => s?.draftRev ?? s?.draft?.length ?? 0);
+      const [typing, setTyping] = useState(false), [sleep, setSleep] = useState(false), [wave, setWave] = useState(false);
+      const first = useRef(true);
+      const [, refresh] = useState(0);
+      const { members, mood: driver } = presentation(snapshot, sessionId, Date.now(), settings, liveMood);
+      const size = (mobile ? { small: 44, regular: 56, large: 76 } : { small: 62, regular: 88, large: 118 })[settings.whaleSize];
+      const [xy, setXY] = useState(() => dock(buttonRef.current, settings.whalePosition, size));
+      const drag = useRef(null), suppress = useRef(false);
+      const offer = driver === "idle" && !!promptTime && checkOut === sessionId && Date.now() - promptTime < 1e4;
+      useEffect(() => {
+        if (!promptTime) return;
+        const timer = setTimeout(() => refresh(Date.now()), Math.max(0, 10020 - (Date.now() - promptTime)));
+        return () => clearTimeout(timer);
+      }, [promptTime]);
+      useEffect(() => {
+        if (first.current) {
+          first.current = false;
+          return;
+        }
+        setTyping(true);
+        const end = setTimeout(() => setTyping(false), 1500);
+        return () => clearTimeout(end);
+      }, [revision]);
+      useEffect(() => {
+        setSleep(false);
+        if (driver !== "idle") return;
+        const pending = setTimeout(() => setSleep(true), 9e4);
+        return () => clearTimeout(pending);
+      }, [revision, driver, wave]);
+      useEffect(() => {
+        const place = () => {
+          if (drag.current) return;
+          const next = dock(buttonRef.current, settings.whalePosition, size);
+          setXY((prev) => prev[0] === next[0] && prev[1] === next[1] ? prev : next);
+        };
+        place();
+        const observer = new ResizeObserver(place);
+        const input = document.querySelector("[data-composer-input]");
+        for (const node of [input, input?.parentElement, buttonRef.current?.parentElement, document.body])
+          if (node) observer.observe(node);
+        window.addEventListener("resize", place);
+        const t = setTimeout(place, 420);
+        return () => {
+          clearTimeout(t);
+          observer.disconnect();
+          window.removeEventListener("resize", place);
+        };
+      }, [settings.whalePosition, size]);
+      function openTicket() {
+        openPage("ticket");
+      }
+      function move(e) {
+        const p = drag.current;
+        if (!p || p.id !== e.pointerId) return;
+        if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 5 && !suppress.current) return;
+        suppress.current = true;
+        const next = [
+          clamp(p.xy[0] + e.clientX - p.x, window.innerWidth - size),
+          clamp(p.xy[1] + e.clientY - p.y, window.innerHeight - size)
+        ];
+        p.pending = next;
+        setXY(next);
+      }
+      function release(e) {
+        const p = drag.current;
+        if (!p || p.id !== e.pointerId) return;
+        drag.current = null;
+        if (!p?.pending) return;
+        if (e.type === "pointercancel") {
+          setXY(p.xy);
+          return;
+        }
+        update({
+          whalePosition: [p.pending[0] / (window.innerWidth - size), p.pending[1] / (window.innerHeight - size)]
+        });
+      }
+      const mood = offer ? "ticket" : driver !== "idle" ? driver : members.some((m) => !m.outcome || m.outcome === "start") ? "thinking" : typing ? "typing" : wave ? "wave" : sleep ? "sleep" : "idle";
+      const title = sceneText(mood, members, language);
+      const left = xy[0] > (window.innerWidth - size) / 2;
+      const space = left ? xy[0] : window.innerWidth - xy[0] - size;
+      return h(
+        "div",
+        {
+          className: "dshw-dock",
+          style: {
+            width: size,
+            height: size,
+            left: xy[0],
+            top: xy[1],
+            "--available": Math.max(0, space - 5) + "px"
+          },
+          "data-side": left ? "left" : "right",
+          "data-mood": mood
+        },
+        h(
+          "button",
+          {
+            className: "dshw-actor",
+            type: "button",
+            title: title + (zh ? " · 拖动换位置" : " · Drag to move"),
+            "aria-label": zh ? "打开伙伴面板" : "Open buddy",
+            onPointerDown: (e) => {
+              if (e.button !== 0 || !e.isPrimary) return;
+              drag.current = { x: e.clientX, y: e.clientY, xy, id: e.pointerId };
+              suppress.current = false;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            },
+            onPointerMove: move,
+            onPointerUp: release,
+            onPointerCancel: release,
+            onPointerEnter: () => setWave(true),
+            onPointerLeave: () => setWave(false),
+            onClick: (e) => {
+              if (suppress.current && e.detail !== 0) {
+                suppress.current = false;
+                return;
+              }
+              if (offer) openTicket();
+              else openPage("partner");
+            }
+          },
+          h(Actor, { mood, skin, color: settings.whaleColor })
+        ),
+        offer ? h(
+          "button",
+          { type: "button", className: "dshw-offer", onClick: openTicket },
+          zh ? "查看下班小票" : "View receipt"
+        ) : members.length ? h(
+          "span",
+          { className: "dshw-fleet", "data-small": space < 170 },
+          h(Crew, { members, language }),
+          h("span", { className: "dshw-count", role: "status" }, title)
+        ) : !["idle", "typing", "wave", "sleep"].includes(mood) ? h("span", { className: "dshw-state" }, title) : null
+      );
+    }
+    function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow, openPage }) {
+      const zh = language === "zh";
+      const { snapshot } = activity.useActivity();
+      const [start, setStart] = useState(null), [elapsed2, setElapsed] = useState(0);
+      const [pose, setPose] = useState(null);
+      const [draft, setDraft] = useState(null);
+      useEffect(() => {
+        if (start === null) return;
+        const interval = setInterval(() => {
+          const n = Date.now() - start;
+          setElapsed(n);
+          if (n >= 9500) setStart(null);
+        }, 180);
+        return () => clearInterval(interval);
+      }, [start]);
+      const preview = start !== null ? rehearsal(elapsed2) : null;
+      const live = presentation(snapshot, sessionId, Date.now(), settings, liveMood);
+      const members = preview ? preview.members : pose ? [] : live.members;
+      const mood = preview ? preview.mood : pose || (live.mood === "idle" && members.some((m) => !m.outcome || m.outcome === "start") ? "thinking" : live.mood);
+      return h(
+        "section",
+        { className: "dshw-options" },
+        h(
+          "div",
+          { className: "dshw-stage", "data-mood": mood },
+          h(
+            "span",
+            { className: "dshw-mode" },
+            preview || pose || draft ? zh ? "本地预览" : "Preview" : zh ? "当前会话" : "Live session"
+          ),
+          h(
+            "div",
+            { className: "dshw-cast" },
+            members.length ? h(Crew, { members, language }) : null,
+            h(Actor, { mood, skin: draft || skins.active, color: settings.whaleColor })
+          ),
+          h("div", { className: "dshw-caption", "aria-live": "polite" }, sceneText(mood, members, language))
+        ),
+        h(
+          "div",
+          { className: "dshw-poses" },
+          ["idle", "typing", "thinking", "fail", "done", "sleep"].map(
+            (id) => h(
+              "button",
+              {
+                key: id,
+                className: "dshg-reset",
+                type: "button",
+                "aria-pressed": pose === id,
+                onClick: () => {
+                  setStart(null);
+                  setPose(pose === id ? null : id);
+                }
+              },
+              moods[language][id]
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "dshw-actions" },
+          h(
+            "button",
+            {
+              type: "button",
+              className: "dshg-save",
+              onClick: () => {
+                setPose(null);
+                setElapsed(0);
+                setStart(start === null ? Date.now() : null);
+              }
+            },
+            preview ? zh ? "停止预览" : "Stop" : zh ? "预演多 Agent 协作" : "Preview teamwork"
+          ),
+          h(
+            "button",
+            { className: "dshg-reset", type: "button", onClick: () => openPage("ticket") },
+            zh ? "下班小票" : "Work receipt"
+          )
+        ),
+        h(SkinPicker, { zh, skins, draft, setDraft }),
+        toggleRow(
+          "companion",
+          zh ? "常驻小鲸鱼" : "Show companion",
+          zh ? "拖动换位置，点击打开面板。空闲 90 秒后打盹。" : "Drag or click. Naps after 90 seconds of inactivity."
+        ),
+        toggleRow(
+          "collaboration",
+          zh ? "多 Agent 动画" : "Agent animations",
+          zh ? "展示当前会话的子任务，预演不会启动真实任务。" : "Live child runs. Preview launches no tasks."
+        ),
+        h(
+          "div",
+          { className: "dshw-actions" },
+          h("span", { className: "dshg-row-hint" }, zh ? "大小" : "Size"),
+          h(
+            "div",
+            { className: "dshg-segment dshw-sizes" },
+            ["small", "regular", "large"].map(
+              (key, i) => h(
+                "button",
+                {
+                  type: "button",
+                  key,
+                  className: "dshg-seg-btn",
+                  "aria-pressed": settings.whaleSize === key,
+                  onClick: () => update({ whaleSize: key })
+                },
+                zh ? ["小", "标准", "大"][i] : ["S", "M", "L"][i]
+              )
+            )
+          ),
+          h(
+            "button",
+            { className: "dshg-reset", type: "button", onClick: () => update({ whalePosition: null }) },
+            zh ? "回到输入框旁" : "Reset position"
+          )
+        ),
+        h(
+          "div",
+          { className: "dshw-actions" },
+          h("span", { className: "dshg-row-hint" }, zh ? "光晕" : "Glow"),
+          ["blue", "mint", "lilac"].map(
+            (c, i) => h("button", {
+              type: "button",
+              key: c,
+              className: "dshw-skin",
+              "aria-label": zh ? ["海蓝光晕", "薄荷光晕", "丁香光晕"][i] : c + " aura",
+              "aria-pressed": settings.whaleColor === c,
+              onClick: () => update({ whaleColor: c }),
+              style: { background: ["#499dfc", "#47bdae", "#a58bf7"][i] }
+            })
+          )
+        )
+      );
+    }
+    return { Partner, PartnerPanel };
   }
 
   // src/gallery.js
@@ -3190,7 +4709,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           setError(reasons[e.message] || reasons.invalid);
         }
       }
-      async function read(event) {
+      async function read2(event) {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file) return;
@@ -3260,7 +4779,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           { className: "dshg-row-hint" },
           zh ? "从本地导入 JSON，预览后再安装。仅支持内置动画和文字印章，单个文件最多 16 KB。" : "Preview local JSON before installing. Built-in effects and text badges only. Up to 16 KB."
         ),
-        h("input", { ref: input, hidden: true, type: "file", accept: ".json,application/json", onChange: read }),
+        h("input", { ref: input, hidden: true, type: "file", accept: ".json,application/json", onChange: read2 }),
         h(
           "div",
           { className: "dshg-actions" },
@@ -3277,7 +4796,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   }
 
   // package.json
-  var version = "1.5.0";
+  var version = "1.7.0";
 
   // src/settings.js
   function createSettings(React, store) {
@@ -3295,7 +4814,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     }
     const Gallery = createGallery(React, store);
     const PackPanel = createPackPanel(React, store, SettingSwitch);
-    const tabs = ["layers", "mine", "album", "packs"];
+    const useTurn = createUseTurn(React);
+    const useSkins = createUseSkins(React);
+    const Ticket = createTicket(React, store);
+    const { Partner, PartnerPanel } = createCompanion(React, store);
+    const tabs = ["layers", "partner", "ticket", "mine", "album", "packs"];
     function fillTemplate(template, values) {
       return String(template || "").replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
     }
@@ -3478,7 +5001,15 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         )
       );
     }
-    function DelightsSettingsButton({ locale, useDocumentPortal, useMobile }) {
+    function DelightsSettingsButton({
+      locale,
+      useDocumentPortal,
+      useMobile,
+      sessionId,
+      useInput,
+      useSession,
+      useChat
+    }) {
       const language = languageOf(locale);
       const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en;
       const settings = useDelightSettings();
@@ -3487,9 +5018,23 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const mobile = useMobile();
       const [open, setOpen] = useState(false);
       const [tab, setTab] = useState("layers");
+      const skins = useSkins();
+      const liveMood = useTurn(
+        { sessionId, useInput, useSession, useChat },
+        !settings.quiet && (settings.companion || open && tab === "partner")
+      );
       const buttonRef = useRef(null);
       const dialogRef = useRef(null);
       const previousFocusRef = useRef(null);
+      function openPage(id) {
+        if (!open) {
+          previousFocusRef.current = window.document.activeElement;
+          setOpen(true);
+          recordHabit("settingsOpen");
+        }
+        setTab(id);
+        if (id === "ticket") store.activity.dismiss();
+      }
       useEffect(() => {
         if (!open) return void 0;
         const dialog = dialogRef.current;
@@ -3577,6 +5122,22 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           h("span", { className: "dshg-button-icon", "aria-hidden": "true" }, "⚙"),
           mobile ? null : h("span", null, copy.button)
         ),
+        !settings.quiet && !open && settings.companion ? h(
+          Portal,
+          null,
+          h(Partner, {
+            skin: skins.active,
+            liveMood,
+            key: sessionId,
+            sessionId,
+            language,
+            settings,
+            openPage,
+            useInput,
+            buttonRef,
+            mobile
+          })
+        ) : null,
         open ? h(
           Portal,
           null,
@@ -3659,7 +5220,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                   id: "dshg-panel-" + tab,
                   "aria-labelledby": "dshg-tab-" + tab
                 },
-                tab === "album" ? h(Gallery, { settings, habits, language, copy }) : tab === "packs" ? h(PackPanel, { settings, language }) : tab === "mine" ? h(PersonalEggsPanel, {
+                tab === "ticket" ? h(Ticket, { settings, language, sessionId, toggleRow }) : tab === "partner" ? h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow, openPage }) : tab === "album" ? h(Gallery, { settings, habits, language, copy }) : tab === "packs" ? h(PackPanel, { settings, language }) : tab === "mine" ? h(PersonalEggsPanel, {
                   copy,
                   language,
                   settings,
@@ -3668,7 +5229,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 }) : h(
                   Fragment,
                   null,
-                  h("div", { className: "dshg-group" }, toggleRow("quiet", copy.quiet, copy.quietHint)),
+                  h(
+                    "div",
+                    { className: "dshg-group" },
+                    toggleRow("quiet", copy.quiet, copy.quietHint)
+                  ),
                   h(
                     "div",
                     { className: "dshg-group" },
@@ -3748,6 +5313,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const React = require2("react");
       const h = React.createElement;
       const store = createStore(React);
+      store.activity = createActivity(React, store, window);
       const { updateDelightSettings, recordHabit, resetHabitStore } = store;
       const { TurnSeal, SessionFortune, getSession } = createSession(React, store, celebration);
       const FrameDelights = createOverlay(React, store, getSession);

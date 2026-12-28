@@ -1,3 +1,4 @@
+import PARTNER_CSS from './companion.css'
 import DESK_CSS from './desk.css'
 import { CHINESE } from './triggers.js'
 import { canPlay } from './cooldown.js'
@@ -35,7 +36,7 @@ function findComposerRoot() {
   }
   return roots.length === 1 ? roots[0] : null
 }
-export function createComposer(React, { useDelightSettings, recordHabit }) {
+export function createComposer(React, { useDelightSettings, recordHabit, activity }) {
   const { createElement: h, Fragment, useEffect, useRef, useState } = React
   const BurstView = createEffects(React)
   function ComposerDelights({ useInput, useDocumentPortal, sessionId, locale }) {
@@ -122,6 +123,7 @@ export function createComposer(React, { useDelightSettings, recordHabit }) {
         state.signature = signature
         if (!canPlay(lastPlay.current, hit.kind, settings.cooldown, performance.now())) return
         recordHabit('trigger', hit.pack ? 'pack' : hit.kind)
+        activity.trigger(sessionId, hit.pack ? 'pack' : hit.kind)
 
         const duration = Object.values(CHINESE).includes(hit.kind) ? 1350 : DURATION_MS
         const id = ++sequence.current
@@ -186,7 +188,7 @@ export function createComposer(React, { useDelightSettings, recordHabit }) {
       h(
         Fragment,
         null,
-        h('style', { 'data-dshc-style': '' }, CSS_TEXT + DESK_CSS),
+        h('style', { 'data-dshc-style': '' }, CSS_TEXT + DESK_CSS + PARTNER_CSS),
         h(
           'div',
           { className: 'dshc-layer', 'aria-hidden': 'true' },

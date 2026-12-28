@@ -5,6 +5,12 @@ const SETTINGS_STORAGE_KEY = 'dsh-interaction-delights:settings:v1'
 const HABITS_STORAGE_KEY = 'dsh-interaction-delights:habits:v1'
 const DEFAULT_SETTINGS = Object.freeze({
   quiet: false,
+  companion: true,
+  collaboration: true,
+  receiptStats: false,
+  whaleColor: 'blue',
+  whaleSize: 'regular',
+  whalePosition: null,
   trackHabits: false,
   cooldown: 3,
   packs: [],
@@ -24,12 +30,31 @@ const CUSTOM_TONES = ['classic', 'green', 'blue', 'amber']
 function sanitizeSettings(raw) {
   const value = raw && typeof raw === 'object' ? raw : {}
   const next = { ...DEFAULT_SETTINGS }
-  for (const key of ['quiet', 'trackHabits', 'composer', 'stamps', 'fortune', 'pulses', 'confetti']) {
+  for (const key of [
+    'quiet',
+    'companion',
+    'collaboration',
+    'receiptStats',
+    'trackHabits',
+    'composer',
+    'stamps',
+    'fortune',
+    'pulses',
+    'confetti',
+  ]) {
     if (typeof value[key] === 'boolean') next[key] = value[key]
   }
   if (value.duration === 'short' || value.duration === 'normal' || value.duration === 'long') {
     next.duration = value.duration
   }
+  if (['small', 'regular', 'large'].includes(value.whaleSize)) next.whaleSize = value.whaleSize
+  if (['blue', 'mint', 'lilac'].includes(value.whaleColor)) next.whaleColor = value.whaleColor
+  if (
+    Array.isArray(value.whalePosition) &&
+    value.whalePosition.length === 2 &&
+    value.whalePosition.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)
+  )
+    next.whalePosition = [...value.whalePosition]
   const trigger = String(value.customTrigger || '')
     .replace(/\u00A0/g, ' ')
     .replace(/\s+/g, ' ')

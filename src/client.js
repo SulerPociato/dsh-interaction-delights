@@ -1,3 +1,4 @@
+import { createActivity } from './activity.js'
 import {
   createStore,
   SETTINGS_STORAGE_KEY,
@@ -34,6 +35,7 @@ window.__ModuleLoader__.load({
 
     const h = React.createElement
     const store = createStore(React)
+    store.activity = createActivity(React, store, window)
     const { updateDelightSettings, recordHabit, resetHabitStore } = store
     const { TurnSeal, SessionFortune, getSession } = createSession(React, store, celebration)
     const FrameDelights = createOverlay(React, store, getSession)

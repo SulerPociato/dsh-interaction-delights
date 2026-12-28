@@ -40,7 +40,8 @@ function visiblePulses(previous, next) {
 
 const FAST = 700
 const IDLE = 5000
-function watchRuntime(win, getSession, emit, clear) {
+function watchRuntime(win, getSession, emit, clear, activity) {
+  let boot = null
   let lastSeq = null
   let delay = FAST
   let timer, request
@@ -61,8 +62,16 @@ function watchRuntime(win, getSession, emit, clear) {
         session = getSession()
         clear()
       }
+      if (boot !== data.boot) {
+        lastSeq = null
+        boot = data.boot
+      }
+      activity?.accept(data, lastSeq)
       const snapshot = consumeRuntimeSnapshot(lastSeq, data, session)
-      delay = lastSeq === null || snapshot.fresh.length ? FAST : Math.min(delay * 2, IDLE)
+      delay =
+        lastSeq === null || data.seq !== lastSeq || data.crew?.length || data.driving?.length
+          ? FAST
+          : Math.min(delay * 2, activity ? 2800 : IDLE)
       lastSeq = snapshot.lastSeq
       for (const event of snapshot.fresh) emit(event)
     } catch {
@@ -84,6 +93,7 @@ function watchRuntime(win, getSession, emit, clear) {
   }
   function onVisibility() {
     pause()
+    activity?.reset()
     clear()
     if (!win.document.hidden) poll()
   }

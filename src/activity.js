@@ -1,0 +1,126 @@
+import { createLedger, LEDGER_KEY } from './ledger.js'
+
+export function crewFor(data, sessionId, now) {
+  if (!sessionId) return []
+  const active = (data?.crew || []).filter((m) => m.sessionId === sessionId)
+  const finished = (data?.recent || []).filter(
+    (e) =>
+      e.kind === 'crew' &&
+      e.sessionId === sessionId &&
+      e.outcome !== 'start' &&
+      e.at > now - 4200 &&
+      !active.some((m) => m.key === e.key),
+  )
+  return [...active, ...finished]
+}
+
+export function companionState(data, sessionId, now) {
+  if (!sessionId) return 'idle'
+  const phase = data?.driving?.find((pair) => pair[0] === sessionId)?.[1]
+  if (phase === 'tool' || phase === 'thinking') return phase
+  // A tool result, a subagent return and a driver going idle are not turn boundaries.
+  const end = data?.recent?.findLast((e) => e.kind === 'turn' && e.sessionId === sessionId && now - e.at < 3600)
+  return end?.outcome || 'idle'
+}
+
+export function createActivity({ useState, useEffect }, store, win) {
+  let storage
+  try {
+    storage = win.localStorage
+  } catch {}
+  const ledger = createLedger(storage)
+  const subscribers = new Set()
+  let snapshot = null,
+    revision = 0,
+    checkOut = null,
+    promptTime = 0,
+    tick
+  const signal = () => {
+    revision++
+    for (const fn of subscribers) fn(revision)
+  }
+  function useActivity() {
+    const [, update] = useState(0)
+    useEffect(() => {
+      subscribers.add(update)
+      update(revision)
+      return () => subscribers.delete(update)
+    }, [])
+    return { snapshot, checkOut, promptTime }
+  }
+  function setTracking() {
+    const s = store.getSettings()
+    ledger.setEnabled(s.receiptStats && !s.quiet && !win.document.hidden)
+  }
+  function accept(data, previous) {
+    const now = Date.now()
+    const boot = data.boot || 'legacy'
+    const events =
+      previous === null ? [] : (data.recent || []).filter((e) => e.seq > previous && e.seq <= data.seq)
+    if (events.length && events[0].seq > previous + 1)
+      events.unshift({ kind: 'gap', seq: events[0].seq - 1, at: now })
+    setTracking()
+    ledger.collect(events, boot, data.seq)
+    if (
+      snapshot?.boot === boot &&
+      snapshot.seq === data.seq &&
+      JSON.stringify(snapshot.driving) === JSON.stringify(data.driving)
+    )
+      return
+    // The initial snapshot restores active children only. Old end states
+    // shouldn't play again when a tab becomes visible.
+    const recent =
+      previous === null ? [] : [...(snapshot?.recent || []), ...events].filter((e) => now - e.at < 4500).slice(-64)
+    snapshot = { boot, seq: data.seq, crew: data.crew || [], driving: data.driving || [], recent }
+    signal()
+    win.clearTimeout(tick)
+    function expire() {
+      if (!snapshot) return
+      const ages = snapshot.recent.map((e) => e.at + (e.kind === 'crew' ? 4200 : 3600) - Date.now())
+      if (!ages.length) return
+      tick = win.setTimeout(
+        () => {
+          if (!snapshot) return
+          snapshot = {
+            ...snapshot,
+            recent: snapshot.recent.filter((e) => e.at + (e.kind === 'crew' ? 4200 : 3600) > Date.now()),
+          }
+          signal()
+          expire()
+        },
+        Math.max(1, Math.min(...ages) + 5),
+      )
+    }
+    expire()
+  }
+  function dismiss() {
+    checkOut = null
+    promptTime = 0
+    signal()
+  }
+  function reset() {
+    ledger.setEnabled(false)
+    checkOut = null
+    promptTime = 0
+    win.clearTimeout(tick)
+    snapshot = null
+    signal()
+  }
+  function trigger(sessionId, kind) {
+    setTracking()
+    ledger.collect([{ kind: 'egg', sessionId, at: Date.now() }])
+    if (kind === 'lamp' && !win.document.hidden) {
+      checkOut = sessionId
+      promptTime = Date.now()
+    }
+    signal()
+  }
+  function sync(e) {
+    if (e.key !== LEDGER_KEY && e.key !== null) return
+    try {
+      if (!Object.keys(JSON.parse(e.newValue || '{}').days || {}).length) ledger.clear(false)
+    } catch {}
+    signal()
+  }
+  return { ledger, trigger, dismiss, accept, reset, setTracking, useActivity, signal, sync }
+}
