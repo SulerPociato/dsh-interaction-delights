@@ -1,0 +1,210 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const clientSource = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
+const hostModule = await import(pathToFileURL(path.join(root, 'index.js')).href)
+const key = 'dsh-interaction-delights:settings:v1'
+
+function createStorage(initial = {}) {
+  const data = new Map(Object.entries(initial))
+  return {
+    getItem(name) { return data.has(name) ? data.get(name) : null },
+    setItem(name, value) { data.set(name, String(value)) },
+    removeItem(name) { data.delete(name) },
+  }
+}
+
+function loadClient(storage = createStorage()) {
+  let definition
+  const fakeWindow = {
+    localStorage: storage,
+    __ModuleLoader__: { load(value) { definition = value } },
+  }
+  new Function('window', clientSource)(fakeWindow)
+  const React = {
+    Fragment: Symbol('Fragment'),
+    createElement(type, props, ...children) { return { type, props: props || {}, children } },
+    useEffect() {},
+    useRef(value) { return { current: value } },
+    useState(value) { return [value, () => {}] },
+  }
+  const mod = definition.factory(() => React)
+  const registrations = new Map()
+  const ctx = {
+    locale: { getSnapshot: () => ({ active: 'zh-CN' }) },
+    slots: {
+      inject(slot, callback) { callback() },
+      register(meta, render) {
+        registrations.set(meta.id, render)
+        return () => {}
+      },
+    },
+  }
+  mod.apply(ctx)
+  return { mod, registrations, storage }
+}
+
+function textOf(element) {
+  if (element === null || element === undefined || element === false) return ''
+  if (typeof element === 'string' || typeof element === 'number') return String(element)
+  if (!element || typeof element !== 'object') return ''
+  return (element.children || []).map(textOf).join('')
+}
+
+function renderTurnSeal(env, { reply = '', seq = 1, reducedMotion = false } = {}) {
+  const children = Array.isArray(reply) ? reply : [{ kind: 'text', text: reply }]
+  const snapshot = reply === null
+    ? null
+    : {
+        locations: { getTurn: (turn) => (turn === 1 ? ['n1'] : []) },
+        nodes: { get: (nodeKey) => (nodeKey === 'n1' ? { kind: 'assistant-step', data: { blocks: children } } : undefined) },
+      }
+  const wrap = env.registrations.get('turn-tail-delights')({
+    sessionId: 'session-a',
+    seq,
+    turn: 1,
+    useChat: (selector) => selector(snapshot),
+    useMediaQuery: () => reducedMotion,
+  })
+  return wrap ? wrap.type(wrap.props) : null
+}
+
+test('settings default, sanitize, and persist', () => {
+  const storage = createStorage({
+    [key]: JSON.stringify({ quiet: 'yes', composer: false, duration: 'long', junk: 1 }),
+  })
+  const env = loadClient(storage)
+  const api = env.mod.__testing
+  assert.deepEqual(api.getSettings(), {
+    quiet: false,
+    composer: false,
+    stamps: true,
+    fortune: true,
+    pulses: true,
+    confetti: true,
+    duration: 'long',
+  })
+  api.updateSettings({ quiet: true, duration: 'short' })
+  assert.equal(api.getSettings().quiet, true)
+  assert.deepEqual(JSON.parse(storage.getItem(key)), api.getSettings())
+  assert.equal(api.durationScale({ duration: 'short' }), 0.7)
+  assert.equal(api.durationScale({ duration: 'long' }), 1.5)
+  assert.deepEqual(
+    api.sanitizeSettings({ quiet: false, composer: false, duration: 'wat' }),
+    { quiet: false, composer: false, stamps: true, fortune: true, pulses: true, confetti: true, duration: 'normal' },
+  )
+})
+
+test('reply-aware stamps choose the right label, tone, and state transition', () => {
+  const env = loadClient()
+  const api = env.mod.__testing
+  const cases = [
+    ['测试文件 55 个，673 条测试全部通过', 1, 'green', '全绿', 'green'],
+    ['抓到 bug，问题出在权限校验', 2, 'caught', '抓到了', 'red'],
+    ['已修复这个 bug', 3, 'patched', '已改', 'blue'],
+    ['这里无法确认，待验证', 4, 'unsure', '存疑', 'amber'],
+    ['已安装并启用', 5, 'done', '交卷', 'classic'],
+    ['我已经记下了', 6, 'noted', '记下了', 'classic'],
+    ['哈哈', 0, 'reviewed', '已阅', 'classic'],
+    ['哈哈', 1, 'wrap', '收工', 'classic'],
+    ['哈哈', 2, 'next', '下一把', 'classic'],
+  ]
+  for (const [reply, seq, stampKey, label, tone] of cases) {
+    assert.equal(api.stampKeyForReply(reply, seq), stampKey)
+    assert.equal(api.TURN_STAMP_WORDS.zh[stampKey], label)
+    assert.equal(api.STAMP_TONES[stampKey] || 'classic', tone)
+    const rendered = renderTurnSeal(env, { reply, seq })
+    assert.equal(rendered.props['data-tone'], tone)
+    assert.equal(textOf(rendered), label)
+  }
+  const green = renderTurnSeal(env, { reply: '测试全部通过' })
+  assert.equal(green.props['data-tone'], 'green')
+  assert.equal(textOf(green), '全绿')
+})
+
+test('failed, empty, and tool-only turns do not get a seal', () => {
+  const env = loadClient()
+  assert.equal(renderTurnSeal(env, { reply: null }), null)
+  assert.equal(renderTurnSeal(env, { reply: [{ kind: 'tool-call' }] }), null)
+  assert.equal(renderTurnSeal(env, { reply: [{ kind: 'reasoning', text: 'thinking' }] }), null)
+  assert.equal(renderTurnSeal(env, { reply: [{ kind: 'text', text: 'hello' }] }).type, 'button')
+  assert.notEqual(renderTurnSeal(env, { reply: [{ kind: 'image' }] }).type, undefined)
+})
+
+test('settings gate layers and switch stamps to static controls', () => {
+  const env = loadClient()
+  const api = env.mod.__testing
+  api.updateSettings({ confetti: false })
+  const noConfetti = renderTurnSeal(env, { reply: '已改好' })
+  assert.equal(noConfetti.type, 'span')
+  assert.equal(noConfetti.props['data-static'], '')
+  assert.equal(noConfetti.props.onClick, undefined)
+  api.updateSettings({ stamps: false })
+  assert.equal(renderTurnSeal(env, { reply: '已改好' }), null)
+  api.updateSettings({ stamps: true, quiet: true })
+  assert.equal(renderTurnSeal(env, { reply: '已改好' }), null)
+})
+
+test('reduced-motion stamps are static and never buttons', () => {
+  const env = loadClient()
+  const rendered = renderTurnSeal(env, { reply: '已改好', reducedMotion: true })
+  assert.equal(rendered.type, 'span')
+  assert.equal(rendered.props['data-static'], '')
+  assert.equal(rendered.props.onClick, undefined)
+})
+
+test('runtime snapshots ignore stale seq values and deliver only new events', () => {
+  const api = loadClient().mod.__testing
+  const ev = (seq, extra = {}) => ({ seq, kind: 'tool', ok: true, ...extra })
+  assert.deepEqual(api.consumeRuntimeSnapshot(null, { seq: 24, recent: [ev(24)], last: ev(24) }), { lastSeq: 24, fresh: [] })
+  assert.deepEqual(api.consumeRuntimeSnapshot(24, { seq: 2, recent: [ev(2)], last: ev(2) }), { lastSeq: 2, fresh: [] })
+  assert.deepEqual(api.consumeRuntimeSnapshot(2, { seq: 4, recent: [ev(2), ev(3), ev(4)], last: ev(4) }).fresh.map((item) => item.seq), [3, 4])
+  assert.deepEqual(api.consumeRuntimeSnapshot(2, { seq: 3, recent: [] , last: ev(3) }).fresh.map((item) => item.seq), [3])
+  assert.equal(api.runtimePulseText({ kind: 'tool', ok: false }, 'zh'), '工具翻车')
+  assert.equal(api.runtimePulseText({ kind: 'status', status: 'running' }, 'en'), 'Working')
+})
+
+test('runtime events are filtered to the active session', () => {
+  const api = loadClient().mod.__testing
+  assert.equal(api.runtimeEventMatchesSession({ sessionId: 'a' }, 'a'), true)
+  assert.equal(api.runtimeEventMatchesSession({ sessionId: 'b' }, 'a'), false)
+  assert.equal(api.runtimeEventMatchesSession({ sessionId: null }, 'a'), true)
+  assert.equal(api.runtimeEventMatchesSession({ sessionId: 'a' }, null), true)
+})
+
+test('host summary counts tool success, non-zero exits, errors, and status by session', async () => {
+  const listeners = new Map()
+  let route
+  const ctx = {
+    on(name, handler) { listeners.set(name, handler); return () => {} },
+    effect(callback) { callback(); return () => {} },
+    webServer: { register(value) { route = value; return () => {} } },
+  }
+  hostModule.apply(ctx)
+  assert.equal(route.path, '/api/dsh-interaction-delights/runtime')
+  const tools = listeners.get('tools/result')
+  const status = listeners.get('agent/status')
+  const agent = (id) => ({ session: { id } })
+  tools({ name: 'pwsh', agent: agent('session-a') }, { isError: false, value: { exitCode: 0 } })
+  tools({ name: 'pwsh', agent: agent('session-a') }, { isError: false, value: { exitCode: 23 } })
+  tools({ name: 'read', agent: agent('session-b') }, { isError: true })
+  status({ agent: agent('session-b'), status: 'running' })
+  status({ agent: agent('session-b'), status: 'idle' })
+  const data = await (await route.resource()).json()
+  assert.equal(data.seq, 5)
+  assert.deepEqual(data.stats, { tools: 3, toolsOk: 1, toolsError: 2, statusChanges: 2 })
+  assert.equal(data.recent.length, 5)
+  assert.deepEqual(data.recent.map((item) => [item.kind, item.ok, item.status, item.sessionId]), [
+    ['tool', true, undefined, 'session-a'],
+    ['tool', false, undefined, 'session-a'],
+    ['tool', false, undefined, 'session-b'],
+    ['status', undefined, 'running', 'session-b'],
+    ['status', undefined, 'idle', 'session-b'],
+  ])
+  for (let index = 0; index < 25; index++) tools({ agent: agent('session-a') }, { isError: false, value: { exitCode: 0 } })
+  assert.equal((await (await route.resource()).json()).recent.length, 16)
+})
