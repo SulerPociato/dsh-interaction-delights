@@ -63,20 +63,28 @@ function personalTriggerAtEnd(text, trigger) {
   return { token: text.slice(start), kind: 'personal', start }
 }
 
-function triggerAtEnd(text, customTrigger, packs = []) {
+function triggerAtEnd(text, customTrigger, packs = [], chinese = CHINESE) {
   const match = TRIGGER_RE.exec(text)
   if (!match) {
     // Preserve custom triggers created before the Chinese vocabulary shipped.
     const personal = personalTriggerAtEnd(text, customTrigger)
     if (personal) return personal
-    for (const [token, kind] of Object.entries(CHINESE)) {
+    for (const [token, kind] of Object.entries(chinese)) {
       if (text.endsWith(token)) return { token, kind, start: text.length - token.length }
     }
     for (const pack of packs) {
       if (!pack.enabled) continue
       for (const item of pack.effects) {
         const hit = personalTriggerAtEnd(text, item.trigger)
-        if (hit) return { ...hit, kind: item.effect, pack: pack.id, stamp: item.stamp, tone: item.tone }
+        if (hit)
+          return {
+            ...hit,
+            kind: item.effect,
+            pack: pack.id,
+            stamp: item.stamp,
+            tone: item.tone,
+            ...(item.captions ? { captions: item.captions } : {}),
+          }
       }
     }
     return null

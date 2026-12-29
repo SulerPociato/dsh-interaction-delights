@@ -19,6 +19,8 @@ function buildIndex(packs, owners) {
   const sorted = [...packs].sort((a, b) => (a.id < b.id ? -1 : a.id === b.id ? 0 : 1))
   const catalog = { schema: 1, packs: sorted }
   parseCatalog(catalog)
+  // Older clients reject the entire shared index if any effect contains captions.
+  if (sorted.some((pack) => pack.effects.some((item) => item.captions))) throw Error('captions')
   if (
     Object.keys(owners).length !== packs.length ||
     sorted.some(({ id }) => !Number.isSafeInteger(owners[id]) || owners[id] <= 0)

@@ -1,5 +1,13 @@
+import { outfits } from './skits.js'
+import { advanceJournal } from './growth.js'
 import { sanitizePacks } from './packs.js'
-import { PERSONAL_EGGS, HABITS_DAYS_LIMIT, cloneDefaultHabits, sanitizeHabits, localDateKey } from './habits.js'
+import {
+  PERSONAL_EGGS,
+  HABITS_DAYS_LIMIT,
+  cloneDefaultHabits,
+  sanitizeHabits,
+  localDateKey,
+} from './habits.js'
 import { isValidCustomTrigger, clampText } from './triggers.js'
 const SETTINGS_STORAGE_KEY = 'dsh-interaction-delights:settings:v1'
 const HABITS_STORAGE_KEY = 'dsh-interaction-delights:habits:v1'
@@ -10,11 +18,13 @@ const DEFAULT_SETTINGS = Object.freeze({
   receiptStats: false,
   whaleColor: 'blue',
   whaleSize: 'regular',
+  outfit: 'none',
   whalePosition: null,
   trackHabits: false,
   cooldown: 3,
   packs: [],
   composer: true,
+  promptEggs: true,
   stamps: true,
   fortune: true,
   pulses: true,
@@ -37,6 +47,7 @@ function sanitizeSettings(raw) {
     'receiptStats',
     'trackHabits',
     'composer',
+    'promptEggs',
     'stamps',
     'fortune',
     'pulses',
@@ -47,6 +58,7 @@ function sanitizeSettings(raw) {
   if (value.duration === 'short' || value.duration === 'normal' || value.duration === 'long') {
     next.duration = value.duration
   }
+  if (typeof value.outfit === 'string' && Object.hasOwn(outfits, value.outfit)) next.outfit = value.outfit
   if (['small', 'regular', 'large'].includes(value.whaleSize)) next.whaleSize = value.whaleSize
   if (['blue', 'mint', 'lilac'].includes(value.whaleColor)) next.whaleColor = value.whaleColor
   if (
@@ -162,6 +174,11 @@ export function createStore({ useState, useEffect }) {
 
   function recordHabit(kind, detail = null, now = new Date()) {
     if (!currentSettings.trackHabits || currentSettings.quiet) return
+    if (['midnight', 'pod', 'recovery', 'submission', 'listed'].includes(kind)) {
+      const journal = advanceJournal(currentHabits, kind, detail, now)
+      writeHabits({ ...currentHabits, journal })
+      return
+    }
     const next = {
       ...currentHabits,
       daysSeen: currentHabits.daysSeen.slice(),
@@ -192,6 +209,7 @@ export function createStore({ useState, useEffect }) {
     } else {
       return
     }
+    next.journal = advanceJournal(next, kind, detail, now)
     writeHabits(next)
   }
 

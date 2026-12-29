@@ -18,6 +18,7 @@ const reasons = {
   duplicate: '请提高版本号后再提交。',
   version: '请输入不含前导零的三段版本号，如 1.0.1。',
   license: '请使用 MIT、CC0-1.0、CC-BY-4.0 或 Apache-2.0。',
+  captions: '请在创作投稿里选择「复制兼容版」。旧版社区目录不支持附加文案。',
   catalog: '社区索引超出限制，请联系维护者。',
 }
 

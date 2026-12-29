@@ -2,7 +2,7 @@ import { CHINESE, normalizeTriggerText, triggerAtEnd, personalTriggerAtEnd } fro
 
 export const MAX_BYTES = 16384
 export const MAX_PACKS = 8
-const effects = new Set([
+export const effects = new Set([
   'ship',
   'tokens',
   'swarm',
@@ -31,7 +31,7 @@ function text(value, max) {
     value.trim() &&
     value.trim() === value &&
     Array.from(value).length <= max &&
-    !/[\p{Cc}\p{Cf}<>]/u.test(value)
+    !/[\p{Cc}\p{Cf}\p{Cs}<>]/u.test(value)
   )
 }
 
@@ -61,8 +61,24 @@ export function validatePack(raw, installed = [], customTrigger = '') {
   if (customTrigger) seen.push(customTrigger)
   const list = raw.effects.map((item) => {
     const badge = item?.effect === 'personal'
+    const captions = item?.captions
+    const extended = captions !== undefined
     if (
-      !fields(item, badge ? ['trigger', 'effect', 'stamp', 'tone'] : ['trigger', 'effect']) ||
+      extended &&
+      (!Array.isArray(captions) ||
+        !captions.length ||
+        captions.length > (badge ? 5 : 6) ||
+        !captions.every((line) => text(line, 12)) ||
+        !tones.includes(item.tone))
+    )
+      throw Error('invalid')
+    if (
+      !fields(item, [
+        'trigger',
+        'effect',
+        ...(badge ? ['stamp', 'tone'] : []),
+        ...(extended ? ['captions', 'tone'] : []),
+      ]) ||
       !text(item.trigger, 24) ||
       /\s{2}|\u00a0/u.test(item.trigger) ||
       !effects.has(item.effect) ||

@@ -5,7 +5,7 @@
  * event streams and exposes a tiny, content-free summary at a local route so
  * the frame-wide Client overlay can show "tool settled" and "agent status" pills.
  */
-import { turnOutcome } from './src/turn.js'
+import { turnOutcome, toolProp } from './src/turn.js'
 
 export const inject = ['webServer']
 
@@ -47,10 +47,17 @@ export function apply(ctx) {
     const exitCode =
       value && typeof value === 'object' && typeof value.exitCode === 'number' ? value.exitCode : null
     const ok =
-      !!result && !result.isError && !result.cancelled && !result.canceled && (exitCode === null || exitCode === 0)
+      !!result &&
+      !result.isError &&
+      !result.cancelled &&
+      !result.canceled &&
+      (exitCode === null || exitCode === 0)
     const sessionId = sessionIdOf(exec?.agent)
+    const turn = turns.get(sessionId)
+    const prop = turn?.pending.get(exec?.callId)
+    if (!ok && turn) turn.failedAt = Date.now()
     settleTool(sessionId, exec?.callId)
-    record({ kind: 'tool', ok, sessionId })
+    record({ kind: 'tool', ok, sessionId, ...(prop ? { prop } : {}) })
   })
 
   ctx.on('agent/status', ({ agent, status }) => {
@@ -88,7 +95,7 @@ export function apply(ctx) {
     const data = event.data
     switch (event.type) {
       case 'turn/start':
-        remember(turns, sessionId, { since: Date.now(), pending: new Set() })
+        remember(turns, sessionId, { since: Date.now(), pending: new Map(), failedAt: null })
         remember(driving, sessionId, 'thinking')
         break
       case 'step/end':
@@ -102,7 +109,7 @@ export function apply(ctx) {
         break
       case 'tool/call':
         if (!turns.has(sessionId)) break
-        turns.get(sessionId).pending.add(data?.callId)
+        turns.get(sessionId).pending.set(data?.callId, toolProp(data?.name))
         remember(driving, sessionId, 'tool')
         break
       case 'assistant/message': {
@@ -117,7 +124,8 @@ export function apply(ctx) {
         break
       }
       case 'turn/end': {
-        const begin = turns.get(sessionId)?.since
+        const turn = turns.get(sessionId)
+        const begin = turn?.since
         const reason = data?.reason?.kind
         turns.delete(sessionId)
         driving.delete(sessionId)
@@ -126,6 +134,7 @@ export function apply(ctx) {
           sessionId,
           duration: begin == null ? null : Math.max(0, Date.now() - begin),
           outcome: turnOutcome(reason),
+          ...(turn?.failedAt && reason === 'completed' ? { recovered: true, failedAt: turn.failedAt } : {}),
         })
         break
       }
@@ -137,13 +146,15 @@ export function apply(ctx) {
     if (!info?.runId || !info.parentSessionId || crew.has(info.runId)) return
     const member = { key: ++serial, sessionId: info.parentSessionId, since: Date.now() }
     remember(crew, info.runId, member)
-    record({ kind: 'crew', ...member, outcome: 'start' })
+    const concurrent = [...crew.values()].filter((m) => m.sessionId === member.sessionId).length
+    record({ kind: 'crew', ...member, outcome: 'start', concurrent })
   })
   ctx.on('subagent/end', (info) => {
     const member = crew.get(info?.runId)
     if (!member) return
     crew.delete(info.runId)
-    const outcome = info.stopReason === 'completed' ? 'done' : info.stopReason === 'aborted' ? 'cancel' : 'fail'
+    const outcome =
+      info.stopReason === 'completed' ? 'done' : info.stopReason === 'aborted' ? 'cancel' : 'fail'
     record({ kind: 'crew', ...member, outcome })
   })
 
@@ -154,13 +165,23 @@ export function apply(ctx) {
         path: RUNTIME_PATH,
         auth: 'required',
         resource() {
-          return new Response(JSON.stringify({ ...runtime, crew: [...crew.values()], driving: [...driving] }), {
-            status: 200,
-            headers: {
-              'content-type': 'application/json; charset=utf-8',
-              'cache-control': 'no-store',
+          return new Response(
+            JSON.stringify({
+              ...runtime,
+              crew: [...crew.values()],
+              driving: [...driving].map(([id, phase]) => {
+                const prop = phase === 'tool' && [...(turns.get(id)?.pending.values() || [])].find(Boolean)
+                return prop ? [id, phase, prop] : [id, phase]
+              }),
+            }),
+            {
+              status: 200,
+              headers: {
+                'content-type': 'application/json; charset=utf-8',
+                'cache-control': 'no-store',
+              },
             },
-          })
+          )
         },
       }),
     'interaction-delights: runtime summary route',

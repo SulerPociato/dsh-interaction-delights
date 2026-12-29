@@ -36,7 +36,12 @@ export function createWhale({ createElement: h }) {
       h(Eye, { x: 22, mode }),
       h(Eye, { x: 47, mode }),
       happy
-        ? h('g', null, path('M29 1Q34 3 40 1Q39 10 34 9Q30 8 29 1Z', navy), spot(34.5, 6, 3.1, 1.8, '#ff919b'))
+        ? h(
+            'g',
+            null,
+            path('M29 1Q34 3 40 1Q39 10 34 9Q30 8 29 1Z', navy),
+            spot(34.5, 6, 3.1, 1.8, '#ff919b'),
+          )
         : sad
           ? path('M31 5Q34 1 38 5')
           : mood === 'thinking'
@@ -99,7 +104,7 @@ export function createWhale({ createElement: h }) {
             : path('M48 63Q44 77 53 81Q65 85 63 68Q62 64 60 62', blue, { className: 'dshw-fin' }),
     )
   }
-  return function Whale({ mood }) {
+  return function Whale({ mood, glasses }) {
     const asleep = mood === 'sleep'
     return h(
       'svg',
@@ -129,7 +134,9 @@ export function createWhale({ createElement: h }) {
           'M10 53C10 31 25 19 43 19C63 19 72 32 77 49Q80 55 84 52Q86 66 73 76Q63 84 40 83C21 83 10 72 10 53Z',
           blue,
         ),
-        path('M11 58Q19 73 41 74Q72 77 84 54Q84 70 67 78Q55 84 33 82Q14 79 11 58Z', '#3781df', { stroke: 'none' }),
+        path('M11 58Q19 73 41 74Q72 77 84 54Q84 70 67 78Q55 84 33 82Q14 79 11 58Z', '#3781df', {
+          stroke: 'none',
+        }),
         path('M16 70C21 59 36 58 50 66Q68 76 81 64Q72 84 38 82Q24 81 16 70Z', white, { stroke: 'none' }),
         path('M19 34Q25 24 40 22Q47 22 40 26Q26 34 19 34Z', '#aaddff', { stroke: 'none' }),
         spot(18, 38, 2, 1.7, '#c0e6ff'),
@@ -147,6 +154,7 @@ export function createWhale({ createElement: h }) {
               spot(36, 6.8, 1.7, 1, 'white'),
             ),
         h(Face, { mood }),
+        glasses,
         h(Flippers, { mood }),
       ),
     )

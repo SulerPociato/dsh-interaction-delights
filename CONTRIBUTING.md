@@ -20,7 +20,8 @@
 
 - 顶层仅接受上面 6 个字段。ID 最多 48 字，使用小写英文和数字，至少两段，用点号或连字符分隔。版本号为三段数字。名称最多 30 字，作者和许可证各不超过 32 字。
 - 单个文件最多 16 KB，每包 1 至 12 个效果，最多安装 8 个包。每条触发词最多 24 字，位于草稿末尾，前面必须是开头或非文字字符。请避免内置词、重复词和会遮盖其他触发词的后缀。已停用的包仍保留其触发词。
-- 仅 `personal` 要求 `stamp`（1 至 12 个字）及 `tone`（classic、blue、green、amber）。其他效果只能提供 `trigger` 和 `effect`。
+- 社区投稿中，仅 `personal` 要求 `stamp`（1 至 12 个字）及 `tone`（classic、blue、green、amber）。其他效果只提供 `trigger` 和 `effect`。
+- 1.9.0 本地作品可加 `captions` 和 `tone`。每项最多 6 行，包括文字印章首句，每行 1 至 12 字。为兼容旧版社区目录，投稿时请点「复制兼容版」去掉附加文案。本地下载仍保留所有文案。
 - 内置效果名为 coffee、lamp、fish、bug、wrench、firework、buoy、stop、ship、tokens、swarm、zerg、megacook、hallucinate、window、eureka、whale、deja。
 - 彩蛋包只提供文字和效果名称，不能添加脚本、样式或外部资源。可离线分享文件或向社区投稿。请标明原创内容的许可证和作者。
 
@@ -28,7 +29,7 @@
 
 1. 打开「彩蛋包 → 创作投稿」，用模板或粘贴 JSON，点击「校验并预览」。点击触发词试播。退出前下载备份，导入后可在实际草稿里测试。也可以在「我的彩蛋包」展开「试播与管理」，点击「投稿到 GitHub」。
 2. 填写自己的作者名、唯一 ID、名称和版本号。投稿支持 `MIT`、`CC0-1.0`、`CC-BY-4.0`、`Apache-2.0`。三段版本号不能有多余的前导零。请仅提交有权分享的内容。
-3. 点击「复制 JSON」，打开 [GitHub 投稿表单](https://github.com/SulerPociato/dsh-interaction-delights/issues/new?template=pack.yml)。保留标题前缀 `[Pack]`，补充名称与版本。在 Pack JSON 栏粘贴纯 JSON，勾选授权后提交。**Issue、作者、触发词及收录后的投稿账号数字 ID 公开可见。** 请勿粘贴隐私内容、聊天记录或令牌。
+3. 点击「复制兼容版」（无附加文案时点「复制 JSON」），打开 [GitHub 投稿表单](https://github.com/SulerPociato/dsh-interaction-delights/issues/new?template=pack.yml)。保留标题前缀 `[Pack]`，补充名称与版本。在 Pack JSON 栏粘贴纯 JSON，勾选授权后提交。**Issue、作者、触发词及收录后的投稿账号数字 ID 公开可见。** 请勿粘贴隐私内容、聊天记录或令牌。
 4. 机器人校验格式、大小、许可证、版本、ID、内置与社区触发词。收到错误提示后编辑原 Issue 即可重新检查。审核通过后刷新社区广场，GitHub 缓存可能稍有延迟。更新请用原 GitHub 账号开新投稿，沿用原 ID、作者、许可证并提高版本号。
 
 ## 维护者审核
@@ -40,7 +41,7 @@
 
 ## Submit in English
 
-Under **Packs → Create**, edit and validate the JSON, try each trigger and save a local backup. Use **Copy JSON** and open the GitHub form. Keep `[Pack]` in the title, add the name and version, paste plain JSON into Pack JSON, and confirm your rights. The issue and accepted submitter's numeric GitHub ID are public. Supported licenses are MIT, CC0-1.0, CC-BY-4.0 and Apache-2.0. Edit the issue to recheck corrections. After owner approval, refresh Community. For updates, submit a higher three-part version from the same account with the same ID, author and license.
+Under **Packs → Create**, edit and validate the JSON, try each trigger and save a local backup. Use **Copy compatible JSON** for packs with extra captions, or **Copy JSON** for basic packs. Open the GitHub form. Keep `[Pack]` in the title, add the name and version, paste plain JSON into Pack JSON, and confirm your rights. The issue and accepted submitter's numeric GitHub ID are public. Supported licenses are MIT, CC0-1.0, CC-BY-4.0 and Apache-2.0. Edit the issue to recheck corrections. After owner approval, refresh Community. For updates, submit a higher three-part version from the same account with the same ID, author and license.
 
 ## Contribute code
 

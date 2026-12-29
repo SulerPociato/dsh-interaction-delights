@@ -1,3 +1,4 @@
+import { journalEvent } from './growth.js'
 import { createLedger, LEDGER_KEY } from './ledger.js'
 
 export function crewFor(data, sessionId, now) {
@@ -19,7 +20,9 @@ export function companionState(data, sessionId, now) {
   const phase = data?.driving?.find((pair) => pair[0] === sessionId)?.[1]
   if (phase === 'tool' || phase === 'thinking') return phase
   // A tool result, a subagent return and a driver going idle are not turn boundaries.
-  const end = data?.recent?.findLast((e) => e.kind === 'turn' && e.sessionId === sessionId && now - e.at < 3600)
+  const end = data?.recent?.findLast(
+    (e) => e.kind === 'turn' && e.sessionId === sessionId && now - e.at < 3600,
+  )
   return end?.outcome || 'idle'
 }
 
@@ -29,7 +32,11 @@ export function createActivity({ useState, useEffect }, store, win) {
     storage = win.localStorage
   } catch {}
   const ledger = createLedger(storage)
+  let journalSince = null
   const subscribers = new Set()
+  let cue = null,
+    cueTimer,
+    cueSerial = 0
   let snapshot = null,
     revision = 0,
     checkOut = null,
@@ -46,10 +53,12 @@ export function createActivity({ useState, useEffect }, store, win) {
       update(revision)
       return () => subscribers.delete(update)
     }, [])
-    return { snapshot, checkOut, promptTime }
+    return { snapshot, checkOut, promptTime, cue }
   }
   function setTracking() {
     const s = store.getSettings()
+    if (!s.trackHabits || s.quiet || win.document.hidden) journalSince = null
+    else journalSince ??= Date.now()
     ledger.setEnabled(s.receiptStats && !s.quiet && !win.document.hidden)
   }
   function accept(data, previous) {
@@ -61,6 +70,10 @@ export function createActivity({ useState, useEffect }, store, win) {
       events.unshift({ kind: 'gap', seq: events[0].seq - 1, at: now })
     setTracking()
     ledger.collect(events, boot, data.seq)
+    if (journalSince !== null) {
+      for (const e of events)
+        for (const kind of journalEvent(e, journalSince)) store.recordHabit(kind, null, new Date(e.at))
+    }
     if (
       snapshot?.boot === boot &&
       snapshot.seq === data.seq &&
@@ -70,20 +83,23 @@ export function createActivity({ useState, useEffect }, store, win) {
     // The initial snapshot restores active children only. Old end states
     // shouldn't play again when a tab becomes visible.
     const recent =
-      previous === null ? [] : [...(snapshot?.recent || []), ...events].filter((e) => now - e.at < 4500).slice(-64)
+      previous === null
+        ? []
+        : [...(snapshot?.recent || []), ...events].filter((e) => now - e.at < 4500).slice(-64)
     snapshot = { boot, seq: data.seq, crew: data.crew || [], driving: data.driving || [], recent }
     signal()
     win.clearTimeout(tick)
     function expire() {
       if (!snapshot) return
-      const ages = snapshot.recent.map((e) => e.at + (e.kind === 'crew' ? 4200 : 3600) - Date.now())
+      const ttl = (e) => (e.kind === 'crew' ? 4200 : e.kind === 'tool' ? 2200 : 3600)
+      const ages = snapshot.recent.map((e) => e.at + ttl(e) - Date.now())
       if (!ages.length) return
       tick = win.setTimeout(
         () => {
           if (!snapshot) return
           snapshot = {
             ...snapshot,
-            recent: snapshot.recent.filter((e) => e.at + (e.kind === 'crew' ? 4200 : 3600) > Date.now()),
+            recent: snapshot.recent.filter((e) => e.at + ttl(e) > Date.now()),
           }
           signal()
           expire()
@@ -98,15 +114,30 @@ export function createActivity({ useState, useEffect }, store, win) {
     promptTime = 0
     signal()
   }
+  function cancelCue(id) {
+    if (!cue || cue.sessionId !== id) return
+    win.clearTimeout(cueTimer)
+    cue = null
+    signal()
+  }
   function reset() {
+    win.clearTimeout(cueTimer)
+    cue = null
     ledger.setEnabled(false)
+    journalSince = null
     checkOut = null
     promptTime = 0
     win.clearTimeout(tick)
     snapshot = null
     signal()
   }
-  function trigger(sessionId, kind) {
+  function trigger(sessionId, kind, scene, duration) {
+    win.clearTimeout(cueTimer)
+    cue = null
+    if (scene?.motion && store.getSettings().companion && !win.document.hidden) {
+      cue = { sessionId, serial: ++cueSerial, motion: scene.motion, wear: scene.wear }
+      cueTimer = win.setTimeout(() => cancelCue(sessionId), duration)
+    }
     setTracking()
     ledger.collect([{ kind: 'egg', sessionId, at: Date.now() }])
     if (kind === 'lamp' && !win.document.hidden) {
@@ -122,5 +153,21 @@ export function createActivity({ useState, useEffect }, store, win) {
     } catch {}
     signal()
   }
-  return { ledger, trigger, dismiss, accept, reset, setTracking, useActivity, signal, sync }
+  function resetJournalClock() {
+    journalSince = null
+    setTracking()
+  }
+  return {
+    ledger,
+    resetJournalClock,
+    cancelCue,
+    trigger,
+    dismiss,
+    accept,
+    reset,
+    setTracking,
+    useActivity,
+    signal,
+    sync,
+  }
 }

@@ -1,0 +1,344 @@
+.dshp-sticker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px 0 4px;
+  border-radius: 20px 20px 20px 6px;
+  border: 1px solid #9ec5ee;
+  background: linear-gradient(120deg, #e2f4ff, #fffdfa);
+  box-shadow:
+    0 3px 10px #15437c26,
+    inset 0 1px 0 #fff;
+  color: #174476;
+  font:
+    700 13px/1.3 'Segoe UI',
+    'Microsoft Yahei',
+    sans-serif;
+  white-space: nowrap;
+  transform-origin: 10px 80%;
+  animation: dshp-arrive var(--dshc-duration) ease-out both;
+}
+body[data-ds-dark-theme] .dshp-sticker {
+  background: linear-gradient(110deg, #193453, #243453);
+  color: #deefff;
+  border-color: #5585af;
+  box-shadow: 0 3px 12px #08193555;
+}
+.dshp-sticker svg {
+  width: 36px;
+  height: 36px;
+  overflow: visible;
+  flex: none;
+}
+.dshp-sticker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dshp-sticker g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dshp-rock 0.64s ease-in-out 2;
+}
+.dshp-sticker .dshp-sail {
+  animation: dshp-sail 1.38s ease-in-out both;
+}
+.dshp-sticker .dshp-float {
+  animation: dshp-float 0.7s ease-in-out 2;
+}
+.dshp-sticker .dshp-flip,
+.dshp-sticker .dshp-page {
+  animation: dshp-turn 0.89s 0.16s ease-in-out both;
+  transform-origin: 20% center;
+}
+.dshp-sticker .dshp-page {
+  transform-origin: left center;
+}
+.dshp-sticker .dshp-scribble {
+  animation: dshp-write 0.4s ease-in-out 3;
+}
+.dshp-sticker .dshp-shine {
+  animation: dshp-shine 0.66s 0.12s ease-out 2 both;
+}
+.dshp-sticker .dshp-press {
+  animation: dshp-press 0.75s 0.12s cubic-bezier(0.62, 0.05, 0.34, 0.98) both;
+}
+@keyframes dshp-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.76);
+  }
+  17% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  27%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+@keyframes dshp-rock {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg) translateY(-1px);
+  }
+}
+@keyframes dshp-sail {
+  0% {
+    transform: translateX(-5px) rotate(-10deg);
+  }
+  52% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+  100% {
+    transform: translateX(5px) rotate(-6deg);
+  }
+}
+@keyframes dshp-float {
+  50% {
+    transform: translateY(-6px) rotate(6deg);
+  }
+}
+@keyframes dshp-turn {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  46% {
+    transform: scaleX(-0.92) rotate(-8deg);
+  }
+}
+@keyframes dshp-write {
+  0%,
+  100% {
+    transform: translate(-3px, 1px);
+  }
+  45% {
+    transform: translate(4px, -3px) rotate(8deg);
+  }
+}
+@keyframes dshp-shine {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes dshp-press {
+  0%,
+  100% {
+    transform: translateY(-3px) rotate(9deg);
+  }
+  60% {
+    transform: translateY(4px) scaleY(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dshp-sticker,
+  .dshp-sticker g {
+    animation: none !important;
+  }
+}
+.dshg-packs .dshp-prompts {
+  margin: 14px 0;
+  padding: 10px 12px 4px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  background: var(--g-soft);
+}
+.dshp-prompts .dshg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dshp-prompts .dshg-details {
+  margin-top: 8px;
+}
+.dshp-prompts .dshg-details summary {
+  padding: 7px 0;
+}
+.dshg-packs .dshp-prompts .dshg-pack-effect strong {
+  flex-basis: 32%;
+}
+.dshg-packs .dshp-prompts .dshg-pack-effect {
+  align-items: center;
+}
+.dshg-packs .dshp-prompts .dshg-pack-effect span:nth-child(2) {
+  flex: 1;
+}
+
+.dshp-prompts .dshg-pack-effect[data-playing='true'] .dshg-row-hint {
+  visibility: hidden;
+}
+
+/* Keep the active cast in sight while browsing the longer skit list. */
+.dshg-panel[data-page='packs']:has(.dshp-skits[open]) {
+  height: min(754px, calc(100dvh - 24px));
+}
+.dshp-skits {
+  --theater-height: clamp(144px, 23vh, 172px);
+}
+.dsht-pin {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 5px;
+  background: linear-gradient(var(--g-soft), var(--g-soft)), var(--dsw-alias-bg-layer-1, #fff);
+}
+.dsht-stage {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 4px;
+  padding: 0 10px 0 4px;
+  box-sizing: border-box;
+  height: var(--theater-height);
+  overflow: hidden;
+  align-items: center;
+  border-radius: 13px;
+  border: 1px solid var(--g-line);
+  background:
+    radial-gradient(ellipse 81% 32% at 22% 116%, #5cd5d447 99%, transparent 100%),
+    radial-gradient(ellipse 70% 38% at 98% 115%, #509fff20 99%, transparent 100%),
+    radial-gradient(circle at 10% 19%, #fff9 0 3px, transparent 4px),
+    radial-gradient(circle at 14% 12%, #fff9 0 1px, transparent 2px),
+    linear-gradient(135deg, #d9f0ff, #f5fbff);
+}
+body[data-ds-dark-theme] .dsht-stage {
+  background:
+    radial-gradient(ellipse 80% 32% at 22% 116%, #4cd7c42b 99%, transparent 100%),
+    radial-gradient(ellipse 70% 38% at 98% 115%, #4798e826 99%, transparent 100%),
+    linear-gradient(135deg, #153552, #1b2b43);
+  color: #e1efff;
+}
+.dsht-actor {
+  display: flex;
+  justify-self: center;
+  width: min(81%, calc(var(--theater-height) - 40px));
+  aspect-ratio: 1;
+}
+.dsht-stage:is([data-show='delegate'], [data-show='wait'], [data-show='correct']) .dsht-actor {
+  width: min(74%, calc(var(--theater-height) - 57px));
+  translate: 7% 0;
+}
+.dsht-actor:has([data-skit='launch'], [data-skit='hands']) {
+  width: min(78%, calc(var(--theater-height) * .64));
+  translate: 0 17%;
+}
+.dsht-actor:has([data-skit='quit'], [data-skit='rush']) {
+  translate: 9% 0;
+}
+.dsht-script {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.dsht-title, .dsht-controls, .dsht-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dsht-title {
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+}
+.dsht-title span {
+  color: var(--g-blue);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dsht-line {
+  font-size: 13px;
+  min-height: 50px;
+  line-height: 18px;
+}
+.dsht-line .dshp-sticker {
+  position: static;
+  animation: none;
+  height: auto;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 3px 8px 3px 4px;
+  border-radius: 13px 13px 13px 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dsht-line .dshp-sticker svg {
+  width: 32px;
+  height: 32px;
+}
+.dsht-controls button {
+  font: 600 12px/18px system-ui, 'Microsoft YaHei', sans-serif;
+  border: 1px solid var(--g-line);
+  padding: 6px 10px;
+  min-width: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-layer-1, #fff);
+  color: var(--g-blue);
+}
+.dsht-controls button.dsht-all {
+  color: #fff;
+  background: #2660bf;
+  border-color: transparent;
+}
+.dsht-controls button[data-running='true'] {
+  background: #17406d;
+}
+.dsht-controls button:hover {
+  box-shadow: 0 1px 5px #0d37602e;
+  filter: brightness(1.08);
+}
+.dshg-packs .dshp-skits .dshg-pack-effect {
+  scroll-margin-top: calc(var(--theater-height) + 14px);
+  padding-inline: 7px;
+}
+.dshg-packs .dshp-skits .dshg-pack-effect[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--g-blue) 11%, transparent);
+  color: var(--g-blue);
+}
+@media (max-width: 440px) {
+  .dsht-stage {
+    grid-template-columns: 39% minmax(0, 1fr);
+    padding-inline: 2px 7px;
+  }
+  .dsht-controls button {
+    flex: 1;
+    padding-inline: 3px;
+  }
+  .dsht-title, .dsht-line .dshp-sticker {
+    font-size: 12px;
+  }
+  .dsht-line .dshp-sticker svg {
+    width: 26px;
+    height: 26px;
+  }
+  .dshg-packs .dshp-skits .dshg-pack-effect strong {
+    flex-basis: 38%;
+  }
+}
+@media (max-height: 470px) {
+  .dsht-pin { position: static; }
+  .dshg-packs .dshp-skits .dshg-pack-effect { scroll-margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsht-stage * { animation: none !important; transition: none !important; }
+}

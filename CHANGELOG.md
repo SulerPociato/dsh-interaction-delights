@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0
+
+- Play 10 original stories with 44 scenes and 12 standalone coding jokes. In **Packs → My packs → Original skits**, play a whole story, stop, or replay the current scene with your chosen companion and outfit.
+- Repeat a phrase within one draft to skip ahead, or clear the draft and repeat it within 90 seconds to continue. Previews leave draft progress, counters and saved images unchanged.
+- Added local Chinese prompt effects with Simplified and Traditional variants. Custom triggers and installed packs take priority. Quiet mode, text composition and reduced motion are respected.
+- Added six accessories, seven work props and improved dragging for Star whale and custom images. Active tasks and approval prompts take priority over temporary outfits.
+- Added an opt-in growth diary with six dated stamps and optional receipt highlights.
+- Create packs visually or in JSON. Try up to six random lines per effect, install locally or export. The workshop uses a compatible copy so 1.8 clients can still load the public catalog.
+
 ## 1.8.1
 
 - Reduced the main settings navigation to General, Buddy, Receipt and Packs. General shows three switches and links to more effects, custom triggers and the stamp gallery.

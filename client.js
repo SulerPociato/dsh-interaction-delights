@@ -1,5 +1,146 @@
 // Generated from src/ by npm run build. Edit the sources, then rebuild.
 (() => {
+  // src/growth.js
+  var entries = [
+    [
+      "midnight",
+      "午夜潜航",
+      "Night dive",
+      "月光领航",
+      "Moonlit",
+      "凌晨 0–5 点完成一轮对话",
+      "Finish a turn between midnight and 5 am",
+      "blue"
+    ],
+    [
+      "caffeine",
+      "咖啡续命",
+      "Coffee run",
+      "满杯出发",
+      "Refueled",
+      "连续 5 天触发「开工」",
+      "Trigger 开工 on 5 consecutive days",
+      "amber"
+    ],
+    [
+      "pod",
+      "鲸群出动",
+      "Pod patrol",
+      "全员到齐",
+      "All aboard",
+      "同一会话同时有 3 位助手工作",
+      "Run 3 helpers concurrently in one session",
+      "blue"
+    ],
+    [
+      "recovery",
+      "起死回生",
+      "Comeback",
+      "修复出航",
+      "Back afloat",
+      "工具报错后本轮正常完成",
+      "Finish a turn after a tool error",
+      "green"
+    ],
+    [
+      "angler",
+      "摸鱼大师",
+      "Master angler",
+      "摸鱼许可",
+      "Break pass",
+      "累计触发 100 次「摸鱼」",
+      "Trigger 摸鱼 100 times",
+      "classic"
+    ],
+    [
+      "harbor",
+      "海湾开拓者",
+      "Trailblazer",
+      "海湾开拓者",
+      "Trailblazer",
+      "投稿后在社区广场刷新，匹配已上架的作品",
+      "Refresh Community after your submission is published",
+      "amber"
+    ]
+  ];
+  var growthEggs = entries.map(([id, zh, en, bz, be, hz, he, tone]) => ({
+    id,
+    name: { zh, en },
+    badge: { zh: bz, en: be },
+    hint: { zh: hz, en: he },
+    tone,
+    rarity: ["midnight", "recovery", "harbor"].includes(id) ? "secret" : "rare",
+    unlocked: (h) => !!h.journal?.earned?.[id]
+  }));
+  function localDateKey(date) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+  function validDate(s) {
+    return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && localDateKey(/* @__PURE__ */ new Date(s + "T12:00:00")) === s;
+  }
+  function cleanJournal(j) {
+    const earned = {};
+    for (const { id } of growthEggs) if (validDate(j?.earned?.[id])) earned[id] = j.earned[id];
+    const last = validDate(j?.last) ? j.last : "";
+    const streak = last && Number.isSafeInteger(j?.streak) ? Math.max(0, Math.min(5, j.streak)) : 0;
+    const pending = Array.isArray(j?.pending) ? j.pending.filter((x) => typeof x === "string" && /^[a-f0-9]{64}$/.test(x)).slice(-8) : [];
+    return { last, streak, earned, pending };
+  }
+  var previousDay = (now) => localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  function coffeeProgress(j, now = /* @__PURE__ */ new Date()) {
+    return j?.last === localDateKey(now) || j?.last === previousDay(now) ? j.streak : 0;
+  }
+  function advanceJournal(h, kind, detail, now) {
+    const j = cleanJournal(h.journal);
+    const day = localDateKey(now);
+    if (kind === "trigger" && detail === "coffee" && j.last < day) {
+      j.streak = Math.min(5, coffeeProgress(j, now) + 1);
+      j.last = day;
+    }
+    if (kind === "submission" && !j.earned.harbor && /^[a-f0-9]{64}$/.test(detail)) {
+      j.pending = [.../* @__PURE__ */ new Set([...j.pending, detail])].slice(-8);
+    }
+    const grant = (id) => {
+      j.earned[id] ??= day;
+    };
+    if (kind === "midnight" && now.getHours() < 5) grant("midnight");
+    if (kind === "pod" || kind === "recovery") grant(kind);
+    if (j.streak >= 5) grant("caffeine");
+    if (h.triggers.fish >= 100) grant("angler");
+    if (kind === "listed" && j.pending.includes(detail)) {
+      grant("harbor");
+      j.pending = [];
+    }
+    return j;
+  }
+  function journalEvent(e, since) {
+    if (!(e.at >= since)) return [];
+    if (e.kind === "crew" && e.outcome === "start" && e.concurrent >= 3) return ["pod"];
+    if (e.kind !== "turn" || e.outcome !== "done") return [];
+    const events = [];
+    if (new Date(e.at).getHours() < 5) events.push("midnight");
+    if (e.recovered && e.failedAt >= since) events.push("recovery");
+    return events;
+  }
+  async function fingerprint(pack) {
+    const stable = (v) => Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.fromEntries(
+      Object.keys(v).sort().map((k) => [k, stable(v[k])])
+    ) : v;
+    const bytes = new TextEncoder().encode(JSON.stringify(stable(pack)));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function periodReward(habits, start, end) {
+    return growthEggs.filter((e) => {
+      const day = habits?.journal?.earned?.[e.id];
+      return day && day >= start && day <= end;
+    }).sort((a, b) => habits.journal.earned[b.id].localeCompare(habits.journal.earned[a.id]))[0];
+  }
+
   // src/habits.js
   var PERSONAL_EGGS = [
     {
@@ -85,7 +226,8 @@
       badge: { zh: "一击必杀", en: "Squashed" },
       hint: { zh: "触发过又报错了、再改一次和终于好了", en: "Try 又报错了, 再改一次 and 终于好了" },
       unlocked: (h) => ["bug", "wrench", "firework"].every((key) => h.triggers[key] > 0)
-    }
+    },
+    ...growthEggs
   ];
   var HABITS_DAYS_LIMIT = 90;
   var DEFAULT_HABITS = Object.freeze({
@@ -102,6 +244,7 @@
   function cloneDefaultHabits() {
     return {
       ...DEFAULT_HABITS,
+      journal: cleanJournal(),
       daysSeen: [],
       triggers: {},
       activeHours: Array.from({ length: 24 }, () => 0)
@@ -125,6 +268,7 @@
     return {
       version: 1,
       daysSeen: seen,
+      journal: cleanJournal(value.journal),
       totalVisits: count(value.totalVisits),
       stampClicks: count(value.stampClicks),
       fortuneClicks: count(value.fortuneClicks),
@@ -133,13 +277,6 @@
       triggers,
       activeHours
     };
-  }
-  function localDateKey(date) {
-    return [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, "0"),
-      String(date.getDate()).padStart(2, "0")
-    ].join("-");
   }
   function habitTotalTriggers(habits) {
     return Object.values(habits.triggers || {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
@@ -169,8 +306,8 @@
     return top === null ? null : { hour: top, count: best };
   }
   function habitTopTrigger(habits) {
-    const entries = Object.entries(habits.triggers || {}).sort((a, b) => b[1] - a[1]);
-    return entries.length > 0 ? { name: entries[0][0], count: entries[0][1] } : null;
+    const entries2 = Object.entries(habits.triggers || {}).sort((a, b) => b[1] - a[1]);
+    return entries2.length > 0 ? { name: entries2[0][0], count: entries2[0][1] } : null;
   }
   function unlockedPersonalEggs(habits) {
     return PERSONAL_EGGS.filter((egg) => {
@@ -334,7 +471,9 @@
     if (!sessionId) return "idle";
     const phase = data?.driving?.find((pair) => pair[0] === sessionId)?.[1];
     if (phase === "tool" || phase === "thinking") return phase;
-    const end = data?.recent?.findLast((e) => e.kind === "turn" && e.sessionId === sessionId && now - e.at < 3600);
+    const end = data?.recent?.findLast(
+      (e) => e.kind === "turn" && e.sessionId === sessionId && now - e.at < 3600
+    );
     return end?.outcome || "idle";
   }
   function createActivity({ useState, useEffect }, store, win) {
@@ -344,7 +483,9 @@
     } catch {
     }
     const ledger = createLedger(storage);
+    let journalSince = null;
     const subscribers = /* @__PURE__ */ new Set();
+    let cue = null, cueTimer, cueSerial = 0;
     let snapshot = null, revision = 0, checkOut = null, promptTime = 0, tick;
     const signal = () => {
       revision++;
@@ -357,10 +498,12 @@
         update(revision);
         return () => subscribers.delete(update);
       }, []);
-      return { snapshot, checkOut, promptTime };
+      return { snapshot, checkOut, promptTime, cue };
     }
     function setTracking() {
       const s = store.getSettings();
+      if (!s.trackHabits || s.quiet || win.document.hidden) journalSince = null;
+      else journalSince ??= Date.now();
       ledger.setEnabled(s.receiptStats && !s.quiet && !win.document.hidden);
     }
     function accept(data, previous) {
@@ -371,6 +514,10 @@
         events.unshift({ kind: "gap", seq: events[0].seq - 1, at: now });
       setTracking();
       ledger.collect(events, boot, data.seq);
+      if (journalSince !== null) {
+        for (const e of events)
+          for (const kind of journalEvent(e, journalSince)) store.recordHabit(kind, null, new Date(e.at));
+      }
       if (snapshot?.boot === boot && snapshot.seq === data.seq && JSON.stringify(snapshot.driving) === JSON.stringify(data.driving))
         return;
       const recent = previous === null ? [] : [...snapshot?.recent || [], ...events].filter((e) => now - e.at < 4500).slice(-64);
@@ -379,14 +526,15 @@
       win.clearTimeout(tick);
       function expire() {
         if (!snapshot) return;
-        const ages = snapshot.recent.map((e) => e.at + (e.kind === "crew" ? 4200 : 3600) - Date.now());
+        const ttl = (e) => e.kind === "crew" ? 4200 : e.kind === "tool" ? 2200 : 3600;
+        const ages = snapshot.recent.map((e) => e.at + ttl(e) - Date.now());
         if (!ages.length) return;
         tick = win.setTimeout(
           () => {
             if (!snapshot) return;
             snapshot = {
               ...snapshot,
-              recent: snapshot.recent.filter((e) => e.at + (e.kind === "crew" ? 4200 : 3600) > Date.now())
+              recent: snapshot.recent.filter((e) => e.at + ttl(e) > Date.now())
             };
             signal();
             expire();
@@ -401,15 +549,30 @@
       promptTime = 0;
       signal();
     }
+    function cancelCue(id) {
+      if (!cue || cue.sessionId !== id) return;
+      win.clearTimeout(cueTimer);
+      cue = null;
+      signal();
+    }
     function reset() {
+      win.clearTimeout(cueTimer);
+      cue = null;
       ledger.setEnabled(false);
+      journalSince = null;
       checkOut = null;
       promptTime = 0;
       win.clearTimeout(tick);
       snapshot = null;
       signal();
     }
-    function trigger(sessionId, kind) {
+    function trigger(sessionId, kind, scene2, duration) {
+      win.clearTimeout(cueTimer);
+      cue = null;
+      if (scene2?.motion && store.getSettings().companion && !win.document.hidden) {
+        cue = { sessionId, serial: ++cueSerial, motion: scene2.motion, wear: scene2.wear };
+        cueTimer = win.setTimeout(() => cancelCue(sessionId), duration);
+      }
       setTracking();
       ledger.collect([{ kind: "egg", sessionId, at: Date.now() }]);
       if (kind === "lamp" && !win.document.hidden) {
@@ -426,8 +589,208 @@
       }
       signal();
     }
-    return { ledger, trigger, dismiss, accept, reset, setTracking, useActivity, signal, sync };
+    function resetJournalClock() {
+      journalSince = null;
+      setTracking();
+    }
+    return {
+      ledger,
+      resetJournalClock,
+      cancelCue,
+      trigger,
+      dismiss,
+      accept,
+      reset,
+      setTracking,
+      useActivity,
+      signal,
+      sync
+    };
   }
+
+  // src/skits.js
+  var outfits = {
+    none: ["原样", "Original"],
+    ears: ["猫耳", "Cat ears"],
+    dog: ["狗耳", "Puppy ears"],
+    shades: ["墨镜", "Shades"],
+    hardhat: ["安全帽", "Hard hat"],
+    mask: ["潜水镜", "Goggles"],
+    cap: ["博士帽", "Cap"]
+  };
+  var scene = (caption, art, motion, wear) => ({ caption, art, motion, wear });
+  var beat = (caption, motion, wear) => scene(caption, motion, motion, wear);
+  var stories = {
+    sure: {
+      word: "你确定吗",
+      frames: [
+        scene("嗯！", "check", "nod"),
+        scene("应该……", "sweat", "shiver"),
+        scene("容我翻翻书", "book", "study"),
+        scene("我重新组织一下语言", "helmet", "duck", "hardhat"),
+        scene("本鲸暂不接受采访", "box", "hide")
+      ]
+    },
+    final: {
+      word: "最后改一次",
+      frames: [
+        scene("好的！", "write", "nod"),
+        scene("最后一次.jpg", "picture", "tilt"),
+        scene("最终版_v3", "file", "study"),
+        scene("最终版_v4_真的最后", "stack", "shiver"),
+        scene("最终版_v5_打死不改", "pile", "duck", "hardhat"),
+        scene("辞职信，最终版", "letter", "quit")
+      ]
+    },
+    go: {
+      word: "继续",
+      frames: [
+        scene("小船接着开", "go", "rock"),
+        scene("装上小马达", "motor", "shiver"),
+        scene("换快艇！", "speed", "rush", "shades"),
+        scene("潜艇就位", "sub", "dive", "mask"),
+        scene("出发，星辰大海！", "rocket", "launch")
+      ]
+    },
+    deep: {
+      word: "深度思考",
+      frames: [
+        scene("深度增加了", "reef", "dive", "mask"),
+        scene("水压有点大", "sub", "dive", "mask"),
+        scene("咦，发光水母！", "jelly", "rock", "mask"),
+        scene("谁的触手？", "squid", "shiver", "mask"),
+        scene("到马里亚纳海沟了，还要多深？", "sign", "surface", "mask")
+      ]
+    },
+    delegate: {
+      word: "你来做",
+      match: "handoff",
+      frames: [
+        beat("好嘞！", "takeKeys"),
+        beat("哦，我来。", "returnKeys"),
+        beat("明白，主语是我", "tapKeys", "hardhat"),
+        beat("已排除您本人", "smokeKeys", "hardhat")
+      ]
+    },
+    wait: {
+      word: "等一下",
+      match: "opening",
+      frames: [
+        beat("帽子还在往前", "brake", "hardhat"),
+        beat("尾巴也刹住了", "skid", "hardhat"),
+        beat("这回下锚了", "park")
+      ]
+    },
+    correct: {
+      word: "我是说",
+      match: "opening",
+      frames: [
+        beat("刚才那页折个角", "tug"),
+        beat("倒回上一个逗号", "rewind"),
+        beat("这次钉在正题上", "pin")
+      ]
+    },
+    understand: {
+      word: "你懂我意思吗",
+      aliases: ["你懂我意思么"],
+      match: "ending",
+      frames: [
+        beat("懂了！", "compass"),
+        beat("大概懂了……", "doubt"),
+        beat("点头是会的", "map"),
+        beat("原来北边在上面", "turnMap"),
+        beat("地图怎么又反了", "lost")
+      ]
+    },
+    plain: {
+      word: "说人话",
+      match: "opening",
+      frames: [
+        beat("长话短鲸", "squeeze"),
+        beat("我再对折一下", "fold"),
+        beat("省下的字养鱼", "origami"),
+        beat("嗯。", "period"),
+        beat("……", "dots")
+      ]
+    },
+    search: {
+      word: "我自己找吧",
+      match: "ending",
+      frames: [
+        beat("那我照着。", "torch"),
+        beat("线索在这边？", "trace"),
+        beat("给你留盏灯", "lightStar")
+      ]
+    }
+  };
+  var programmer = {
+    crash: ["怎么又报错了", scene("注意落锅", "pan", "duck", "hardhat")],
+    diff: ["你改了什么", scene("我可以解释", "tool", "hideTool")],
+    ghost: ["之前明明能用", scene("它曾经活过", "ghost", "shiver")],
+    hands: ["不要动我的代码", scene("我没碰！", "hands", "hands")],
+    rewrite: ["全部重写", scene("这里没我的位置了", "case", "quit")],
+    roll: ["回滚", scene("滚完了", "roll", "roll")],
+    escape: ["删库跑路", scene("护照带了吗？", "case", "rush", "shades")],
+    slow: ["为什么这么慢", scene("涡轮增压中", "rocket", "launch")],
+    simple: ["这个需求很简单", scene("这句话我听过", "tank", "dive", "mask")],
+    clones: ["你又产生幻觉了", scene("哪个我？", "ghost", "echo")],
+    polish: ["帮我优化一下", scene("物理优化中", "keyboard", "polish")],
+    missing: ["我代码呢", scene("你先别急", "fish", "fish")]
+  };
+  var secret = {
+    cat: ["喵", scene("喵？我是鲸呀", "cat", "tilt", "ears")],
+    dog: ["汪", scene("汪！尾巴都摇了", "dog", "rock", "dog")],
+    boss: ["老板来了", scene("一直在忙！", "keyboard", "study")],
+    relax: ["老板走了", scene("放松一下", "drink", "rock", "shades")],
+    phd: ["你是不是傻", scene("请尊重我的学历", "book", "tilt", "cap")]
+  };
+  var names = new Map([
+    ...Object.entries(stories).map(([key, s]) => [s.word, key]),
+    ...Object.entries(stories).flatMap(([key, s]) => (s.aliases || []).map((word) => [word, key])),
+    ...Object.entries({ ...programmer, ...secret }).map(([key, [word]]) => [word, key]),
+    ["再深入一点", "deep"],
+    ["你确定", "sure"],
+    ["再确认一下", "sure"],
+    ["怎么又出错了", "crash"],
+    ["不要动我代码", "hands"],
+    ["回滚一下", "roll"],
+    ["帮我回滚", "roll"],
+    ["我的代码呢", "missing"]
+  ]);
+  var skitKey = (phrase) => names.get(phrase);
+  var storyWords = (key) => [...names].filter(([, id]) => id === key).map(([word]) => word);
+  function createSequence() {
+    let last = null;
+    function next(key, now, count) {
+      const frames2 = Object.hasOwn(stories, key) ? stories[key].frames : null;
+      if (!frames2) return { key, step: 1, ...(programmer[key] || secret[key])?.[1] };
+      const fresh = last?.key === key && now >= last.at && now - last.at < 9e4;
+      const within = fresh && count && last.count;
+      if (within && (count <= last.count || last.step === frames2.length)) return null;
+      const offset = within ? last.step - last.count : fresh ? last.step % frames2.length : 0;
+      const step = Math.min(frames2.length, offset + (count || 1));
+      return { key, step, total: frames2.length, count, ...frames2[step - 1] };
+    }
+    return {
+      next,
+      commit(cue, at) {
+        last = cue?.total ? { key: cue.key, step: cue.step, at, count: cue.count } : null;
+      },
+      clearDraft() {
+        if (last) last.count = void 0;
+      },
+      reset() {
+        last = null;
+      }
+    };
+  }
+  function idleCue(cue, id, settings, driver, prop, members) {
+    if (!cue || cue.sessionId !== id || !settings.companion || !settings.composer || !settings.promptEggs || settings.quiet)
+      return null;
+    if (driver !== "idle" || prop || members.length) return null;
+    return cue;
+  }
+  var showTime = (cue) => cue?.motion ? 2450 : 1540;
 
   // src/triggers.js
   var TRIGGER_RE = /(?:^|[^\p{L}\p{M}\p{N}\p{Cf}_])(megacook|(?:swarm|zerg)[ \u00A0]it|tokens|hallucinate|ship[ \u00A0]it|context[ \u00A0]window|eureka|whale|d[\u00E9e]j[\u00E0a][ \u00A0]vu)$/iu;
@@ -474,19 +837,27 @@
     if (start > 0 && /[\p{L}\p{M}\p{N}\p{Cf}_]/u.test(text2[start - 1])) return null;
     return { token: text2.slice(start), kind: "personal", start };
   }
-  function triggerAtEnd(text2, customTrigger, packs = []) {
+  function triggerAtEnd(text2, customTrigger, packs = [], chinese = CHINESE) {
     const match = TRIGGER_RE.exec(text2);
     if (!match) {
       const personal = personalTriggerAtEnd(text2, customTrigger);
       if (personal) return personal;
-      for (const [token2, kind2] of Object.entries(CHINESE)) {
+      for (const [token2, kind2] of Object.entries(chinese)) {
         if (text2.endsWith(token2)) return { token: token2, kind: kind2, start: text2.length - token2.length };
       }
       for (const pack of packs) {
         if (!pack.enabled) continue;
         for (const item of pack.effects) {
           const hit = personalTriggerAtEnd(text2, item.trigger);
-          if (hit) return { ...hit, kind: item.effect, pack: pack.id, stamp: item.stamp, tone: item.tone };
+          if (hit)
+            return {
+              ...hit,
+              kind: item.effect,
+              pack: pack.id,
+              stamp: item.stamp,
+              tone: item.tone,
+              ...item.captions ? { captions: item.captions } : {}
+            };
         }
       }
       return null;
@@ -536,7 +907,7 @@
     return value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((k) => allowed.includes(k));
   }
   function text(value, max) {
-    return typeof value === "string" && value.trim() && value.trim() === value && Array.from(value).length <= max && !/[\p{Cc}\p{Cf}<>]/u.test(value);
+    return typeof value === "string" && value.trim() && value.trim() === value && Array.from(value).length <= max && !/[\p{Cc}\p{Cf}\p{Cs}<>]/u.test(value);
   }
   function parsePack(raw, installed = [], customTrigger = "") {
     if (installed.length >= MAX_PACKS) throw Error("limit");
@@ -550,7 +921,16 @@
     if (customTrigger) seen.push(customTrigger);
     const list = raw.effects.map((item) => {
       const badge = item?.effect === "personal";
-      if (!fields2(item, badge ? ["trigger", "effect", "stamp", "tone"] : ["trigger", "effect"]) || !text(item.trigger, 24) || /\s{2}|\u00a0/u.test(item.trigger) || !effects.has(item.effect) || badge && (!text(item.stamp, 12) || !tones.includes(item.tone)))
+      const captions = item?.captions;
+      const extended = captions !== void 0;
+      if (extended && (!Array.isArray(captions) || !captions.length || captions.length > (badge ? 5 : 6) || !captions.every((line) => text(line, 12)) || !tones.includes(item.tone)))
+        throw Error("invalid");
+      if (!fields2(item, [
+        "trigger",
+        "effect",
+        ...badge ? ["stamp", "tone"] : [],
+        ...extended ? ["captions", "tone"] : []
+      ]) || !text(item.trigger, 24) || /\s{2}|\u00a0/u.test(item.trigger) || !effects.has(item.effect) || badge && (!text(item.stamp, 12) || !tones.includes(item.tone)))
         throw Error("invalid");
       const word = item.trigger;
       if (triggerAtEnd(word, "") || !personalTriggerAtEnd(word, word) || seen.some(
@@ -585,11 +965,13 @@
     receiptStats: false,
     whaleColor: "blue",
     whaleSize: "regular",
+    outfit: "none",
     whalePosition: null,
     trackHabits: false,
     cooldown: 3,
     packs: [],
     composer: true,
+    promptEggs: true,
     stamps: true,
     fortune: true,
     pulses: true,
@@ -612,6 +994,7 @@
       "receiptStats",
       "trackHabits",
       "composer",
+      "promptEggs",
       "stamps",
       "fortune",
       "pulses",
@@ -622,6 +1005,7 @@
     if (value.duration === "short" || value.duration === "normal" || value.duration === "long") {
       next.duration = value.duration;
     }
+    if (typeof value.outfit === "string" && Object.hasOwn(outfits, value.outfit)) next.outfit = value.outfit;
     if (["small", "regular", "large"].includes(value.whaleSize)) next.whaleSize = value.whaleSize;
     if (["blue", "mint", "lilac"].includes(value.whaleColor)) next.whaleColor = value.whaleColor;
     if (Array.isArray(value.whalePosition) && value.whalePosition.length === 2 && value.whalePosition.every((v) => Number.isFinite(v) && v >= 0 && v <= 1))
@@ -728,6 +1112,11 @@
     }
     function recordHabit(kind, detail = null, now = /* @__PURE__ */ new Date()) {
       if (!currentSettings.trackHabits || currentSettings.quiet) return;
+      if (["midnight", "pod", "recovery", "submission", "listed"].includes(kind)) {
+        const journal = advanceJournal(currentHabits, kind, detail, now);
+        writeHabits({ ...currentHabits, journal });
+        return;
+      }
       const next = {
         ...currentHabits,
         daysSeen: currentHabits.daysSeen.slice(),
@@ -758,6 +1147,7 @@
       } else {
         return;
       }
+      next.journal = advanceJournal(next, kind, detail, now);
       writeHabits(next);
     }
     function resetHabitStore() {
@@ -1057,7 +1447,7 @@
       back: "返回常用",
       effectsHint: "会话签、回执、彩纸与动效时长",
       mineHint: "设置触发词和印章",
-      albumHint: "已解锁 {count} / {total}",
+      albumHint: "成长日记 · {count} / {total}",
       quiet: "安静模式",
       quietHint: "暂停所有彩蛋和统计，保留你的设置",
       paused: "已暂停彩蛋和统计，关闭后按原设置恢复",
@@ -1088,7 +1478,7 @@
       },
       profile: "查看与管理记录",
       track: "允许本地习惯统计",
-      profileHint: "记录访问日期、时段和操作次数来解锁印章。关闭后保留进度。",
+      profileHint: "仅本机记录日期、操作计数、成就与投稿指纹。关闭后保留进度。",
       cooldown: "重复动效间隔",
       cooldownHint: "限制同一种输入动画或撒彩纸的触发频率",
       off: "不限",
@@ -1127,7 +1517,7 @@
       back: "Back to General",
       effectsHint: "Fortunes, tool status, confetti and timing",
       mineHint: "Custom stamp",
-      albumHint: "{count} / {total} unlocked",
+      albumHint: "Diary · {count} / {total}",
       quiet: "Quiet mode",
       quietHint: "Pause all effects and tracking.",
       paused: "Effects and tracking are paused.",
@@ -1158,7 +1548,7 @@
       },
       profile: "View and manage data",
       track: "Allow local habit tracking",
-      profileHint: "Count visits, hours and actions to unlock stamps. Turning this off keeps progress.",
+      profileHint: "Local dates, counters, awards and submission fingerprints. Pause to keep progress.",
       cooldown: "Repeat delay",
       cooldownHint: "Space out typing effects and confetti.",
       off: "Off",
@@ -1329,7 +1719,7 @@
       }
     };
   })();
-  function createOverlay({ createElement: h, Fragment, useState, useRef, useEffect }, { useDelightSettings, getSettings, observeStorage, activity }, getSession) {
+  function createOverlay({ createElement: h, Fragment, useState, useRef, useEffect }, { useDelightSettings, useDelightHabits, getSettings, observeStorage, activity }, getSession) {
     function ConfettiLayer({ burst, scale }) {
       const seed = Number(burst.id) || 1;
       const factor = Number(scale) > 0 ? Number(scale) : 1;
@@ -1358,11 +1748,25 @@
     function FrameDelights({ locale }) {
       useEffect(observeStorage, []);
       const settings = useDelightSettings();
+      const { journal } = useDelightHabits();
+      const seen = useRef(journal);
+      const [awards, setAwards] = useState([]);
+      useEffect(() => {
+        const fresh = growthEggs.filter((e) => journal.earned[e.id] && !seen.current.earned[e.id]);
+        seen.current = journal;
+        if (!settings.trackHabits || settings.quiet || !Object.keys(journal.earned).length) setAwards([]);
+        else if (fresh.length && !document.hidden) setAwards(fresh);
+      }, [journal, settings.trackHabits, settings.quiet]);
+      useEffect(() => {
+        if (!awards.length) return;
+        const timer = setTimeout(() => setAwards([]), 3500);
+        return () => clearTimeout(timer);
+      }, [awards]);
       useEffect(() => {
         window.addEventListener("storage", activity.sync);
         return () => window.removeEventListener("storage", activity.sync);
       }, []);
-      useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet]);
+      useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet, settings.trackHabits]);
       const [bursts, setBursts] = useState([]);
       const [pulses, setPulses] = useState([]);
       const timers = useRef(/* @__PURE__ */ new Set());
@@ -1395,7 +1799,8 @@
       }, [settings.quiet, settings.confetti]);
       useEffect(() => {
         setPulses([]);
-        if (settings.quiet || !(settings.pulses || settings.companion || settings.receiptStats)) return;
+        if (settings.quiet || !(settings.pulses || settings.companion || settings.receiptStats || settings.trackHabits))
+          return;
         const addPulse = (event) => {
           if (getSettings().quiet || !getSettings().pulses) return;
           const baseLifetime = event && event.ok === false ? 6e3 : 2400;
@@ -1413,7 +1818,7 @@
           getSession,
           addPulse,
           () => setPulses([]),
-          settings.companion || settings.receiptStats ? activity : null
+          settings.companion || settings.receiptStats || settings.trackHabits ? activity : null
         );
         return () => {
           stop();
@@ -1421,18 +1826,26 @@
         };
       }, [
         settings.quiet,
-        settings.pulses || settings.companion || settings.receiptStats,
-        settings.companion || settings.receiptStats
+        settings.pulses || settings.companion || settings.receiptStats || settings.trackHabits,
+        settings.companion || settings.receiptStats || settings.trackHabits
       ]);
-      if (settings.quiet || bursts.length === 0 && pulses.length === 0) return null;
+      if (settings.quiet || !awards.length && bursts.length === 0 && pulses.length === 0) return null;
       const language = languageOf(locale);
       return h(
         Fragment,
         null,
+        awards.length > 0 && h(
+          "div",
+          { className: "dshg-award", role: "status" },
+          language === "zh" ? "成长日记 · 新印章  " : "New stamp · ",
+          awards.map((e) => e.name[language]).join(" · ")
+        ),
         bursts.length > 0 ? h(
           "div",
           { className: "dshd-overlay", "aria-hidden": "true" },
-          bursts.map((burst) => h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale }))
+          bursts.map(
+            (burst) => h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale })
+          )
         ) : null,
         settings.pulses && pulses.length > 0 ? h(
           "div",
@@ -1456,14 +1869,350 @@
     return FrameDelights;
   }
 
+  // src/catalog.js
+  var REPO = "SulerPociato/dsh-interaction-delights";
+  var SUBMISSION_URL = "https://github.com/" + REPO + "/issues/new?template=pack.yml";
+  var CATALOG_BYTES = 512 * 1024;
+  var LICENSES = ["MIT", "CC0-1.0", "CC-BY-4.0", "Apache-2.0"];
+  var byteLength = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+  function validatePublicPack(raw, others = []) {
+    const pack = validatePack(raw, others);
+    if (byteLength(pack) > MAX_BYTES) throw Error("size");
+    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./.test(pack.id)) throw Error("invalid");
+    if (!LICENSES.includes(pack.license)) throw Error("license");
+    if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(pack.version)) throw Error("version");
+    return pack;
+  }
+  function parseCatalog(raw) {
+    if (raw?.schema !== 1 || Object.keys(raw).length !== 2 || !Array.isArray(raw.packs) || raw.packs.length > 64 || byteLength(raw) > CATALOG_BYTES)
+      throw Error("catalog");
+    const packs = [];
+    for (const item of raw.packs) packs.push(validatePublicPack(item, packs));
+    return packs;
+  }
+  function newer(version2, previous) {
+    const parts = previous.split(".");
+    for (const [i, part] of version2.split(".").entries()) {
+      const diff = BigInt(part) - BigInt(parts[i]);
+      if (diff) return diff > 0n;
+    }
+    return false;
+  }
+  function checkUpdate(pack, previous) {
+    if (previous.author !== pack.author || previous.license !== pack.license) throw Error("identity");
+    if (!newer(pack.version, previous.version)) throw Error("duplicate");
+  }
+  function planInstall(candidate, installed, customTrigger) {
+    const previous = installed.find((p) => p.id === candidate?.id);
+    const pack = parsePack(
+      candidate,
+      installed.filter((p) => p !== previous),
+      customTrigger
+    );
+    if (previous) checkUpdate(pack, previous);
+    const entry = { ...pack, enabled: previous ? previous.enabled : true };
+    const next = previous ? installed.map((p) => p === previous ? entry : p) : [...installed, entry];
+    return { pack, previous, next };
+  }
+  async function readCatalog(response) {
+    if (!response.ok || !response.body) throw Error("network");
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let bytes = 0, text2 = "";
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > CATALOG_BYTES) throw Error("size");
+        text2 += decoder.decode(value, { stream: true });
+      }
+      return parseCatalog(JSON.parse(text2 + decoder.decode()));
+    } finally {
+      await reader.cancel().catch(() => {
+      });
+    }
+  }
+  async function fetchCatalog(signal, request = fetch) {
+    const sources = [
+      "https://raw.githubusercontent.com/" + REPO + "/main/community/index.json",
+      "https://api.github.com/repos/" + REPO + "/contents/community/index.json?ref=main"
+    ];
+    for (const url of sources) {
+      if (signal.aborted) throw Error("aborted");
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      const timer = setTimeout(stop, 8e3);
+      signal.addEventListener("abort", stop);
+      try {
+        const response = await request(url, {
+          signal: controller.signal,
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          redirect: "error",
+          headers: { Accept: "application/vnd.github.raw+json" }
+        });
+        return await readCatalog(response);
+      } catch (e) {
+        if (url === sources.at(-1)) throw e;
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+      }
+    }
+  }
+
+  // src/designer.js
+  var emptyEffect = () => ({ trigger: "", effect: "firework", lines: "", tone: "blue" });
+  function newForm(zh) {
+    return {
+      name: zh ? "我的彩蛋" : "My pack",
+      author: "",
+      id: "whale." + Math.random().toString(36).slice(2, 10),
+      license: "MIT",
+      version: "1.0.0",
+      effects: [{ ...emptyEffect(), trigger: zh ? "小小胜利" : "small win" }]
+    };
+  }
+  var allLines = (item) => [...item.stamp ? [item.stamp] : [], ...item.captions || []];
+  function randomStamp(item, random = Math.random) {
+    const lines = allLines(item);
+    return lines.length ? lines[Math.floor(random() * lines.length)] : void 0;
+  }
+  function toForm(pack) {
+    return {
+      ...pack,
+      effects: pack.effects.map((item) => ({
+        trigger: item.trigger,
+        effect: item.effect,
+        lines: allLines(item).join("\n"),
+        tone: item.tone || "blue"
+      }))
+    };
+  }
+  function toManifest(form) {
+    const { id, name, author, version: version2, license } = form;
+    return {
+      id: id.trim(),
+      name: name.trim(),
+      author: author.trim(),
+      version: version2.trim(),
+      license,
+      effects: form.effects.map(({ trigger, effect, tone, lines }) => {
+        const captions = lines.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        const item = { trigger: trigger.trim(), effect };
+        if (effect === "personal") {
+          item.stamp = captions.shift() || "";
+          item.tone = tone;
+        }
+        if (captions.length) Object.assign(item, { captions, tone });
+        return item;
+      })
+    };
+  }
+  function compatibleCopy(pack) {
+    if (!pack.effects.some((e) => e.captions)) return pack;
+    return {
+      ...pack,
+      effects: pack.effects.map(
+        ({ trigger, effect, stamp, tone }) => effect === "personal" ? { trigger, effect, stamp, tone } : { trigger, effect }
+      )
+    };
+  }
+  var names2 = {
+    personal: ["文字印章", "Stamp"],
+    firework: ["烟花", "Fireworks"],
+    whale: ["鲸鱼", "Whale"],
+    coffee: ["咖啡", "Coffee"],
+    fish: ["小鱼", "Fish"],
+    ship: ["火箭", "Rocket"],
+    lamp: ["关灯", "Lamp"],
+    wrench: ["扳手", "Wrench"],
+    bug: ["小虫", "Bug"],
+    buoy: ["救生圈", "Lifebuoy"],
+    stop: ["喊停", "Stop"],
+    swarm: ["鼠标群", "Cursors"],
+    zerg: ["虫群", "Swarm"],
+    tokens: ["金币", "Coins"],
+    megacook: ["热气", "Heat"],
+    hallucinate: ["闪烁", "Glitch"],
+    window: ["窗口", "Window"],
+    eureka: ["灯泡", "Light"],
+    deja: ["回声", "Echo"]
+  };
+  function createDesigner({ createElement: h, useRef, useEffect }) {
+    return function Designer({ zh, form, index, change, select, quiet, play, button }) {
+      const t = (cn, en) => zh ? cn : en;
+      const row = form.effects[index];
+      const items = form.effects;
+      const patch = (delta) => change({ ...form, ...delta });
+      const update = (delta) => patch({ effects: items.map((e, i) => i === index ? { ...e, ...delta } : e) });
+      const field = (label, props2, options = null) => h(
+        "label",
+        null,
+        label,
+        h(
+          options ? "select" : "input",
+          { className: "dshg-input", "aria-label": label, ...props2 },
+          options ? options.map(([value, name]) => h("option", { value, key: value }, name)) : void 0
+        )
+      );
+      const meta = (key, label, maxLength) => field(label, { value: form[key], maxLength, onChange: (e) => patch({ [key]: e.target.value }) });
+      const preview = useRef(null);
+      const item = toManifest(form).effects[index];
+      const lines = allLines(item);
+      const invalid = lines.length > 6 || lines.some((line) => Array.from(line).length > 12 || /[\p{Cc}\p{Cf}<>]/u.test(line)) || row.effect === "personal" && !lines.length;
+      const canPlay2 = !quiet && !invalid && !!item.trigger;
+      useEffect(() => {
+        if (!canPlay2) return;
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        const timer = setTimeout(() => {
+          const el = preview.current;
+          if (!el || !el.isConnected || !el.getClientRects().length) return;
+          const box = el.getBoundingClientRect(), body = el.closest(".dshg-body")?.getBoundingClientRect();
+          if (body && box.top >= body.top && box.bottom <= body.bottom) el.click();
+        }, 460);
+        return () => clearTimeout(timer);
+      }, [index, row, canPlay2]);
+      return h(
+        "div",
+        { className: "dshg-design" },
+        h(
+          "div",
+          { className: "dshg-form-pair" },
+          meta("name", t("彩蛋包名称", "Pack name"), 30),
+          field(t("作者署名", "Author"), {
+            value: form.author,
+            placeholder: t("填写昵称", "Your name"),
+            maxLength: 32,
+            onChange: (e) => patch({ author: e.target.value })
+          })
+        ),
+        h(
+          "details",
+          { className: "dshg-details" },
+          h(
+            "summary",
+            null,
+            t("发布信息", "Publishing"),
+            h("span", { className: "dshg-row-hint" }, form.id + " · " + form.license)
+          ),
+          meta("id", t("包 ID（如 sea.breeze）", "ID (e.g. sea.breeze)"), 48),
+          h(
+            "div",
+            { className: "dshg-form-pair" },
+            meta("version", t("版本", "Version"), 20),
+            field(
+              t("许可证", "License"),
+              { value: form.license, onChange: (e) => patch({ license: e.target.value }) },
+              LICENSES.map((s) => [s, s])
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "dshg-design-card" },
+          h(
+            "div",
+            { className: "dshg-design-tabs" },
+            items.map(
+              (e, i) => button(String(i + 1), () => select(i), false, {
+                key: i,
+                "aria-pressed": index === i,
+                "aria-label": t("效果 ", "Effect ") + (i + 1),
+                title: e.trigger
+              })
+            ),
+            items.length < 12 && button(t("＋ 新增", "+ Add"), () => {
+              patch({ effects: [...items, emptyEffect()] });
+              select(items.length);
+            }),
+            items.length > 1 && button(t("删除此项", "Delete"), () => {
+              patch({ effects: items.filter((e, i) => i !== index) });
+              select(Math.max(0, index - 1));
+            })
+          ),
+          h(
+            "div",
+            { className: "dshg-form-pair" },
+            field(t("触发词", "Trigger"), {
+              value: row.trigger,
+              placeholder: t("如 小小胜利", "e.g. small win"),
+              maxLength: 24,
+              onChange: (e) => update({ trigger: e.target.value })
+            }),
+            field(
+              t("动画效果", "Effect"),
+              { value: row.effect, onChange: (e) => update({ effect: e.target.value }) },
+              [...effects].map((k) => [k, names2[k][zh ? 0 : 1]])
+            )
+          ),
+          h(
+            "label",
+            null,
+            t("随机文案", "Random captions"),
+            h("textarea", {
+              rows: 2,
+              value: row.lines,
+              className: "dshg-input",
+              onChange: (e) => update({ lines: e.target.value }),
+              maxLength: 180,
+              placeholder: row.effect === "personal" ? t("至少填写一句", "Enter one or more lines") : t("选填，每行一句，每次随机出现一句", "Optional, one per line")
+            })
+          ),
+          h(
+            "div",
+            { className: "dshg-colors", role: "group", "aria-label": t("印章样式", "Stamp style") },
+            ["classic", "blue", "green", "amber"].map(
+              (tone, i) => h(
+                "button",
+                {
+                  type: "button",
+                  key: tone,
+                  "data-tone": tone,
+                  className: "dshg-egg-badge",
+                  "aria-pressed": tone === row.tone,
+                  onClick: () => update({ tone })
+                },
+                (zh ? ["朱砂", "海蓝", "松绿", "琥珀"] : ["Red", "Blue", "Green", "Amber"])[i]
+              )
+            )
+          ),
+          h(
+            "div",
+            { className: "dshg-row-hint", "data-invalid": invalid },
+            t(
+              "最多 6 句，每句 12 字。文字印章至少填一句。",
+              "Up to 6 lines of 12 characters. Stamps need a line."
+            )
+          ),
+          h(
+            "button",
+            {
+              ref: preview,
+              type: "button",
+              className: "dshg-live-preview",
+              disabled: !canPlay2,
+              onClick: (e) => play(e, item),
+              "aria-label": t("试播当前效果", "Play current effect")
+            },
+            h("strong", null, item.trigger || t("请输入触发词", "Enter a trigger")),
+            h("span", null, quiet ? t("暂停", "Paused") : t("▷ 试播", "▷ Play"))
+          )
+        )
+      );
+    };
+  }
+
   // src/preferences.css
-  var preferences_default = ".dshg-panel {\n  --g-line: var(--dsw-alias-border-l1, #8b98ab38);\n  --g-soft: color-mix(in srgb, currentColor 4%, transparent);\n  --g-blue: #3265c8;\n  --g-secondary: var(--dsw-alias-label-secondary, #627188);\n  border-radius: 18px;\n  padding: 18px 20px 14px;\n}\nbody[data-ds-dark-theme] .dshg-panel {\n  --g-blue: #94baff;\n}\n.dshg-panel .dshg-head {\n  align-items: center;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-title {\n  font-size: 17px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tabs {\n  border: 0;\n  background: var(--g-soft);\n  padding: 4px;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-tab {\n  font-size: 13px;\n  min-height: 32px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  color: var(--g-blue);\n  box-shadow: 0 1px 4px #1a33521f;\n}\n.dshg-panel .dshg-switch[aria-checked='false'] {\n  background: #929bad66;\n  border-color: transparent;\n}\n.dshg-panel .dshg-body {\n  padding: 0 2px 2px;\n}\n.dshg-panel .dshg-footer {\n  margin-top: 10px;\n}\n.dshg-link,\n.dshg-back {\n  font: inherit;\n  border: 0;\n  padding: 0;\n  background: none;\n  cursor: pointer;\n  text-align: start;\n  color: inherit;\n}\n.dshg-home .dshg-row,\n.dshg-home .dshg-link {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  box-sizing: border-box;\n  padding: 14px 13px;\n  min-height: 68px;\n  gap: 13px;\n}\n.dshg-home .dshg-row-copy {\n  flex: 1;\n}\n.dshg-home .dshg-row-title,\n.dshg-home .dshg-row-hint {\n  display: block;\n}\n.dshg-home .dshg-row-title {\n  font-size: 14px;\n  line-height: 21px;\n}\n.dshg-home .dshg-row-hint {\n  margin-top: 2px;\n  overflow-wrap: anywhere;\n}\n.dshg-home svg {\n  flex: none;\n  color: var(--g-blue);\n}\n.dshg-home .dshg-link [data-symbol='next'] {\n  color: var(--g-secondary);\n  width: 16px;\n}\n.dshg-quiet {\n  background: #5489ff14;\n  border-radius: 12px;\n  margin-bottom: 6px;\n}\n.dshg-quiet[data-active='true'] {\n  background: #537cff26;\n}\n.dshg-quiet + .dshg-row {\n  border: 0;\n}\n.dshg-home > .dshg-link {\n  border-top: 1px solid var(--g-line);\n}\n.dshg-home .dshg-link:hover,\n.dshg-back:hover,\n.dshg-details summary:hover {\n  background: var(--g-soft);\n}\n.dshg-shortcuts {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n  margin: 10px 0 0;\n}\n.dshg-shortcuts .dshg-link {\n  border: 1px solid var(--g-line);\n  border-radius: 12px;\n  gap: 9px;\n  padding: 13px 12px;\n}\n.dshg-shortcuts .dshg-row-hint {\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.dshg-shortcuts [data-symbol='mine'] {\n  color: #268f82;\n}\n.dshg-shortcuts [data-symbol='album'] {\n  color: #9871db;\n}\n.dshg-subhead {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.dshg-back {\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dshg-subhead h3 {\n  font-size: 15px;\n  font-weight: 600;\n  margin: 0;\n}\n.dshg-link:focus-visible,\n.dshg-back:focus-visible,\n.dshg-details summary:focus-visible {\n  outline: 2px solid var(--g-blue);\n  outline-offset: -2px;\n}\n.dshg-panel .dshg-group .dshg-segment {\n  margin-top: 8px;\n}\n.dshg-tracking {\n  margin-bottom: 14px;\n}\n.dshg-details {\n  border-top: 1px solid var(--g-line);\n  margin-top: 6px;\n}\n.dshg-details summary {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 19px;\n  padding: 12px 3px;\n  list-style: none;\n  cursor: pointer;\n}\n.dshg-details summary::-webkit-details-marker {\n  display: none;\n}\n.dshg-details summary .dshg-row-hint {\n  margin-inline-start: auto;\n  font-weight: 400;\n  text-align: end;\n}\n.dshg-details summary::after {\n  content: '';\n  display: block;\n  color: var(--g-secondary);\n  border-right: 1.6px solid;\n  border-bottom: 1.6px solid;\n  margin-inline-end: 5px;\n  width: 6px;\n  height: 6px;\n  transform: rotate(45deg) translateY(-2px);\n  flex: none;\n}\n.dshg-details summary:not(:has(.dshg-row-hint))::after {\n  margin-inline-start: auto;\n}\n.dshg-details[open] summary::after {\n  transform: rotate(225deg) translateY(-2px);\n}\n.dshw-options > .dshw-demo {\n  border-top: none;\n  border-bottom: 1px solid var(--g-line);\n  margin: 0;\n}\n.dshw-options > .dshw-demo + .dshg-row {\n  border-top: 0;\n}\n.dshw-options > .dshw-look {\n  margin: 0;\n}\n.dshw-options .dshw-custom {\n  margin-top: 0;\n}\n.dshw-options .dshw-poses {\n  margin-top: 0;\n}\n.dshg-pack .dshg-details summary {\n  padding-bottom: 5px;\n}\n@media (max-width: 440px) {\n  .dshg-panel {\n    padding: 12px;\n  }\n  .dshg-panel .dshg-tab {\n    font-size: 12px;\n  }\n  .dshg-home .dshg-row,\n  .dshg-home .dshg-link {\n    padding: 12px 9px;\n    gap: 9px;\n  }\n  .dshg-shortcuts .dshg-link {\n    gap: 5px;\n  }\n  .dshg-shortcuts .dshg-link [data-symbol='next'] {\n    display: none;\n  }\n  .dshg-home .dshg-row-hint {\n    font-size: 11.5px;\n  }\n  .dshg-shortcuts .dshg-row-title {\n    font-size: 13px;\n  }\n}\n@media (max-width: 355px) {\n  .dshg-shortcuts .dshg-link svg {\n    display: none;\n  }\n}\n\n.dshg-panel[data-page='ticket'] {\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel[data-page='effects'] .dshg-row {\n  padding-block: 7px;\n}\n.dshg-panel .dshw-ticket {\n  padding-bottom: 0;\n}\n.dshg-panel .dshw-paper {\n  padding-block: 8px;\n  margin-bottom: 0;\n}\n.dshg-panel .dshw-ticket-actions {\n  margin-block: 6px;\n}\n.dshg-panel .dshw-ticket .dshg-details {\n  margin-top: 2px;\n}\n";
+  var preferences_default = ".dshg-panel {\n  --g-line: var(--dsw-alias-border-l1, #8b98ab38);\n  --g-soft: color-mix(in srgb, currentColor 4%, transparent);\n  --g-blue: #3265c8;\n  --g-secondary: var(--dsw-alias-label-secondary, #627188);\n  border-radius: 18px;\n  padding: 18px 20px 14px;\n}\nbody[data-ds-dark-theme] .dshg-panel {\n  --g-blue: #94baff;\n}\n.dshg-panel .dshg-head {\n  align-items: center;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-title {\n  font-size: 17px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tabs {\n  border: 0;\n  background: var(--g-soft);\n  padding: 4px;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-tab {\n  font-size: 13px;\n  min-height: 32px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  color: var(--g-blue);\n  box-shadow: 0 1px 4px #1a33521f;\n}\n.dshg-panel .dshg-switch[aria-checked='false'] {\n  background: #929bad66;\n  border-color: transparent;\n}\n.dshg-panel .dshg-body {\n  padding: 0 2px 2px;\n}\n.dshg-panel .dshg-footer {\n  margin-top: 10px;\n}\n.dshg-link,\n.dshg-back {\n  font: inherit;\n  border: 0;\n  padding: 0;\n  background: none;\n  cursor: pointer;\n  text-align: start;\n  color: inherit;\n}\n.dshg-home .dshg-row,\n.dshg-home .dshg-link {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  box-sizing: border-box;\n  padding: 14px 13px;\n  min-height: 68px;\n  gap: 13px;\n}\n.dshg-home .dshg-row-copy {\n  flex: 1;\n}\n.dshg-home .dshg-row-title,\n.dshg-home .dshg-row-hint {\n  display: block;\n}\n.dshg-home .dshg-row-title {\n  font-size: 14px;\n  line-height: 21px;\n}\n.dshg-home .dshg-row-hint {\n  margin-top: 2px;\n  overflow-wrap: anywhere;\n}\n.dshg-home svg {\n  flex: none;\n  color: var(--g-blue);\n}\n.dshg-home .dshg-link [data-symbol='next'] {\n  color: var(--g-secondary);\n  width: 16px;\n}\n.dshg-quiet {\n  background: #5489ff14;\n  border-radius: 12px;\n  margin-bottom: 6px;\n}\n.dshg-quiet[data-active='true'] {\n  background: #537cff26;\n}\n.dshg-quiet + .dshg-row {\n  border: 0;\n}\n.dshg-home > .dshg-link {\n  border-top: 1px solid var(--g-line);\n}\n.dshg-home .dshg-link:hover,\n.dshg-back:hover,\n.dshg-details summary:hover {\n  background: var(--g-soft);\n}\n.dshg-shortcuts {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n  margin: 10px 0 0;\n}\n.dshg-shortcuts .dshg-link {\n  border: 1px solid var(--g-line);\n  border-radius: 12px;\n  gap: 9px;\n  padding: 13px 12px;\n}\n.dshg-shortcuts .dshg-row-hint {\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.dshg-shortcuts [data-symbol='mine'] {\n  color: #268f82;\n}\n.dshg-shortcuts [data-symbol='album'] {\n  color: #9871db;\n}\n.dshg-subhead {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.dshg-back {\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dshg-subhead h3 {\n  font-size: 15px;\n  font-weight: 600;\n  margin: 0;\n}\n.dshg-link:focus-visible,\n.dshg-back:focus-visible,\n.dshg-details summary:focus-visible {\n  outline: 2px solid var(--g-blue);\n  outline-offset: -2px;\n}\n.dshg-panel .dshg-group .dshg-segment {\n  margin-top: 8px;\n}\n.dshg-tracking {\n  margin-bottom: 14px;\n}\n.dshg-details {\n  border-top: 1px solid var(--g-line);\n  margin-top: 6px;\n}\n.dshg-details summary {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 19px;\n  padding: 12px 3px;\n  list-style: none;\n  cursor: pointer;\n}\n.dshg-details summary::-webkit-details-marker {\n  display: none;\n}\n.dshg-details summary .dshg-row-hint {\n  margin-inline-start: auto;\n  font-weight: 400;\n  text-align: end;\n}\n.dshg-details summary::after {\n  content: '';\n  display: block;\n  color: var(--g-secondary);\n  border-right: 1.6px solid;\n  border-bottom: 1.6px solid;\n  margin-inline-end: 5px;\n  width: 6px;\n  height: 6px;\n  transform: rotate(45deg) translateY(-2px);\n  flex: none;\n}\n.dshg-details summary:not(:has(.dshg-row-hint))::after {\n  margin-inline-start: auto;\n}\n.dshg-details[open] summary::after {\n  transform: rotate(225deg) translateY(-2px);\n}\n.dshw-options > .dshw-demo {\n  border-top: none;\n  border-bottom: 1px solid var(--g-line);\n  margin: 0;\n}\n.dshw-options > .dshw-demo + .dshg-row {\n  border-top: 0;\n}\n.dshw-options > .dshw-look {\n  margin: 0;\n}\n.dshw-options .dshw-custom {\n  margin-top: 0;\n}\n.dshw-options .dshw-poses {\n  margin-top: 0;\n}\n.dshg-pack .dshg-details summary {\n  padding-bottom: 5px;\n}\n@media (max-width: 440px) {\n  .dshg-panel {\n    padding: 12px;\n  }\n  .dshg-panel .dshg-tab {\n    font-size: 12px;\n  }\n  .dshg-home .dshg-row,\n  .dshg-home .dshg-link {\n    padding: 12px 9px;\n    gap: 9px;\n  }\n  .dshg-shortcuts .dshg-link {\n    gap: 5px;\n  }\n  .dshg-shortcuts .dshg-link [data-symbol='next'] {\n    display: none;\n  }\n  .dshg-home .dshg-row-hint {\n    font-size: 11.5px;\n  }\n  .dshg-shortcuts .dshg-row-title {\n    font-size: 13px;\n  }\n}\n@media (max-width: 355px) {\n  .dshg-shortcuts .dshg-link svg {\n    display: none;\n  }\n}\n\n.dshg-panel[data-page='ticket'] {\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel[data-page='effects'] .dshg-row {\n  padding-block: 7px;\n}\n.dshg-panel .dshw-ticket {\n  padding-bottom: 0;\n}\n.dshg-panel .dshw-paper {\n  padding-block: 8px;\n  margin-bottom: 0;\n}\n.dshg-panel .dshw-ticket-actions {\n  margin-block: 6px;\n}\n.dshg-panel .dshw-ticket .dshg-details {\n  margin-top: 2px;\n}\n\n.dshg-journal {\n  margin-bottom: 18px;\n}\n.dshg-journal p {\n  margin: 8px 0;\n  line-height: 1.5;\n}\n.dshg-night {\n  position: relative;\n  background: linear-gradient(110deg, #142e64, #206992);\n  color: #fff;\n  overflow: hidden;\n  border-radius: 12px;\n  padding: 12px 14px;\n  display: grid;\n  gap: 4px;\n}\n.dshg-night svg {\n  position: absolute;\n  bottom: 0;\n  right: 0;\n  width: 46%;\n  max-height: 100%;\n}\n.dshg-night strong {\n  font-size: 16px;\n  letter-spacing: 0.04em;\n}\n.dshg-night span {\n  font-size: 12px;\n  color: #cbeafa;\n}\n.dshg-journal .dshg-egg {\n  position: relative;\n  min-width: 0;\n  align-items: flex-start;\n  gap: 6px;\n}\n.dshg-journal .dshg-egg:disabled {\n  opacity: 1;\n  cursor: default;\n}\n.dshg-journal .dshg-egg .dshg-card-head {\n  width: 100%;\n  flex-wrap: wrap;\n}\n.dshg-journal .dshg-egg-hint {\n  min-height: 2.6em;\n  font-size: 11px;\n  line-height: 1.4;\n}\n.dshg-journal-count {\n  position: absolute;\n  right: 9px;\n  top: 38px;\n  color: var(--g-blue);\n  font:\n    600 11px ui-monospace,\n    monospace;\n}\n.dshg-award {\n  pointer-events: none;\n  position: fixed;\n  left: 50%;\n  top: 10%;\n  transform: translateX(-50%);\n  z-index: 10500;\n  box-shadow: 0 6px 26px #12335633;\n  color: #fff5c9;\n  background: linear-gradient(110deg, #142e64, #206992);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.5;\n  padding: 10px 20px;\n  border-radius: 24px;\n  max-width: 83vw;\n}\n@media (max-width: 365px) {\n  .dshg-journal .dshg-eggs {\n    grid-template-columns: 1fr;\n  }\n}\n\n.dshg-panel[data-page='partner']:has(.dshw-demo[open]) {\n  height: min(660px, calc(100dvh - 24px));\n}\n.dshg-panel[data-page='album'],\n.dshg-panel[data-page='packs']:has(.dshg-design) {\n  height: min(784px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-journal .dshg-egg[data-equipped='true'] {\n  border: 1px solid var(--g-blue);\n  box-shadow: 0 0 0 1px var(--g-blue);\n  background: color-mix(in srgb, var(--g-blue) 4%, transparent);\n}\n.dshg-panel .dshg-journal .dshg-egg:disabled {\n  color: var(--g-secondary);\n}\n";
 
   // src/workshop.css
-  var workshop_default = ".dshg-packs p.dshg-row-hint {\n  margin: 9px 0 0;\n}\n.dshg-packs .dshg-actions {\n  align-items: center;\n}\n.dshg-packs .dshg-input {\n  margin-top: 10px;\n}\n.dshg-packs textarea.dshg-input {\n  font:\n    12px/1.5 ui-monospace,\n    Consolas,\n    monospace;\n  resize: vertical;\n  min-height: 96px;\n  max-height: 35vh;\n}\n.dshg-packs .dshg-rarity {\n  flex: none;\n}\n.dshg-packs .dshg-pack-effect {\n  width: 100%;\n  padding: 6px 4px;\n  margin: 2px 0;\n  border-radius: 6px;\n  background: transparent;\n  border: 0;\n  text-align: start;\n  cursor: pointer;\n  align-items: center;\n  line-height: 18px;\n  color: inherit;\n  overflow-wrap: anywhere;\n}\n.dshg-packs .dshg-pack-effect:not(:disabled):hover {\n  background: rgba(76, 128, 229, 0.1);\n}\n.dshg-packs .dshg-pack-effect:disabled {\n  cursor: default;\n}\n.dshg-packs .dshg-save:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dshg-packs .dshg-pack-effect strong {\n  font-size: 13px;\n  flex-basis: 28%;\n}\n.dshg-packs .dshg-play {\n  margin-inline-start: auto;\n  font-size: 16px;\n}\n.dshg-packs .dshg-submit {\n  border-inline-start: 3px solid #537adc;\n  padding-inline-start: 12px;\n  margin: 14px 0 6px;\n}\n.dshg-packs .dshg-actions a,\n.dshg-packs .dshg-play {\n  color: var(--dsw-alias-brand-primary, #2861d4);\n}\n.dshg-packs .dshg-actions a {\n  display: inline-block;\n  font-size: 13px;\n  margin: 0;\n  text-decoration: underline;\n}\n.dshg-packs button:focus-visible,\n.dshg-packs a:focus-visible {\n  outline: 2px solid #537adc;\n  outline-offset: 1px;\n}\n.dshg-packs .dshg-pack-effect .dshg-egg-badge {\n  white-space: normal;\n  margin: 0;\n}\n";
+  var workshop_default = ".dshg-packs p.dshg-row-hint {\n  margin: 9px 0 0;\n}\n.dshg-packs .dshg-actions {\n  align-items: center;\n}\n.dshg-packs .dshg-input {\n  margin-top: 10px;\n}\n.dshg-packs textarea.dshg-input {\n  font:\n    12px/1.5 ui-monospace,\n    Consolas,\n    monospace;\n  resize: vertical;\n  min-height: 96px;\n  max-height: 35vh;\n}\n.dshg-packs .dshg-rarity {\n  flex: none;\n}\n.dshg-packs .dshg-pack-effect {\n  width: 100%;\n  padding: 6px 4px;\n  margin: 2px 0;\n  border-radius: 6px;\n  background: transparent;\n  border: 0;\n  text-align: start;\n  cursor: pointer;\n  align-items: center;\n  line-height: 18px;\n  color: inherit;\n  overflow-wrap: anywhere;\n}\n.dshg-packs .dshg-pack-effect:not(:disabled):hover {\n  background: rgba(76, 128, 229, 0.1);\n}\n.dshg-packs .dshg-pack-effect:disabled {\n  cursor: default;\n}\n.dshg-packs .dshg-save:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dshg-packs .dshg-pack-effect strong {\n  font-size: 13px;\n  flex-basis: 28%;\n}\n.dshg-packs .dshg-play {\n  margin-inline-start: auto;\n  font-size: 16px;\n}\n.dshg-packs .dshg-submit {\n  border-inline-start: 3px solid #537adc;\n  padding-inline-start: 12px;\n  margin: 14px 0 6px;\n}\n.dshg-packs .dshg-actions a,\n.dshg-packs .dshg-play {\n  color: var(--dsw-alias-brand-primary, #2861d4);\n}\n.dshg-packs .dshg-actions a {\n  display: inline-block;\n  font-size: 13px;\n  margin: 0;\n  text-decoration: underline;\n}\n.dshg-packs button:focus-visible,\n.dshg-packs a:focus-visible {\n  outline: 2px solid #537adc;\n  outline-offset: 1px;\n}\n.dshg-packs .dshg-pack-effect .dshg-egg-badge {\n  white-space: normal;\n  margin: 0;\n}\n\n.dshg-design-top,\n.dshg-design-tabs,\n.dshg-colors,\n.dshg-live-preview {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.dshg-design {\n  display: grid;\n  gap: 10px;\n  margin-top: 8px;\n}\n.dshg-design-top {\n  justify-content: space-between;\n  margin-top: 9px;\n}\n.dshg-design-top .dshg-reset,\n.dshg-design-tabs .dshg-reset,\n.dshg-packs .dshg-design-top p {\n  margin: 0;\n}\n.dshg-design-top p {\n  flex: 1;\n}\n.dshg-design .dshg-details {\n  margin: 0;\n}\n.dshg-design .dshg-details summary {\n  padding: 7px 0;\n  overflow-wrap: anywhere;\n}\n.dshg-design-card {\n  background: var(--g-soft);\n  border: 1px solid var(--g-line);\n  border-radius: 14px;\n  padding: 12px;\n  display: grid;\n  gap: 9px;\n  min-width: 0;\n}\n.dshg-design label {\n  display: block;\n  font-size: 12px;\n  color: var(--g-secondary);\n  font-weight: 500;\n  min-width: 0;\n}\n.dshg-design .dshg-input {\n  margin: 4px 0 0;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  min-width: 0;\n  font-size: 13px;\n  line-height: 1.4;\n  padding: 7px 9px;\n  height: auto;\n}\n.dshg-design textarea.dshg-input {\n  min-height: 50px;\n  display: block;\n  font-family: inherit;\n  resize: vertical;\n}\n.dshg-design .dshg-input option {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #172644);\n}\n.dshg-form-pair {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 10px;\n}\n.dshg-design-tabs button.dshg-reset {\n  padding: 4px 8px;\n  border-radius: 7px;\n  min-width: 24px;\n}\n.dshg-design-tabs button[aria-pressed='true'] {\n  color: #fff;\n  background: #3265c8;\n}\n.dshg-design-tabs button:not([aria-pressed]) {\n  color: var(--g-blue);\n}\n.dshg-colors {\n  gap: 9px;\n}\n.dshg-colors .dshg-egg-badge {\n  border: 0;\n  cursor: pointer;\n  margin: 0;\n  transform: none;\n}\n.dshg-colors .dshg-egg-badge[aria-pressed='true'] {\n  outline: 2px solid var(--g-blue);\n  outline-offset: 2px;\n}\n.dshg-live-preview {\n  justify-content: space-between;\n  border: 1px dashed color-mix(in srgb, var(--g-blue) 44%, transparent);\n  border-radius: 9px;\n  cursor: pointer;\n  background: color-mix(in srgb, var(--g-blue) 6%, transparent);\n  width: 100%;\n  padding: 12px;\n  color: var(--g-blue);\n  font-size: 13px;\n}\n.dshg-live-preview strong {\n  max-width: 73%;\n  overflow-wrap: anywhere;\n}\n.dshg-design [data-invalid='true'] {\n  color: #c34d38;\n}\n.dshg-publish {\n  margin-top: 12px;\n}\n.dshg-publish .dshg-actions {\n  padding-bottom: 12px;\n}\n";
 
   // src/companion.css
-  var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(568px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 270px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 196px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n";
+  var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(568px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 270px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 196px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n\n.dshw-dock[data-carried='true'] .dshw-figure {\n  transform: translateY(-4%) rotate(-7deg) scale(1.06);\n  filter: drop-shadow(1px 6px 5px #1656b538);\n}\n.dshw-actor .dshw-figure {\n  transition: transform 0.17s ease-out;\n}\n.dshw-actor {\n  -webkit-app-region: no-drag;\n  -webkit-user-drag: none;\n}\n.dshw-prop {\n  animation: dshw-bob-prop 1.7s ease-in-out infinite;\n}\n.dshw-prop[data-prop='lens'] {\n  animation: dshw-scan 1.75s ease-in-out infinite;\n}\n.dshw-prop[data-prop='repair'] {\n  animation: dshw-fix 1.3s ease-in-out infinite;\n  transform-origin: -10px 12px;\n}\n.dshw-prop[data-prop='report'] {\n  animation: dshw-return 0.65s cubic-bezier(0.25, 0.85, 0.42, 1.3) both;\n}\n.dshw-specs {\n  animation: dshw-glasses 0.36s ease-out both;\n}\n.dshw-demo .dshw-poses {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 5px;\n}\n.dshw-demo .dshw-poses button {\n  white-space: normal;\n  padding: 5px 2px;\n  line-height: 1.3;\n}\n.dshw-demo .dshw-poses button:last-child {\n  grid-column: span 3;\n}\n@keyframes dshw-glasses {\n  from {\n    transform: translateY(-9px) rotate(-5deg);\n    opacity: 0;\n  }\n  70% {\n    transform: translateY(1px);\n  }\n  to {\n    transform: none;\n    opacity: 1;\n  }\n}\n@keyframes dshw-bob-prop {\n  50% {\n    transform: translateY(3px) rotate(5deg);\n  }\n}\n@keyframes dshw-scan {\n  0%,\n  100% {\n    transform: translate(-6px, 1px) rotate(5deg);\n  }\n  50% {\n    transform: translate(1px, -6px) rotate(-7deg);\n  }\n}\n@keyframes dshw-fix {\n  35%,\n  72% {\n    transform: rotate(-27deg);\n  }\n  47%,\n  87% {\n    transform: rotate(6deg);\n  }\n}\n@keyframes dshw-return {\n  from {\n    transform: translate(-22px, -17px) rotate(-20deg);\n    opacity: 0;\n  }\n  to {\n    transform: translate(0, 0) rotate(-8deg);\n    opacity: 1;\n  }\n}\n";
 
   // src/desk.css
   var desk_default = ".dshx-art { position:absolute; overflow:visible; filter:drop-shadow(0 2px 2px rgba(30,45,80,.17)); animation:dshx-pop var(--dshc-duration) ease-out both; }\n.dshx-light { animation:dshx-off 1s steps(1) both; }\n.dshx-steam { animation:dshx-rise .68s ease-out 2 both; }\n.dshx-wrench { transform-origin:20% 80%; animation-name:dshx-tap; }\n.dshx-firework { animation-name:dshx-boom; }\n.dshx-fish { animation-name:dshx-swim; }\n.dshx-bug { animation-name:dshx-peek; }\n.dshx-buoy { animation-name:dshx-bounce; }\n.dshx-stop { transform-origin:bottom; animation-name:dshx-wave; }\n@keyframes dshx-pop { 0%,100% { opacity:0; transform:translateY(8px) scale(.6) } 22%,80% { opacity:1; transform:none } }\n@keyframes dshx-peek { 0%,100% { clip-path:inset(0 0 100%); transform:translateY(70%) } 28%,76% { clip-path:inset(0); transform:none } 51% { transform:rotate(-9deg) } }\n@keyframes dshx-off { 0% { opacity:.85 } 40% { opacity:0 } 48% { opacity:.7 } 55%,100% { opacity:0 } }\n@keyframes dshx-rise { 0% { opacity:0; transform:translateY(5px) } 35% { opacity:1 } 100% { opacity:0; transform:translateY(-5px) } }\n@keyframes dshx-tap { 0%,100% { opacity:0; transform:rotate(-30deg) } 20%,55% { opacity:1; transform:rotate(-24deg) } 34%,69% { transform:rotate(36deg) } 82% { opacity:1; transform:rotate(9deg) } }\n@keyframes dshx-boom { 0% { transform:translateY(40%) scale(.08) } 24% { transform:scale(.18) } 55% { opacity:1; transform:scale(1.1) } 100% { transform:translateY(20%) scale(1.35); opacity:0 } }\n@keyframes dshx-bounce { 0% { transform:translateY(-75%) rotate(-90deg); opacity:0 } 34%,67% { transform:none; opacity:1 } 50% { transform:translateY(-22%) rotate(20deg) } 100% { transform:scale(.7); opacity:0 } }\n@keyframes dshx-wave { 0%,100% { opacity:0; transform:scale(.65) } 23%,63% { opacity:1; transform:rotate(-10deg) } 43%,81% { opacity:1; transform:rotate(10deg) } }\n@keyframes dshx-swim { 0% { opacity:0; transform:translateX(-100%) } 26% { opacity:1; transform:translate(-50%,-12%) rotate(-8deg) } 52% { transform:translate(4%,6%) rotate(6deg) } 78% { opacity:1; transform:translate(60%,-10%) rotate(-6deg) } 100% { opacity:0; transform:translateX(110%) } }\n@media (prefers-reduced-motion:reduce) { .dshx-art, .dshx-art * { animation:none !important; } }\n";
@@ -2293,9 +3042,520 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
 .dshg-trial output:empty { display:none; }
 `;
 
+  // src/skit-art.js
+  function skitArt({ h, path, box, disk, label, move, ink, white, blue, mint, gold, coral }) {
+    const eyes = (x, y) => path("M" + x + " " + y + "v2m10 -2v2", "none", ink, 3.5);
+    const file = (n, fill) => move(
+      "rock",
+      n >= 4 ? box(4, 12, 30, 32, blue) : null,
+      n >= 5 ? box(8, 8, 30, 32, mint) : null,
+      path("M13 4H34L43 13V37H13Z", fill),
+      path("M34 4v10h9M19 18h11"),
+      label(27, 32, "v" + n, 13)
+    );
+    const hull = (fill, fast) => move(
+      "sail",
+      path("M4 29H24L45 21L37 36H12Z", fill),
+      path(fast ? "M16 28L15 16H24L34 25Z" : "M12 28V14H30L35 24L24 28Z", white),
+      path("M5 41q6 -5 12 0t12 0t12 0", "none", blue, 3),
+      fast ? path("M3 14h7M1 21h10") : box(4, 20, 6, 11, gold)
+    );
+    const ghost = (tentacles, fill) => move(
+      "float",
+      path("M7 33V20a17 17 0 0 1 34 0V33Q36 39 30 33Q24 40 18 33Q12 39 7 33Z", fill),
+      eyes(19, 19),
+      tentacles ? path("M11 36q-4 3 0 7m9-7q4 4 0 8m8-8q-4 4 0 8m9-8q4 3 0 7") : disk(24, 27, 2, coral)
+    );
+    return {
+      check: () => move("press", disk(24, 24, 19, mint), path("M13 23l7 8 15-16", "none", white, 5)),
+      sweat: () => move(
+        "rock",
+        disk(22, 26, 18, gold),
+        eyes(15, 23),
+        path("M14 35q8-6 14 0"),
+        path("M38 3Q24 22 38 22Q51 22 38 3Z", blue)
+      ),
+      helmet: () => move(
+        "press",
+        path("M6 31Q6 10 24 10Q42 10 42 31Z", gold),
+        box(20, 7, 8, 18, gold),
+        box(3, 29, 42, 7, gold),
+        path("M12 23l3-5", "none", white, 3)
+      ),
+      box: () => move(
+        "press",
+        box(7, 15, 34, 28, "#e6a766", 1),
+        path("M7 15L3 25H19L24 15L29 25H45L41 15Z", gold),
+        eyes(19, 33)
+      ),
+      picture: () => move(
+        "flip",
+        box(4, 5, 40, 37, white),
+        box(9, 10, 30, 24, blue),
+        disk(29, 17, 4, gold),
+        path("M9 34L18 20L26 29L33 24L39 34Z", mint)
+      ),
+      file: () => file(3, white),
+      stack: () => file(4, gold),
+      pile: () => file(5, coral),
+      letter: () => move(
+        "float",
+        box(4, 11, 40, 28, white),
+        path("M5 12L24 27L43 12M6 38L18 24M42 38L30 24"),
+        disk(24, 27, 5, coral)
+      ),
+      motor: () => hull(mint, false),
+      speed: () => hull(coral, true),
+      sub: () => move(
+        "sail",
+        path("M21 18V7H32V12H26V18Z", mint),
+        path("M12 26L3 20V35L12 30Z", gold),
+        box(10, 16, 35, 22, gold, 11),
+        disk(20, 27, 4, blue),
+        disk(34, 27, 4, blue)
+      ),
+      rocket: () => move(
+        "float",
+        path("M14 28Q6 38 6 43Q19 42 22 34Z", gold),
+        path("M11 24V14L23 16L31 23L35 37H24Z", coral),
+        path("M10 24Q23 3 44 4Q44 23 24 36Z", white),
+        disk(30, 17, 5, blue)
+      ),
+      reef: () => move(
+        "sail",
+        path("M4 11q5-5 10 0t10 0t10 0t10 0M5 19q5-5 10 0t10 0t10 0t10 0", "none", blue, 3.5),
+        path("M24 22V43M15 34l9 9 9-9", "none", ink, 4)
+      ),
+      jelly: () => ghost(true, "#ccafff"),
+      ghost: () => ghost(false, white),
+      squid: () => move(
+        "float",
+        path("M7 24L24 3L41 24L34 26V32H14V26Z", coral),
+        eyes(19, 20),
+        path("M14 32q0 11-8 8m16-8q0 12-6 11m12-11q0 12 6 11m0-11q0 11 8 8")
+      ),
+      sign: () => move(
+        "rock",
+        path("M24 23V44M13 44H35", "none", ink, 4),
+        path("M5 6H33L44 18L33 30H5Z", gold),
+        label(21, 22, "深海", 12)
+      ),
+      pan: () => move(
+        "press",
+        path("M12 31L3 42L7 45L18 33Z", gold),
+        disk(27, 20, 16, "#6781a0"),
+        disk(27, 20, 10, white),
+        disk(29, 19, 5, gold)
+      ),
+      tool: () => move(
+        "scribble",
+        path("M30 5Q15 6 17 23L5 35Q1 45 12 43L25 30Q43 32 43 16L34 22L26 14Z", blue),
+        disk(10, 38, 2, white)
+      ),
+      hands: () => move(
+        "float",
+        path(
+          "M6 34V15Q10 11 12 15V8Q18 4 18 11V7Q24 2 24 10V9Q30 4 30 13V24L36 18Q45 14 42 23L30 41Q15 48 6 34Z",
+          gold
+        ),
+        path("M12 15V24M18 10V23M24 10V23")
+      ),
+      case: () => move(
+        "rock",
+        box(16, 6, 16, 16, gold),
+        box(4, 14, 40, 27, "#df965d"),
+        path("M4 26H44M12 14V40M36 14V40"),
+        box(20, 22, 8, 8, gold, 2)
+      ),
+      roll: () => move(
+        "flip",
+        path("M7 15A19 19 0 1 1 5 31M6 4L7 16L19 15", "none", ink, 4),
+        disk(24, 24, 11, mint),
+        eyes(19, 22)
+      ),
+      tank: () => move(
+        "press",
+        box(8, 5, 32, 38, blue, 8),
+        path("M9 21q7-5 15 0t15 0V36Q39 42 32 42H16Q9 42 9 36Z", mint),
+        label(24, 35, "!", 19)
+      ),
+      keyboard: () => move(
+        "scribble",
+        box(3, 15, 42, 24, white),
+        path("M9 21h2m6 0h2m6 0h2m6 0h2M9 27h2m6 0h2m6 0h2m6 0h2M17 33h14"),
+        path("M14 13L32 3L40 11L22 21Z", gold)
+      ),
+      fish: () => move(
+        "sail",
+        path("M34 20L45 12V36L34 28Q15 42 3 24Q15 6 34 20Z", mint),
+        disk(14, 22, 2, ink),
+        path("M22 16q7 8 0 16")
+      ),
+      dog: () => move(
+        "rock",
+        disk(24, 25, 17, "#ffe2ae"),
+        path("M10 9Q-2 9 4 29Q9 30 16 11ZM38 9Q50 9 44 29Q39 30 32 11Z", "#bc7852"),
+        eyes(19, 22),
+        disk(24, 30, 3, ink)
+      ),
+      drink: () => move(
+        "rock",
+        path("M8 16H40L35 43H13Z", mint),
+        path("M24 29L32 4H42"),
+        disk(11, 14, 8, gold),
+        path("M11 6V22M3 14H19", "none", white, 1.8)
+      )
+    };
+  }
+
+  // src/reactions.js
+  function createReactions(h) {
+    const navy = "#153963", paper = "#fffdf3", mint = "#64dfc1", sea = "#56b4ff";
+    const gold = "#ffca4b", red = "#ff777d", purple = "#ac9dff";
+    const g = (key, ...children) => h("g", { className: "dshr-" + key }, ...children);
+    const path = (d, fill = "none", stroke = navy, strokeWidth = 2.35) => h("path", { d, fill, stroke, strokeWidth });
+    const dot = (cx, cy, r, fill, stroke = navy) => h("circle", { cx, cy, r, fill, stroke, strokeWidth: 2 });
+    const star = (x, y, scale = 1) => h(
+      "g",
+      { transform: "translate(" + x + " " + y + ") scale(" + scale + ")" },
+      g("twinkle", path("M0-9 Q1-1 8 0 Q1 1 0 9 Q-1 1-8 0 Q-1-1 0-9Z", gold, "#b36523", 1.7))
+    );
+    const lines = () => g("streak", path("M32 9h10M36 15h10M3 38h9", "none", sea, 3));
+    const keyboard = (action) => {
+      const fast = action === "tapKeys" || action === "smokeKeys";
+      return g(
+        action,
+        action === "smokeKeys" ? g(
+          "steam",
+          path("M17 21C10 20 7 15 12 11Q17 8 13 3M27 20C22 14 34 13 27 6", "none", "#709bbe", 4),
+          star(38, 8, 0.7)
+        ) : action === "tapKeys" ? star(24, 9, 0.66) : null,
+        path("M3 32L7 21H41L45 32V37Q45 40 42 40H6Q3 40 3 37Z", "#81b9ed"),
+        path("M3 34L7 21H41L45 34Z", paper),
+        path("M10 25h2m5 0h2m5 0h2m5 0h2M9 30h3m5 0h12"),
+        path("M34 30h5", "none", red, 3),
+        g(fast ? "tapL" : "gripL", path("M7 14Q18 11 20 20Q20 26 12 24Q4 22 7 14Z", sea)),
+        g(fast ? "tapR" : "gripR", path("M41 14Q30 11 28 20Q28 26 36 24Q44 22 41 14Z", sea))
+      );
+    };
+    const brakes = (double, buddy) => g(
+      "brakes",
+      buddy ? null : g(
+        "slide",
+        path("M9 30Q10 12 24 12T39 30Z", gold),
+        path("M21 22V11Q24 8 27 11V22", "#ffe391"),
+        path("M5 29H43V34H5Z", gold),
+        path("M14 24l2-4", "none", paper, 3)
+      ),
+      lines(),
+      g("dust", path("M24 40Q30 31 34 37Q37 28 42 34Q48 41 39 42H25Z", paper, "#4799cd", 1.8)),
+      double ? g("bounce", path("M7 40L10 28L14 40Z", red), path("M5 41h12")) : null
+    );
+    const map = (turn) => g(
+      "unroll",
+      g(
+        turn,
+        path("M4 10L17 5L31 11L44 6V38L31 43L17 37L4 42Z", paper),
+        path("M17 5L31 11V43L17 37Z", "#b7edd4", navy, 1.5),
+        path("M8 28Q14 26 12 21T21 17L28 21", "none", "#277fa3", 2.8),
+        path("M8 34l6-6m0 6-6-6", "none", red, 3),
+        path("M36 14l5 15-5-3-5 3Z", red, navy, 1.8),
+        path("M36 27v7")
+      )
+    );
+    const sheet = () => g(
+      "paper",
+      path("M8 6H30L40 16V42H8Z", paper),
+      path("M30 6V16H40", gold),
+      path("M14 17h9M14 24h19M14 30h15M14 36h10", "none", "#4989ba", 2.4)
+    );
+    const light = (searching) => g(
+      searching ? "sweep" : "lamp",
+      g(
+        "beam",
+        path("M26 25L4 8Q-1 19 3 31L26 30Z", "#ffe57cc9", "#ffc64b", 1.3),
+        star(8, 20, 0.55)
+      ),
+      path("M29 22L44 31Q47 35 42 40L23 30Z", sea),
+      path("M26 14L34 23L26 34L16 31Z", gold),
+      path("M24 13L28 16L18 33L14 30Z", paper),
+      path("M33 27l3 2", "none", paper, 2.8)
+    );
+    const art = {
+      takeKeys: [5, 45, 1.32, () => keyboard("takeKeys")],
+      returnKeys: [5, 45, 1.32, () => keyboard("returnKeys")],
+      tapKeys: [5, 45, 1.32, () => keyboard("tapKeys")],
+      smokeKeys: [5, 45, 1.32, () => keyboard("smokeKeys")],
+      brake: [0, 0, 2, (buddy) => brakes(false, buddy)],
+      skid: [0, 0, 2, (buddy) => brakes(true, buddy)],
+      park: [48, 40, 1.18, () => g(
+        "drop",
+        dot(24, 9, 5, gold),
+        path("M24 14V40M13 21H35M6 29Q24 51 42 29", "none", navy, 4),
+        path("M4 35L4 25L14 28ZM34 28L44 25V35Z", mint),
+        star(39, 12, 0.62)
+      )],
+      tug: [47, 37, 1.23, () => g(
+        "reel",
+        g("string", path("M3 23Q11 2 14 21T24 21H29", "none", "#174e8a", 3)),
+        g(
+          "spool",
+          dot(34, 22, 11, red),
+          dot(34, 22, 5, paper),
+          path("M34 22l5-6"),
+          dot(39, 16, 2, gold)
+        ),
+        path("M24 29l-7 11", "none", navy, 4)
+      )],
+      rewind: [5, 53, 0.97, () => g(
+        "rewind",
+        path("M23 10L3 24L23 38Z", mint),
+        path("M44 10L24 24L44 38Z", gold)
+      )],
+      pin: [52, 40, 1.08, () => g("pin", sheet(), g(
+        "pinDown",
+        path("M30 17L21 27", "none", navy, 3),
+        dot(33, 13, 8, red),
+        dot(31, 10, 2, paper, "none")
+      ))],
+      compass: [50, 46, 1.02, () => g(
+        "dial",
+        dot(24, 24, 20, gold),
+        dot(24, 24, 16, paper),
+        g("needle", path("M24 10L30 24H18Z", red), path("M18 24H30L24 38Z", sea))
+      )],
+      doubt: [54, 1, 1, () => g(
+        "sway",
+        path("M7 20Q7 4 24 4Q42 4 42 21Q42 37 23 37L11 44L14 35Q7 31 7 20Z", paper),
+        path("M19 16C18 8 34 9 30 17Q29 19 25 20V23", "none", navy, 3.8),
+        dot(25, 29, 2, navy)
+      )],
+      map: [12, 53, 1.09, () => map("south")],
+      turnMap: [12, 53, 1.09, () => map("north")],
+      lost: [12, 53, 1.09, () => map("lost")],
+      squeeze: [51, 42, 1.12, () => g(
+        "compress",
+        g(
+          "formula",
+          path("M3 20Q3 6 23 6Q45 6 45 20T28 35L14 42L16 34Q3 32 3 20Z", paper),
+          path("M9 16l7 9m0-9-7 9m11-7h6m-6 5h6m4 1 4 4 5-15", "none", navy, 2.6)
+        ),
+        g("fullStop", dot(24, 24, 7, gold))
+      )],
+      fold: [12, 50, 1.1, () => g("fold", sheet(), g(
+        "foldUp",
+        path("M8 24H40V42H8Z", "#a5e6fa"),
+        path("M15 30h18M15 36h12", "none", "#397aa0", 2)
+      ))],
+      origami: [49, 43, 1.18, () => g(
+        "paperFish",
+        path("M3 24L22 9L34 20L45 12V36L34 28L22 39Z", mint),
+        path("M22 9L17 24L34 20L22 39Z", paper),
+        dot(12, 23, 1.4, navy)
+      )],
+      period: [58, 5, 0.94, () => g("bounce", dot(24, 24, 14, paper), dot(24, 24, 7, mint))],
+      dots: [53, 0, 1.05, () => g(
+        "silence",
+        path("M3 24Q3 10 23 10T45 24Q45 36 24 36L14 42L15 35Q3 33 3 24Z", paper),
+        g("pop1", dot(13, 23, 2.1, navy)),
+        g("pop2", dot(24, 23, 2.1, navy)),
+        g("pop3", dot(35, 23, 2.1, navy))
+      )],
+      torch: [-4, 45, 1.24, () => light(false)],
+      trace: [-4, 45, 1.24, () => light(true)],
+      lightStar: [43, 36, 1.29, () => g(
+        "lantern",
+        path("M15 17V12Q24-6 33 12V17", "none", navy, 3),
+        path("M13 15H35L38 39H10Z", "#fff4b1"),
+        path("M9 15Q24 2 39 15ZM8 39H40V43H8Z", red),
+        star(24, 27, 1.06)
+      )]
+    };
+    function draw(key, buddy) {
+      if (!Object.hasOwn(art, key)) return null;
+      const [x, y, scale, content] = art[key];
+      return h("g", {
+        className: "dshr",
+        "data-reaction": key,
+        transform: buddy ? "translate(" + x + " " + y + ") scale(" + scale + ")" : void 0,
+        stroke: navy,
+        fill: "none",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }, content(buddy));
+    }
+    return draw;
+  }
+
+  // src/prompt-art.js
+  function createPromptArt(h) {
+    const reaction = createReactions(h);
+    const ink = "#173a61", white = "#fffcf4", blue = "#68bdff", mint = "#50d9bd", coral = "#ff8083", gold = "#ffd15e";
+    const path = (d, fill = "none", stroke = ink, w = 2.5) => h("path", { d, fill, stroke, strokeWidth: w });
+    const disk = (cx, cy, r, fill, stroke = ink) => h("circle", { cx, cy, r, fill, stroke });
+    const box = (x, y, width, height, fill, rx = 4) => h("rect", { x, y, width, height, rx, fill });
+    const label = (x, y, text2, size = 16, fill = ink) => h("text", { x, y, fill, stroke: "none", fontSize: size, fontWeight: 900, textAnchor: "middle" }, text2);
+    const move = (motion, ...body) => h("g", { className: "dshp-" + motion }, ...body);
+    const art = {
+      ...skitArt({ h, path, box, disk, label, move, ink, white, blue, mint, gold, coral }),
+      hello: () => h(
+        "g",
+        null,
+        move(
+          "rock",
+          path(
+            "M35 24Q30 20 31 15Q38 14 40 19Q43 14 46 16Q46 24 39 25C40 39 10 43 5 32C1 20 9 11 20 11Q32 11 35 24Z",
+            blue
+          ),
+          path("M6 30Q17 25 30 32Q21 40 9 34Z", white, "none"),
+          path("M10 23q2-4 4 0m8 0q2-4 4 0m-10 3q2 3 4 0")
+        ),
+        move("float", path("M19 9Q9 4 15 2Q20 1 19 9M22 9Q24 1 28 5Q29 8 22 9", mint, ink, 1.7))
+      ),
+      identity: () => move(
+        "rock",
+        box(4, 11, 40, 29, blue),
+        box(7, 14, 34, 23, white),
+        box(18, 5, 12, 11, gold, 3),
+        disk(17, 23, 4, mint),
+        path("M10 33q7-11 14 0", mint),
+        path("M26 22h10m-10 5h7m-7 5h9")
+      ),
+      go: () => h(
+        "g",
+        null,
+        move(
+          "sail",
+          path("M6 27h37l-9 11H15Z", coral),
+          path("M23 4L9 23h14ZM27 10v13h11Z", white),
+          path("M23 4h10l-3 3 3 3H23Z", gold)
+        ),
+        path("M3 38q5 6 11 0q5 6 10 0q5 6 10 0q6 6 11 0", "none", "#227ec2", 3)
+      ),
+      again: () => h(
+        "g",
+        null,
+        box(9, 8, 21, 28, blue),
+        move("flip", box(17, 12, 23, 29, white), path("M28 16l3 7 6 3-6 3-3 7-3-7-5-3 5-3Z", gold))
+      ),
+      thanks: () => h(
+        "g",
+        null,
+        box(5, 16, 38, 25, white),
+        move("float", path("M24 29C2 17 14 2 24 12C34 2 46 17 24 29Z", coral)),
+        path("M5 17l19 14 19-14v23H5Z", "#ffdbbb"),
+        path("M6 40l12-13m24 13L30 27")
+      ),
+      write: () => h(
+        "g",
+        null,
+        box(4, 7, 30, 35, white),
+        path("M10 15h16M10 21h11M10 34q3-6 5-2t7-2", "none", "#4180b6"),
+        move(
+          "scribble",
+          path("M20 30l2-9L37 6q3-3 6 0t0 6L28 28Z", gold),
+          path("M22 21l6 7m5-18 6 6M20 30l3-4 2 2Z", ink)
+        )
+      ),
+      han: () => h(
+        "g",
+        null,
+        path("M5 35h38", "none", coral, 4),
+        move(
+          "press",
+          path("M12 26v-7h6q4-4 1-7C12 0 36 0 29 12q-3 4 1 7h6v7Z", gold),
+          box(8, 22, 32, 9, coral),
+          label(24, 29, "中", 10, white)
+        )
+      ),
+      why: () => h(
+        "g",
+        null,
+        path("M18 33C16 27 10 25 10 17C10 0 38 0 38 17C38 25 32 27 30 33Z", gold),
+        box(18, 33, 12, 6, blue, 2),
+        path("M21 43h6"),
+        label(24, 27, "?", 22),
+        move("shine", path("M6 10L3 7M42 10l3-3M5 20H2M43 20h3M7 28l-3 3M41 28l3 3", "none", "#e59221", 3))
+      ),
+      help: () => move(
+        "rock",
+        disk(24, 24, 19, white),
+        path("M24 10v28M10 24h28", "none", coral, 9),
+        disk(24, 24, 9, blue)
+      ),
+      book: () => h(
+        "g",
+        null,
+        path("M24 13Q15 6 4 10v27q10-3 20 3q10-6 20-3V10q-11-4-20 3Z", white),
+        path("M24 13v27M9 17l9 2M9 23l9 2M30 19l9-2M30 25l9-2"),
+        move("page", path("M24 39V13Q30 5 39 4v27q-10 1-15 8Z", mint))
+      ),
+      role: () => move(
+        "rock",
+        path("M7 12Q24 4 41 12C50 30 29 33 26 25h-4C19 33-2 30 7 12Z", "#c6a4ff"),
+        path("M10 17q9-3 10 5q-7 4-10-5M38 17q-9-3-10 5q7 4 10-5", white),
+        path("M38 30l5 12"),
+        path("M20 35q4 6 8 0")
+      ),
+      translate: () => h(
+        "g",
+        null,
+        box(4, 5, 25, 26, blue),
+        label(16, 24, "文", 16),
+        move("float", box(20, 18, 24, 25, white), label(32, 37, "A", 18))
+      ),
+      cat: () => move(
+        "rock",
+        path("M7 21L6 6l13 8h10l13-8-1 15q10 20-17 21Q-3 41 7 21Z", white),
+        path("M11 14l4 3-4 1ZM37 14l-4 3 4 1Z", coral, coral),
+        path("M12 26q3-5 6 0m12 0q3-5 6 0M18 31q3 5 6 0q3 5 6 0M3 28l6 2m-6 5 6-2m36-5-6 2m6 5-6-2")
+      )
+    };
+    function position(burst) {
+      const { caption } = burst;
+      const line = burst.anchor || burst.lines.at(-1);
+      const width = Math.min(
+        Math.max(152, caption.length * 14 + 65 + (burst.total ? 28 : 0)),
+        window.innerWidth - 12
+      );
+      const beside = line.right + width + 12 < window.innerWidth;
+      const left = beside ? line.right + 9 : Math.max(6, Math.min(window.innerWidth - width - 6, line.left));
+      const y = beside ? line.top + line.height / 2 - 19 : line.top > 58 ? line.top - 50 : line.bottom + 6;
+      return { left, top: Math.max(5, Math.min(window.innerHeight - 46, y)), maxWidth: width };
+    }
+    return function PromptArt({ burst, inline = false }) {
+      const { prompt, caption } = burst;
+      return h(
+        "span",
+        {
+          className: "dshp-sticker",
+          "data-prompt": prompt,
+          "data-step": burst.step,
+          "data-art": burst.art,
+          style: inline ? void 0 : position(burst)
+        },
+        h(
+          "svg",
+          {
+            viewBox: "0 0 48 48",
+            stroke: ink,
+            strokeWidth: 2.5,
+            fill: "none",
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": true
+          },
+          reaction(burst.art, false) || art[burst.art || prompt]()
+        ),
+        h("span", null, caption),
+        burst.total && !inline ? h("small", null, burst.step + "/" + burst.total) : null
+      );
+    };
+  }
+
   // src/desk-art.js
   function createDeskArt(h) {
-    const path = (d, fill = "none", props = {}) => h("path", { d, fill, ...props });
+    const path = (d, fill = "none", props2 = {}) => h("path", { d, fill, ...props2 });
     const dot = (cx, cy, r, fill) => h("circle", { cx, cy, r, fill });
     const ink = "#25385a";
     const cream = "#fff7df";
@@ -2403,6 +3663,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   var DURATION_MS = 700;
   function createEffects({ createElement: h, Fragment }) {
     const DeskArt = createDeskArt(h);
+    const PromptArt = createPromptArt(h);
     const BUG_SVG = `
     <svg viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <g class="dshc-legs dshc-legs-b" fill="none" stroke="#5a1c2e" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
@@ -2985,7 +4246,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const line = lines.at(-1);
       const width = (Array.from(burst.stamp || "").length + 2) * unit;
       const beside = line.right + width + 12 < window.innerWidth;
-      const anchor = beside ? { x: line.right + width / 2 + 8, top: line.top + 1.9 * unit } : { x: Math.min(window.innerWidth - width / 2, line.left + line.width / 2), top: line.top };
+      const anchor = beside ? { x: line.right + width / 2 + 8, top: line.top + 1.9 * unit } : {
+        x: Math.max(width / 2, Math.min(window.innerWidth - width / 2, line.left + line.width / 2)),
+        top: line.top
+      };
       return h(
         Fragment,
         null,
@@ -3014,7 +4278,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     }
     function BurstView({ burst }) {
       let content;
-      if (Object.values(CHINESE).includes(burst.kind)) content = h(DeskArt, { burst });
+      if (burst.kind === "prompt") content = h(PromptArt, { burst });
+      else if (Object.values(CHINESE).includes(burst.kind)) content = h(DeskArt, { burst });
       else if (burst.kind === "swarm") content = h(SwarmEffect, { burst });
       else if (burst.kind === "zerg") content = h(ZergEffect, { burst });
       else if (burst.kind === "tokens") content = h(TokensEffect, { burst });
@@ -3032,11 +4297,213 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           className: "dshc-burst dshc-burst-" + burst.kind,
           style: { fontSize: burst.unit + "px", "--dshc-duration": (burst.duration || DURATION_MS) + "ms" }
         },
-        content
+        content,
+        burst.stamp && burst.kind !== "personal" ? h(PersonalEffect, { burst }) : null
       );
     }
     return BurstView;
   }
+
+  // src/skits.css
+  var skits_default = ".dshp-sticker small {\n  flex: none;\n  opacity: 0.72;\n  font: 600 10px/1.2 system-ui;\n}\n.dshw-outfits {\n  margin: 8px 0 12px;\n}\n.dshw-figure[data-skit] {\n  transform-origin: 50% 78%;\n  animation: dshw-tilt 1.7s ease-in-out;\n}\n.dshw-figure[data-skit='roll'] {\n  transform-origin: center;\n  animation: dshw-roll 1.3s cubic-bezier(0.54, -0.08, 0.38, 1.1);\n}\n.dshw-figure[data-skit='nod'],\n.dshw-figure[data-skit='study'] {\n  animation: dshw-nod 0.42s ease 3;\n}\n.dshw-figure[data-skit='shiver'],\n.dshw-figure[data-skit='polish'] {\n  animation: dshw-shiver 0.21s ease-in-out 7;\n}\n.dshw-figure[data-skit='duck'],\n.dshw-figure[data-skit='hideTool'] {\n  animation: dshw-duck 1.9s ease-in-out;\n}\n.dshw-figure[data-skit='hide'] {\n  animation: dshw-duck 2.35s ease-in-out;\n}\n.dshw-figure[data-skit='quit'],\n.dshw-figure[data-skit='rush'] {\n  animation: dshw-dash 1.9s ease-in-out;\n}\n.dshw-figure[data-skit='rock'],\n.dshw-figure[data-skit='fish'] {\n  animation: dshw-rock 0.95s ease-in-out 2;\n}\n.dshw-figure[data-skit='dive'] {\n  animation: dshw-dive 2s ease-in-out;\n}\n.dshw-figure[data-skit='surface'] {\n  animation: dshw-dive 2s ease-in-out reverse;\n}\n.dshw-figure[data-skit='launch'],\n.dshw-figure[data-skit='hands'] {\n  animation: dshw-jet 1.5s ease;\n}\n.dshw-figure[data-skit='echo'] {\n  animation: dshw-echo 2.2s ease;\n}\n@keyframes dshw-roll {\n  to {\n    transform: rotate(-360deg);\n  }\n}\n@keyframes dshw-nod {\n  48% {\n    transform: scale(1.02, 0.85) rotate(4deg);\n  }\n}\n@keyframes dshw-tilt {\n  25%,\n  70% {\n    transform: rotate(-15deg);\n  }\n  40% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-rock {\n  25% {\n    transform: translateY(-6%) rotate(9deg);\n  }\n  75% {\n    transform: rotate(-9deg);\n  }\n}\n@keyframes dshw-shiver {\n  25% {\n    transform: translateX(4%) rotate(3deg);\n  }\n  75% {\n    transform: translateX(-4%) rotate(-3deg);\n  }\n}\n@keyframes dshw-duck {\n  18%,\n  80% {\n    transform: translateY(8%) scale(0.95, 0.8);\n  }\n}\n@keyframes dshw-dash {\n  20% {\n    transform: rotate(8deg);\n  }\n  50%,\n  68% {\n    transform: translate(-40%, -8%) rotate(-16deg) scale(0.82);\n  }\n}\n@keyframes dshw-dive {\n  20% {\n    transform: translateY(-10%) rotate(-6deg);\n  }\n  50%,\n  76% {\n    transform: translateY(11%) rotate(6deg) scale(0.79);\n  }\n}\n@keyframes dshw-jet {\n  18% {\n    transform: scale(1.05, 0.78);\n  }\n  42% {\n    transform: translateY(-46%) scale(0.94, 1.06);\n  }\n  75% {\n    transform: scale(1.05, 0.9);\n  }\n}\n@keyframes dshw-echo {\n  32%,\n  70% {\n    filter: drop-shadow(-17px 1px 0 #3399ff75) drop-shadow(18px -2px 0 #9168e591);\n    transform: scale(0.84);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-figure[data-skit] {\n    animation: none !important;\n  }\n}\n";
+
+  // src/reactions.css
+  var reactions_default = "/* Shared, independent moving parts. The buddy uses its own outfit layer. */\n.dshp-sticker .dshr,\n.dshp-sticker :where(.dshr) g { animation: none; }\n.dshr g, .dshw-figure [data-costume] > g {\n  transform-box: fill-box;\n  transform-origin: center;\n}\n.dshw-figure[data-skit] .dshw-accents { overflow: visible; }\n.dshw-figure[data-skit] .dshw-float { animation: none; }\n.dshw-figure[data-skit] .dshr { filter: drop-shadow(0 1px 0 #ffffffcf); }\n.dshr .dshr-twinkle { animation: dshr-star .75s ease-in-out 3; }\n@keyframes dshr-star {\n  0%, 100% { transform: scale(.65) rotate(-18deg); }\n  55% { transform: scale(1.18) rotate(15deg); }\n}\n\n/* The keyboard travels farther than the whale. The two fins alternate. */\n.dshw-figure[data-skit='takeKeys'],\n.dshw-figure[data-skit='returnKeys'] { animation: dshr-reach 2s ease-in-out; }\n.dshr .dshr-takeKeys { animation: dshr-catch 1.35s cubic-bezier(.22,.75,.26,1.2); }\n.dshr .dshr-returnKeys { animation: dshr-return 2.05s ease-in-out; }\n.dshr .dshr-tapL, .dshr .dshr-tapR { animation: dshr-type .24s ease-in-out 9; }\n.dshr .dshr-tapR { animation-delay: .12s; }\n.dshr .dshr-smokeKeys { animation: dshr-rattle .14s ease-in-out 14; }\n.dshr .dshr-steam { animation: dshr-steam .74s .14s ease-out 3 both; }\n.dshw-figure[data-skit='tapKeys'] { animation: dshw-nod .5s ease 4; }\n.dshw-figure[data-skit='smokeKeys'] { animation: dshr-lift 2.3s ease-in-out; }\n@keyframes dshr-reach {\n  22%, 43% { transform: translateX(-12%) rotate(-10deg); }\n  61% { transform: translateX(6%) rotate(6deg) scale(1.04,.95); }\n  78% { transform: rotate(-3deg); }\n}\n@keyframes dshr-catch {\n  from { transform: translate(-65%, -16%) rotate(-19deg); opacity: .12; }\n  44% { transform: translate(9%, 5%) rotate(6deg); opacity: 1; }\n  70% { transform: translateY(-9%) rotate(-3deg); }\n}\n@keyframes dshr-return {\n  20%, 47% { transform: translate(-28%, 5%) rotate(-8deg); }\n  61% { transform: translate(13%, -18%) rotate(9deg); }\n  74% { transform: translate(-3%, 3%); }\n  86% { transform: translateY(-6%); }\n}\n@keyframes dshr-type {\n  40% { transform: translateY(-45%) rotate(11deg); }\n  72% { transform: translateY(9%) scale(1.1,.9); }\n}\n@keyframes dshr-steam {\n  0%, 100% { opacity: 0; }\n  from { transform: translateY(33%) scale(.5); }\n  35% { opacity: 1; }\n  to { transform: translate(4%, -42%) scale(1.1); }\n}\n@keyframes dshr-rattle {\n  25% { transform: translate(-2%,-3%) rotate(-2deg); }\n  75% { transform: translate(2%,2%) rotate(2deg); }\n}\n@keyframes dshr-lift {\n  12% { transform: scale(1.1,.83); }\n  32%, 60% { transform: translateY(-24%) rotate(7deg); }\n  39%, 68% { transform: translateY(-19%) rotate(-6deg); }\n  79% { transform: scale(1.1,.83); }\n  87% { transform: translateY(-6%); }\n}\n\n/* Brake first, then let the helmet slide past and bounce back. */\n.dshw-figure:is([data-skit='brake'],[data-skit='skid']) { animation: dshr-brake 2s ease-in-out; }\n.dshw-figure:is([data-skit='brake'],[data-skit='skid']) [data-costume='hardhat'] > g,\n.dshr .dshr-slide { animation: dshr-slide 2.05s ease-in-out; }\n.dshw-figure[data-skit='skid'] .dshw-tail { animation: dshr-tail 1.85s ease-out; }\n.dshr .dshr-dust { animation: dshr-dust .78s .31s ease-out 2 both; }\n.dshr .dshr-streak { animation: dshr-streak .56s ease-out 2 both; }\n.dshw-figure[data-skit='park'] { animation: dshr-weight 1.8s ease-in-out; }\n.dshr .dshr-drop { animation: dshr-anchor 1.6s ease-in both; }\n@keyframes dshr-brake {\n  0% { transform: translateX(18%) rotate(-5deg); }\n  22% { transform: translateX(-17%) rotate(-14deg) scale(.87,1.11); }\n  35% { transform: translateX(-6%) rotate(8deg) scale(1.06,.91); }\n  51%, 66% { transform: rotate(-5deg); }\n  83% { transform: scale(1.05,.91); }\n}\n@keyframes dshr-slide {\n  0%, 20% { transform: none; }\n  43% { transform: translate(-59%, -24%) rotate(-30deg); }\n  57% { transform: translate(-52%, 2%) rotate(-25deg); }\n  69% { transform: translate(-14%, -64%) rotate(13deg); }\n  81% { transform: translate(6%, 8%) rotate(3deg); }\n  90% { transform: translateY(-16%); }\n}\n@keyframes dshr-tail {\n  26% { transform: rotate(-46deg); }\n  45% { transform: rotate(31deg); }\n  62% { transform: rotate(-17deg); }\n  75% { transform: rotate(9deg); }\n}\n@keyframes dshr-dust {\n  from { opacity: 0; transform: translateX(-19%) scale(.2); }\n  38% { opacity: 1; }\n  to { opacity: 0; transform: translateX(28%) scale(1.12); }\n}\n@keyframes dshr-streak {\n  0%, 100% { opacity: 0; }\n  from { transform: translateX(-17%); }\n  44% { opacity: 1; }\n  to { transform: translateX(11%); }\n}\n@keyframes dshr-weight {\n  20% { transform: translateY(-10%); }\n  46% { transform: translateY(9%) scale(1.08,.78); }\n  62% { transform: translateY(-6%) rotate(-5deg); }\n  78% { transform: scale(1.03,.95); }\n}\n@keyframes dshr-anchor {\n  from { transform: translateY(-68%) rotate(28deg); opacity: 0; }\n  29% { opacity: 1; }\n  47%, 78% { transform: translateY(5%); }\n  64% { transform: translateY(-15%) rotate(-10deg); }\n}\n\n/* Correction: the fishing reel winds up, the line goes taut, then springs back. */\n.dshw-figure[data-skit='tug'] { animation: dshr-tug 2.15s cubic-bezier(.42,0,.33,1); }\n.dshr .dshr-string { transform-origin: right center; animation: dshr-pull 2.15s ease-in-out; }\n.dshr .dshr-spool { animation: dshr-reel 1.24s .38s ease-in-out; }\n.dshw-figure[data-skit='rewind'] { animation: dshr-back .97s ease 2; }\n.dshr .dshr-rewind { animation: dshr-back .49s ease 4; }\n.dshw-figure[data-skit='pin'] { animation: dshr-weight 1.65s ease-in-out; }\n.dshr .dshr-pinDown { animation: dshr-anchor 1.45s ease-in; }\n@keyframes dshr-tug {\n  29% { transform: translateX(-31%) rotate(-12deg); }\n  38% { transform: translateX(-30%) scaleX(1.08); }\n  54% { transform: translateX(14%) rotate(14deg) scale(.9,1.08); }\n  68% { transform: translateX(-7%) rotate(-7deg); }\n  79% { transform: translateX(3%) rotate(4deg); }\n}\n@keyframes dshr-pull {\n  28%, 38% { transform: scale(1.55,.26); }\n  54% { transform: scale(.56,1.21); }\n  68% { transform: scale(1.12,.7); }\n}\n@keyframes dshr-reel { to { transform: rotate(720deg); } }\n@keyframes dshr-back {\n  42% { transform: translateX(-18%) skewX(10deg); }\n  76% { transform: translateX(7%) rotate(-4deg); }\n}\n\n/* A nod, a glance and a very unreliable sense of north. */\n.dshw-figure:is([data-skit='compass'],[data-skit='map']) { animation: dshw-nod .46s ease 4; }\n.dshr .dshr-needle { animation: dshr-needle 1.9s ease-in-out; }\n.dshr .dshr-sway, .dshr .dshr-lantern { transform-origin: 50% 8%; animation: dshr-sway 1.14s ease-in-out 2; }\n.dshr .dshr-unroll { animation: dshr-unroll .54s ease-out both; }\n.dshr .dshr-south { transform: rotate(180deg); }\n.dshr .dshr-north { animation: dshr-north 1.19s .45s ease-in-out both; }\n.dshr .dshr-lost { animation: dshr-lost 1.86s .25s ease-in-out both; }\n.dshw-figure[data-skit='turnMap'] { animation: dshr-look 2.15s ease-in-out; }\n.dshw-figure[data-skit='lost'] { animation: dshw-shiver .22s 1.22s ease 4; }\n@keyframes dshr-needle {\n  29% { transform: rotate(-64deg); }\n  66% { transform: rotate(393deg); }\n  81% { transform: rotate(349deg); }\n  to { transform: rotate(360deg); }\n}\n@keyframes dshr-sway {\n  23% { transform: rotate(15deg); }\n  71% { transform: rotate(-13deg); }\n}\n@keyframes dshr-unroll {\n  from { transform: translateY(19%) scale(.16,.76); }\n  70% { transform: scale(1.06,.93); }\n}\n@keyframes dshr-north {\n  from { transform: rotate(180deg); }\n  66% { transform: rotate(-13deg); }\n  83% { transform: rotate(7deg); }\n}\n@keyframes dshr-lost {\n  21% { transform: rotate(16deg); }\n  47% { transform: rotate(-17deg); }\n  77% { transform: rotate(201deg); }\n  to { transform: rotate(180deg); }\n}\n@keyframes dshr-look {\n  22% { transform: rotate(-12deg); }\n  50%, 68% { transform: rotate(14deg) translateY(-6%); }\n}\n\n/* A whole explanation, a folded scrap, a paper fish, one dot, three dots. */\n.dshw-figure:is([data-skit='squeeze'],[data-skit='fold']) { animation: dshr-squish 1.9s ease-in-out; }\n.dshr .dshr-formula { animation: dshr-formula 1.65s ease-in-out both; }\n.dshr .dshr-fullStop { opacity: 0; animation: dshr-reveal .52s 1.14s ease-out forwards; }\n.dshr .dshr-foldUp { transform-origin: top center; animation: dshr-fold 1.65s ease-in-out both; }\n.dshr .dshr-paperFish { animation: dshr-swim 1.92s ease-in-out; }\n.dshw-figure[data-skit='origami'] { animation: dshw-rock 1.05s ease-in-out 2; }\n.dshr .dshr-bounce, .dshw-figure[data-skit='period'] { animation: dshr-weight 1.34s ease-in-out; }\n.dshr .dshr-pop1, .dshr .dshr-pop2, .dshr .dshr-pop3 { animation: dshr-reveal .47s ease-out backwards; }\n.dshr .dshr-pop2 { animation-delay: .44s; }\n.dshr .dshr-pop3 { animation-delay: .88s; }\n@keyframes dshr-squish {\n  17% { transform: scale(.89,1.09); }\n  43%, 58% { transform: scale(1.13,.78); }\n  73% { transform: scale(.93,1.08); }\n}\n@keyframes dshr-formula {\n  33% { transform: scale(1.04,.97); }\n  64% { transform: scale(.19,.7); opacity: 1; }\n  76%, 100% { transform: scale(.1); opacity: 0; }\n}\n@keyframes dshr-reveal {\n  from { opacity: 0; transform: scale(.2); }\n  70% { opacity: 1; transform: scale(1.26); }\n  to { opacity: 1; transform: scale(1); }\n}\n@keyframes dshr-fold {\n  24% { transform: scaleY(.97); }\n  70%, 100% { transform: scaleY(-1); }\n}\n@keyframes dshr-swim {\n  24% { transform: translate(-18%, -15%) rotate(10deg); }\n  49% { transform: translate(-7%, 6%) rotate(-8deg) scaleX(-1); }\n  74% { transform: translate(19%, -15%) scaleX(-1); }\n}\n\n/* Soft landing. No bounce or flashing when the user takes over. */\n.dshw-figure:is([data-skit='torch'],[data-skit='trace'],[data-skit='lightStar']) {\n  animation: dshr-close 2.36s ease-in-out;\n}\n.dshr .dshr-lamp, .dshr .dshr-sweep { transform-origin: 84% 83%; animation: dshr-light 2.3s ease-in-out; }\n.dshr .dshr-sweep { animation: dshr-search 2.28s ease-in-out; }\n.dshr .dshr-beam { animation: dshr-glow 2.35s ease-in-out both; }\n@keyframes dshr-close {\n  38%, 74% { transform: translate(-12%, -3%) rotate(-6deg); }\n}\n@keyframes dshr-light {\n  0%, 10% { transform: translate(15%,10%) rotate(-43deg); }\n  42%, 76% { transform: rotate(8deg); }\n}\n@keyframes dshr-search {\n  23%, 72% { transform: rotate(-20deg); }\n  49% { transform: rotate(21deg); }\n}\n@keyframes dshr-glow {\n  0%, 22% { opacity: 0; }\n  39%, 83% { opacity: 1; }\n  to { opacity: .3; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshr, .dshr g { animation: none !important; }\n}\n";
+
+  // src/prompts.js
+  var PROMPTS = [
+    { key: "hello", words: ["你好", "你好啊", "你好呀", "您好"], lines: ["你好，冒个泡", "今天也在呀"] },
+    { key: "identity", words: ["你是谁", "你叫什么名字"], lines: ["我是你的搭档", "小鲸鱼，来报到"] },
+    {
+      key: "go",
+      words: ["继续", "请继续", "继续写", "请继续写", "接着写", "继续吧"],
+      lines: ["小船接着开", "下一站，深海"]
+    },
+    {
+      key: "again",
+      words: ["换一个", "再换一个", "再换一篇", "重新生成", "再来一个"],
+      lines: ["再翻一张", "换条航线"]
+    },
+    { key: "thanks", words: ["谢谢你", "谢谢", "多谢", "非常感谢"], lines: ["收到一颗心", "不客气呀"] },
+    {
+      key: "write",
+      words: ["帮我写", "写一篇", "写一个", "请写一篇", "请写一个", "请帮我写", "可以帮我写", "写一段"],
+      opening: true,
+      lines: ["笔尖有浪花", "墨水加满"]
+    },
+    {
+      key: "han",
+      words: ["用中文", "说中文", "请用中文", "中文交流", "中文", "请说中文"],
+      opening: true,
+      lines: ["中文频道", "字里有海"]
+    },
+    { key: "why", words: ["为什么", "请问为什么"], opening: true, lines: ["灵光一闪", "往深处想想"] },
+    { key: "help", words: ["请帮我", "可以帮我"], opening: true, lines: ["搭把鳍", "我来搭把手"] },
+    {
+      key: "book",
+      words: ["什么是", "介绍一下", "请介绍一下", "请问什么是"],
+      opening: true,
+      lines: ["翻开小百科", "潜入知识海"]
+    },
+    {
+      key: "role",
+      words: ["假设你是", "假如你是", "你是一名", "你是一个"],
+      opening: true,
+      lines: ["好戏开场", "角色就位"]
+    },
+    {
+      key: "translate",
+      words: ["中文翻译", "翻译成中文", "翻译成英文", "帮我翻译", "请帮我翻译", "翻译一下", "请翻译", "翻译"],
+      opening: true,
+      lines: ["换个说法", "跨海传话"]
+    },
+    { key: "cat", words: ["你可以变成猫娘吗"], hidden: true, lines: ["喵？我是鲸呀", "借了两只猫耳"] }
+  ];
+  var variants = new Map(
+    [
+      "誰谁",
+      "麼么",
+      "繼继",
+      "續续",
+      "請请",
+      "寫写",
+      "個个",
+      "換换",
+      "來来",
+      "謝谢",
+      "幫帮",
+      "說说",
+      "為为",
+      "爲为",
+      "問问",
+      "紹绍",
+      "設设",
+      "譯译",
+      "嗎吗",
+      "變变",
+      "貓猫",
+      "誤误",
+      "發发",
+      "別别",
+      "著着",
+      "確确",
+      "認认",
+      "後后",
+      "潛潜",
+      "點点",
+      "進进",
+      "錯错",
+      "報报",
+      "動动",
+      "碼码",
+      "滾滚",
+      "刪删",
+      "庫库",
+      "還还",
+      "優优",
+      "簡简",
+      "單单",
+      "產产",
+      "覺觉",
+      "闆板",
+      "這这",
+      "應应",
+      "過过",
+      "話话",
+      "讓让",
+      "給给",
+      "該该",
+      "沒没",
+      "須须"
+    ].map((pair) => [pair[0], pair[1]])
+  );
+  var standalone = /* @__PURE__ */ new Set(["中文", "说中文", "中文交流", "请说中文"]);
+  var expressions = PROMPTS.flatMap((group) => group.words.map((word) => ({ word, group }))).sort(
+    (a, b) => b.word.length - a.word.length
+  );
+  var ending = /[。！？!?,.，…~～：:、；;]+$/u;
+  var runs = Object.entries(stories).map(([key, story]) => {
+    const words = key === "go" ? PROMPTS.find((p) => p.key === key).words : storyWords(key);
+    const form = "(?:" + [...words].sort((a, b) => b.length - a.length).join("|") + ")";
+    const repeats = new RegExp(form + "(?:[\\s，。！？：；、…～,.!?:;~]*" + form + ")*", "gu");
+    return { key, match: story.match, repeats, word: new RegExp(form, "gu") };
+  });
+  function isHandoff(text2, start, end) {
+    const before = text2.slice(0, start).trimEnd();
+    const after = text2.slice(end);
+    if (/[\w./\\=]$/u.test(before) || /^[\w./\\=]/u.test(after)) return false;
+    if (/(?:不|没|别|无需|无须|禁止|不用|不需要|不要|不想|不该|不必|不希望|不是|没有)(?:再|让|由|请|是|交给|需要|叫|要|想|能|用|给|就|该|得|劳烦|\s)*$/u.test(before)) return false;
+    if (before && after && !/[，。！？：；、…,.!?:;~\s是由让请给该归交到次就]$/u.test(text2[start - 1])) return false;
+    return !/^[饭菜梦客人秀题]/u.test(after);
+  }
+  function storyRun(text2) {
+    if (/[\x60“”「」『』"'《》<>]|https?:\/\/|=>/u.test(text2)) return null;
+    let first = null;
+    for (const { key, match, repeats, word } of runs) {
+      for (const found of text2.matchAll(repeats)) {
+        const start = found.index;
+        const end = start + found[0].length;
+        if (!match && (start || end !== text2.length)) continue;
+        if (match === "opening" && start) continue;
+        if (match === "ending" && end !== text2.length) continue;
+        if (match === "handoff" && !isHandoff(text2, start, end)) continue;
+        if (first && first.start <= start) break;
+        const copies = found[0].match(word);
+        first = { prompt: key, start, length: copies[0].length, count: copies.length };
+        if (!start) return first;
+        break;
+      }
+    }
+    return first;
+  }
+  function promptAtDraft(text2) {
+    if (text2.length > 160 || /[\r\n\uFFFC]/.test(text2)) return null;
+    const plain = text2.trim().replace(ending, "").trimEnd();
+    if (!plain) return null;
+    const beginning = Array.from(plain, (c) => variants.get(c) || c).join("");
+    const exact = skitKey(beginning);
+    const story = exact ? null : storyRun(beginning);
+    if (exact || story)
+      return {
+        kind: "prompt",
+        prompt: exact || story.prompt,
+        start: text2.length - text2.trimStart().length + (story?.start || 0),
+        token: story ? plain.slice(story.start, story.start + story.length) : plain,
+        more: !!story && story.start + story.length < plain.length,
+        count: story?.count || (Object.hasOwn(stories, exact) ? 1 : void 0)
+      };
+    for (const { word, group } of expressions) {
+      if (!beginning.startsWith(word)) continue;
+      const more = plain.length > word.length;
+      if (more && (!group.opening || standalone.has(word))) continue;
+      return {
+        kind: "prompt",
+        prompt: group.key,
+        start: text2.length - text2.trimStart().length,
+        token: plain.slice(0, word.length),
+        more
+      };
+    }
+    return null;
+  }
+  function composerHit(text2, settings) {
+    const old = triggerAtEnd(text2, settings.customTrigger, settings.packs);
+    if (!settings.promptEggs || old && old.kind !== "bug") return old;
+    const hit = promptAtDraft(text2);
+    if (!hit || old && hit.prompt !== "crash") return old;
+    if (hit.prompt === "crash") {
+      const override = triggerAtEnd(hit.token, settings.customTrigger, settings.packs, {});
+      return override ? hit.token === text2 ? override : null : hit;
+    }
+    return triggerAtEnd(hit.token, settings.customTrigger, settings.packs) ? old : hit;
+  }
+  function promptLine(key, random = Math.random) {
+    const lines = PROMPTS.find((group) => group.key === key)?.lines;
+    return lines?.[Math.floor(random() * lines.length)] || "";
+  }
+
+  // src/prompts.css
+  var prompts_default = ".dshp-sticker {\n  position: absolute;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  height: 38px;\n  padding: 0 12px 0 4px;\n  border-radius: 20px 20px 20px 6px;\n  border: 1px solid #9ec5ee;\n  background: linear-gradient(120deg, #e2f4ff, #fffdfa);\n  box-shadow:\n    0 3px 10px #15437c26,\n    inset 0 1px 0 #fff;\n  color: #174476;\n  font:\n    700 13px/1.3 'Segoe UI',\n    'Microsoft Yahei',\n    sans-serif;\n  white-space: nowrap;\n  transform-origin: 10px 80%;\n  animation: dshp-arrive var(--dshc-duration) ease-out both;\n}\nbody[data-ds-dark-theme] .dshp-sticker {\n  background: linear-gradient(110deg, #193453, #243453);\n  color: #deefff;\n  border-color: #5585af;\n  box-shadow: 0 3px 12px #08193555;\n}\n.dshp-sticker svg {\n  width: 36px;\n  height: 36px;\n  overflow: visible;\n  flex: none;\n}\n.dshp-sticker span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.dshp-sticker g {\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: dshp-rock 0.64s ease-in-out 2;\n}\n.dshp-sticker .dshp-sail {\n  animation: dshp-sail 1.38s ease-in-out both;\n}\n.dshp-sticker .dshp-float {\n  animation: dshp-float 0.7s ease-in-out 2;\n}\n.dshp-sticker .dshp-flip,\n.dshp-sticker .dshp-page {\n  animation: dshp-turn 0.89s 0.16s ease-in-out both;\n  transform-origin: 20% center;\n}\n.dshp-sticker .dshp-page {\n  transform-origin: left center;\n}\n.dshp-sticker .dshp-scribble {\n  animation: dshp-write 0.4s ease-in-out 3;\n}\n.dshp-sticker .dshp-shine {\n  animation: dshp-shine 0.66s 0.12s ease-out 2 both;\n}\n.dshp-sticker .dshp-press {\n  animation: dshp-press 0.75s 0.12s cubic-bezier(0.62, 0.05, 0.34, 0.98) both;\n}\n@keyframes dshp-arrive {\n  0% {\n    opacity: 0;\n    transform: translateY(7px) scale(0.76);\n  }\n  17% {\n    opacity: 1;\n    transform: scale(1.03);\n  }\n  27%,\n  78% {\n    opacity: 1;\n    transform: none;\n  }\n  100% {\n    opacity: 0;\n    transform: translateY(-8px) scale(0.95);\n  }\n}\n@keyframes dshp-rock {\n  0%,\n  100% {\n    transform: rotate(-7deg);\n  }\n  50% {\n    transform: rotate(7deg) translateY(-1px);\n  }\n}\n@keyframes dshp-sail {\n  0% {\n    transform: translateX(-5px) rotate(-10deg);\n  }\n  52% {\n    transform: translateY(-3px) rotate(8deg);\n  }\n  100% {\n    transform: translateX(5px) rotate(-6deg);\n  }\n}\n@keyframes dshp-float {\n  50% {\n    transform: translateY(-6px) rotate(6deg);\n  }\n}\n@keyframes dshp-turn {\n  0%,\n  100% {\n    transform: scaleX(1);\n  }\n  46% {\n    transform: scaleX(-0.92) rotate(-8deg);\n  }\n}\n@keyframes dshp-write {\n  0%,\n  100% {\n    transform: translate(-3px, 1px);\n  }\n  45% {\n    transform: translate(4px, -3px) rotate(8deg);\n  }\n}\n@keyframes dshp-shine {\n  0%,\n  100% {\n    opacity: 0.1;\n    transform: scale(0.84);\n  }\n  50% {\n    opacity: 1;\n    transform: scale(1.08);\n  }\n}\n@keyframes dshp-press {\n  0%,\n  100% {\n    transform: translateY(-3px) rotate(9deg);\n  }\n  60% {\n    transform: translateY(4px) scaleY(0.94);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshp-sticker,\n  .dshp-sticker g {\n    animation: none !important;\n  }\n}\n.dshg-packs .dshp-prompts {\n  margin: 14px 0;\n  padding: 10px 12px 4px;\n  border: 1px solid var(--g-line);\n  border-radius: 12px;\n  background: var(--g-soft);\n}\n.dshp-prompts .dshg-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.dshp-prompts .dshg-details {\n  margin-top: 8px;\n}\n.dshp-prompts .dshg-details summary {\n  padding: 7px 0;\n}\n.dshg-packs .dshp-prompts .dshg-pack-effect strong {\n  flex-basis: 32%;\n}\n.dshg-packs .dshp-prompts .dshg-pack-effect {\n  align-items: center;\n}\n.dshg-packs .dshp-prompts .dshg-pack-effect span:nth-child(2) {\n  flex: 1;\n}\n\n.dshp-prompts .dshg-pack-effect[data-playing='true'] .dshg-row-hint {\n  visibility: hidden;\n}\n\n/* Keep the active cast in sight while browsing the longer skit list. */\n.dshg-panel[data-page='packs']:has(.dshp-skits[open]) {\n  height: min(754px, calc(100dvh - 24px));\n}\n.dshp-skits {\n  --theater-height: clamp(144px, 23vh, 172px);\n}\n.dsht-pin {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block: 5px;\n  background: linear-gradient(var(--g-soft), var(--g-soft)), var(--dsw-alias-bg-layer-1, #fff);\n}\n.dsht-stage {\n  display: grid;\n  grid-template-columns: 42% minmax(0, 1fr);\n  gap: 4px;\n  padding: 0 10px 0 4px;\n  box-sizing: border-box;\n  height: var(--theater-height);\n  overflow: hidden;\n  align-items: center;\n  border-radius: 13px;\n  border: 1px solid var(--g-line);\n  background:\n    radial-gradient(ellipse 81% 32% at 22% 116%, #5cd5d447 99%, transparent 100%),\n    radial-gradient(ellipse 70% 38% at 98% 115%, #509fff20 99%, transparent 100%),\n    radial-gradient(circle at 10% 19%, #fff9 0 3px, transparent 4px),\n    radial-gradient(circle at 14% 12%, #fff9 0 1px, transparent 2px),\n    linear-gradient(135deg, #d9f0ff, #f5fbff);\n}\nbody[data-ds-dark-theme] .dsht-stage {\n  background:\n    radial-gradient(ellipse 80% 32% at 22% 116%, #4cd7c42b 99%, transparent 100%),\n    radial-gradient(ellipse 70% 38% at 98% 115%, #4798e826 99%, transparent 100%),\n    linear-gradient(135deg, #153552, #1b2b43);\n  color: #e1efff;\n}\n.dsht-actor {\n  display: flex;\n  justify-self: center;\n  width: min(81%, calc(var(--theater-height) - 40px));\n  aspect-ratio: 1;\n}\n.dsht-stage:is([data-show='delegate'], [data-show='wait'], [data-show='correct']) .dsht-actor {\n  width: min(74%, calc(var(--theater-height) - 57px));\n  translate: 7% 0;\n}\n.dsht-actor:has([data-skit='launch'], [data-skit='hands']) {\n  width: min(78%, calc(var(--theater-height) * .64));\n  translate: 0 17%;\n}\n.dsht-actor:has([data-skit='quit'], [data-skit='rush']) {\n  translate: 9% 0;\n}\n.dsht-script {\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 6px;\n}\n.dsht-title, .dsht-controls, .dsht-line {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.dsht-title {\n  justify-content: space-between;\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsht-title span {\n  color: var(--g-blue);\n  font-size: 12px;\n  font-weight: 600;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.dsht-line {\n  font-size: 13px;\n  min-height: 50px;\n  line-height: 18px;\n}\n.dsht-line .dshp-sticker {\n  position: static;\n  animation: none;\n  height: auto;\n  min-height: 40px;\n  max-width: 100%;\n  padding: 3px 8px 3px 4px;\n  border-radius: 13px 13px 13px 4px;\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n.dsht-line .dshp-sticker svg {\n  width: 32px;\n  height: 32px;\n}\n.dsht-controls button {\n  font: 600 12px/18px system-ui, 'Microsoft YaHei', sans-serif;\n  border: 1px solid var(--g-line);\n  padding: 6px 10px;\n  min-width: 0;\n  border-radius: 8px;\n  cursor: pointer;\n  white-space: nowrap;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--g-blue);\n}\n.dsht-controls button.dsht-all {\n  color: #fff;\n  background: #2660bf;\n  border-color: transparent;\n}\n.dsht-controls button[data-running='true'] {\n  background: #17406d;\n}\n.dsht-controls button:hover {\n  box-shadow: 0 1px 5px #0d37602e;\n  filter: brightness(1.08);\n}\n.dshg-packs .dshp-skits .dshg-pack-effect {\n  scroll-margin-top: calc(var(--theater-height) + 14px);\n  padding-inline: 7px;\n}\n.dshg-packs .dshp-skits .dshg-pack-effect[aria-pressed='true'] {\n  background: color-mix(in srgb, var(--g-blue) 11%, transparent);\n  color: var(--g-blue);\n}\n@media (max-width: 440px) {\n  .dsht-stage {\n    grid-template-columns: 39% minmax(0, 1fr);\n    padding-inline: 2px 7px;\n  }\n  .dsht-controls button {\n    flex: 1;\n    padding-inline: 3px;\n  }\n  .dsht-title, .dsht-line .dshp-sticker {\n    font-size: 12px;\n  }\n  .dsht-line .dshp-sticker svg {\n    width: 26px;\n    height: 26px;\n  }\n  .dshg-packs .dshp-skits .dshg-pack-effect strong {\n    flex-basis: 38%;\n  }\n}\n@media (max-height: 470px) {\n  .dsht-pin { position: static; }\n  .dshg-packs .dshp-skits .dshg-pack-effect { scroll-margin-top: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dsht-stage * { animation: none !important; transition: none !important; }\n}\n";
 
   // src/geometry.js
   var CHIP_SELECTOR = "[data-composer-chip], [data-composer-command], [data-composer-quote]";
@@ -3213,13 +4680,23 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const [bursts, setBursts] = useState([]);
       const lastPlay = useRef(/* @__PURE__ */ new Map());
       const sequence = useRef(0);
+      const [chain] = useState(createSequence);
+      const [composing, setComposing] = useState(false);
       const timers = useRef(/* @__PURE__ */ new Set());
       const scan = useRef({ sessionId: null, initialized: false, signature: null });
       const draft = input && typeof input.draft === "string" ? input.draft : "";
       const draftRev = input && typeof input.draftRev === "number" ? input.draftRev : -1;
       const enabled = !settings.quiet && settings.composer;
       useEffect(() => {
+        const start = (e) => {
+          if (e.target?.closest?.("[data-composer-input]")) setComposing(true);
+        };
+        const end = () => setComposing(false);
+        document.addEventListener("compositionstart", start, true);
+        document.addEventListener("compositionend", end, true);
         return () => {
+          document.removeEventListener("compositionstart", start, true);
+          document.removeEventListener("compositionend", end, true);
           for (const timer of timers.current) window.clearTimeout(timer);
           timers.current.clear();
           const highlights = window.CSS && window.CSS.highlights;
@@ -3227,8 +4704,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         };
       }, []);
       useEffect(() => {
-        let cancelled = false;
+        let cancelled = false, pending;
         const state = scan.current;
+        setBursts((prev) => prev.some((b) => b.prompt) ? prev.filter((b) => !b.prompt) : prev);
+        if (state.sessionId !== sessionId || !enabled || !settings.promptEggs) chain.reset();
         if (state.sessionId !== sessionId) {
           lastPlay.current.clear();
           state.sessionId = sessionId;
@@ -3250,21 +4729,26 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           setBursts((previous) => previous.length > 0 ? [] : previous);
           return void 0;
         }
+        if (composing) return;
         const frame = window.requestAnimationFrame(() => {
           if (cancelled) return;
           const root = findComposerRoot();
           if (!root || !root.isConnected) return;
           const projection = projectComposer(root);
-          const hit = triggerAtEnd(projection.text, settings.customTrigger, settings.packs);
-          if (!state.initialized) {
+          const hit = composerHit(projection.text, settings);
+          const signature = hit?.prompt ? "prompt:" + hit.prompt + ":" + (hit.count || 1) : hit ? hit.start + ":" + hit.token : null;
+          const changedMode = state.promptEggs !== settings.promptEggs;
+          state.promptEggs = settings.promptEggs;
+          if (!state.initialized || changedMode && hit?.prompt) {
             state.initialized = true;
-            state.signature = hit ? hit.start + ":" + hit.token : null;
+            state.signature = signature;
             return;
           }
           if (!hit) {
             state.signature = null;
             if (projection.text.trim() === "") {
-              for (const timer2 of timers.current) window.clearTimeout(timer2);
+              chain.clearDraft();
+              for (const timer of timers.current) window.clearTimeout(timer);
               timers.current.clear();
               const highlights = window.CSS && window.CSS.highlights;
               if (highlights) for (const name of HIGHLIGHT_NAMES) highlights.delete(name);
@@ -3272,60 +4756,91 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             }
             return;
           }
-          const signature = hit.start + ":" + hit.token;
           if (state.signature === signature) return;
-          const measured = measureTrigger(projection, hit.start, hit.token);
-          if (!measured) return;
-          state.signature = signature;
-          if (!canPlay(lastPlay.current, hit.kind, settings.cooldown, performance.now())) return;
-          recordHabit("trigger", hit.pack ? "pack" : hit.kind);
-          activity.trigger(sessionId, hit.pack ? "pack" : hit.kind);
-          const duration = Object.values(CHINESE).includes(hit.kind) ? 1350 : DURATION_MS;
-          const id = ++sequence.current;
-          const personal = hit.pack ? { stamp: hit.stamp, tone: hit.tone } : hit.kind === "personal" ? { stamp: settings.customStamp || "我的彩蛋", tone: settings.customTone || "classic" } : {};
-          setBursts((previous) => [
-            ...previous.filter((burst) => burst.kind !== hit.kind),
-            { id, duration, kind: hit.kind, token: hit.token, ...measured, ...personal }
-          ]);
-          const highlightName = HIGHLIGHT_BY_KIND[hit.kind] || null;
-          let highlight = null;
-          if (highlightName) {
-            const highlights = window.CSS && window.CSS.highlights;
-            const HighlightCtor = window.Highlight;
-            if (highlights && typeof HighlightCtor === "function") {
-              const range = rangeForProjection(projection, hit.start, projection.text.length);
-              if (range) {
-                highlight = new HighlightCtor(range);
-                highlights.set(highlightName, highlight);
+          if (hit.prompt) {
+            pending = window.setTimeout(() => {
+              if (cancelled || !root.isConnected || document.hidden) return;
+              const current = projectComposer(root);
+              if (current.text === projection.text) play(current);
+            }, 350);
+          } else play(projection);
+          function play(measuredRoot) {
+            const measured = measureTrigger(measuredRoot, hit.start, hit.token);
+            if (!measured) return;
+            state.signature = signature;
+            const now = performance.now();
+            const cue = chain.next(hit.prompt, now, hit.count);
+            if (!cue) return;
+            const cooldownKey = hit.prompt ? "prompt:" + hit.prompt + ":" + cue.step : hit.kind;
+            if (!canPlay(lastPlay.current, cooldownKey, settings.cooldown, now)) return;
+            chain.commit(cue, now);
+            recordHabit("trigger", hit.pack ? "pack" : hit.kind);
+            const duration = hit.prompt ? showTime(cue) : Object.values(CHINESE).includes(hit.kind) ? 1350 : DURATION_MS;
+            activity.trigger(sessionId, hit.pack ? "pack" : hit.kind, cue, duration);
+            const id = ++sequence.current;
+            const personal = hit.prompt ? {
+              prompt: hit.prompt,
+              caption: cue.caption || promptLine(hit.prompt),
+              art: cue.art,
+              step: cue.step,
+              total: cue.total,
+              anchor: hit.more ? Array.from(
+                rangeForProjection(
+                  measuredRoot,
+                  hit.start,
+                  measuredRoot.text.length
+                )?.getClientRects() || []
+              ).at(-1) : null
+            } : hit.pack ? { stamp: randomStamp(hit), tone: hit.tone } : hit.kind === "personal" ? { stamp: settings.customStamp || "我的彩蛋", tone: settings.customTone || "classic" } : {};
+            setBursts((previous) => [
+              ...previous.filter((burst) => burst.kind !== hit.kind),
+              { id, duration, kind: hit.kind, token: hit.token, ...measured, ...personal }
+            ]);
+            const highlightName = HIGHLIGHT_BY_KIND[hit.kind] || null;
+            let highlight = null;
+            if (highlightName) {
+              const highlights = window.CSS && window.CSS.highlights;
+              const HighlightCtor = window.Highlight;
+              if (highlights && typeof HighlightCtor === "function") {
+                const range = rangeForProjection(projection, hit.start, projection.text.length);
+                if (range) {
+                  highlight = new HighlightCtor(range);
+                  highlights.set(highlightName, highlight);
+                }
               }
             }
+            const timer = window.setTimeout(() => {
+              timers.current.delete(timer);
+              setBursts((previous) => previous.filter((burst) => burst.id !== id));
+              if (highlight && highlightName) {
+                const highlights = window.CSS && window.CSS.highlights;
+                if (highlights && highlights.get(highlightName) === highlight) highlights.delete(highlightName);
+              }
+            }, duration + 80);
+            timers.current.add(timer);
           }
-          const timer = window.setTimeout(() => {
-            timers.current.delete(timer);
-            setBursts((previous) => previous.filter((burst) => burst.id !== id));
-            if (highlight && highlightName) {
-              const highlights = window.CSS && window.CSS.highlights;
-              if (highlights && highlights.get(highlightName) === highlight) highlights.delete(highlightName);
-            }
-          }, duration + 80);
-          timers.current.add(timer);
         });
         return () => {
           cancelled = true;
+          activity.cancelCue(sessionId);
+          window.clearTimeout(pending);
           window.cancelAnimationFrame(frame);
         };
       }, [
         draft,
         draftRev,
+        composing,
         sessionId,
         enabled,
         settings.customTrigger,
         settings.customStamp,
         settings.customTone,
         settings.packs,
+        settings.promptEggs,
         settings.cooldown
       ]);
-      const latest = bursts.length > 0 ? bursts[bursts.length - 1] : null;
+      const visible = settings.promptEggs ? bursts : bursts.filter((b) => !b.prompt);
+      const latest = visible.at(-1);
       const activeLocale = locale && typeof locale.getSnapshot === "function" ? locale.getSnapshot().active : "en";
       const language = /^zh/i.test(activeLocale || "") ? "zh" : "en";
       return h(
@@ -3334,11 +4849,15 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           Fragment,
           null,
-          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default + workshop_default + preferences_default),
+          h(
+            "style",
+            { "data-dshc-style": "" },
+            styles_default + desk_default + companion_default + workshop_default + preferences_default + prompts_default + skits_default + reactions_default
+          ),
           h(
             "div",
             { className: "dshc-layer", "aria-hidden": "true" },
-            bursts.map((burst) => h(BurstView, { key: burst.id, burst }))
+            visible.map((burst) => h(BurstView, { key: burst.id, burst }))
           ),
           h(
             "div",
@@ -3349,7 +4868,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               "aria-atomic": "true",
               lang: language === "zh" ? "zh-CN" : "en"
             },
-            latest ? DELIGHT_LABELS[language][latest.kind] : ""
+            latest?.caption || (latest ? DELIGHT_LABELS[language][latest.kind] : "")
           )
         )
       );
@@ -3596,24 +5115,57 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   function turnOutcome(reason) {
     return reason === "completed" ? "done" : reason === "aborted" ? "cancel" : "fail";
   }
-  function chatSignal(chat) {
+  function toolProp(name) {
+    switch (name) {
+      case "web_search":
+      case "web_fetch":
+      case "search":
+      case "grep":
+      case "glob":
+      case "find":
+      case "search_files":
+        return "lens";
+      case "write":
+      case "edit":
+      case "apply_patch":
+      case "write_file":
+      case "edit_file":
+      case "multi_edit":
+        return "glasses";
+      case "ask_user_question":
+      case "request_user_input":
+        return "ask";
+      default:
+        return null;
+    }
+  }
+  function chatSignal(chat, propOnly = false) {
     const timeline = chat?.timeline;
     const number = timeline?.turnOrder?.at(-1);
     if (number == null) return null;
     const turn = timeline.turns?.get(number);
-    if (turn?.end) return turn.end;
+    if (turn?.end) return propOnly ? null : turn.end;
     if (turn?.status !== "open") return null;
     const step = turn.steps?.at(-1);
     if (step?.status === "open") {
       const keys = chat.locations?.getStep?.(number, step.step) || [];
       for (const key of keys) {
         const node = chat.nodes?.get(key);
-        if (node?.kind === "tool-call" && node.data?.root?.phase === "start") return "tool";
+        const root = node?.kind === "tool-call" ? node.data?.root : null;
+        if (root?.phase !== "start") continue;
+        if (!propOnly) return "tool";
+        const prop = toolProp(root.block?.name ?? root.name);
+        if (prop) return prop;
       }
     }
-    return "thinking";
+    return propOnly ? null : "thinking";
   }
   var unavailable = () => null;
+  function useWorkProp({ sessionId, useSessionStatus = unavailable, useChat = unavailable }, enabled) {
+    const waiting = useSessionStatus((state) => enabled && state?.get?.(sessionId)?.pendingInteraction?.kind);
+    const prop = useChat((chat) => enabled ? chatSignal(chat, true) : null);
+    return waiting === "approval" ? "approval" : waiting ? "ask" : prop;
+  }
   function createUseTurn({ useState, useRef, useEffect }) {
     return function useTurn({ sessionId, useInput = unavailable, useSession = unavailable, useChat = unavailable }, enabled) {
       const sending = useInput((s) => enabled && s?.phase === "sending");
@@ -3654,7 +5206,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     if (ms > 0 && sec === 0) return "< 1 s";
     return [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
   }
-  function ticketContent(data, language, scope, now, masked) {
+  function ticketContent(data, language, scope, now, masked, habits) {
     const zh = language === "zh";
     const num = (n) => n.toLocaleString("en-US");
     const pick = (cn, en) => zh ? cn : en;
@@ -3674,14 +5226,19 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         pick("完成 / 取消 / 异常", "Done / Stop / Error"),
         [data.done, data.aborted, data.failed].map(num).join(" / ")
       ],
-      [pick("已上报 Tokens", "Reported tokens"), data.samples ? num(data.tokens) + (data.missing ? " *" : "") : "—"],
+      [
+        pick("已上报 Tokens", "Reported tokens"),
+        data.samples ? num(data.tokens) + (data.missing ? " *" : "") : "—"
+      ],
       [pick("触发彩蛋", "Draft effects"), num(data.eggs)]
     ];
     const title = data.agents >= 2 ? pick("鲸群指挥官", "Pod captain") : data.tools >= 10 ? pick("工具达人", "Tool expert") : data.eggs >= 3 ? pick("彩蛋探险家", "Egg explorer") : data.turns > 0 ? pick("深海探索者", "Deep diver") : pick("轻装出发", "Ready to dive");
+    const award = masked || scope === "session" ? null : periodReward(habits, start, date);
     return {
       header: labels[language][scopes.indexOf(scope)] + pick("下班小票", " receipt"),
       date: masked ? pick("隐藏明细", "Private copy") : dateText,
       rows: masked ? rows.map(([title2]) => [title2, "•••"]) : rows,
+      award: award?.name[language],
       title: masked ? pick("辛苦了", "Nice work") : title,
       note: data.gaps ? pick("仅含已观察事件 · 有缺口", "Partial · events missed") : pick("仅含已观察事件", "Observed events only")
     };
@@ -3753,7 +5310,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     c.strokeRect(-43, -17, 86, 34);
     c.lineWidth = 0.8;
     c.strokeRect(-40, -14, 80, 28);
-    text2(zh ? "已 收 工" : "OFF DUTY", 0, 6, 16, 800, "center", accent, false, 74);
+    text2(model.award || (zh ? "已 收 工" : "OFF DUTY"), 0, 6, 16, 800, "center", accent, false, 74);
     c.restore();
     c.fillStyle = ink;
     for (let x = 45, n = 0; x < 292; n++) {
@@ -3764,7 +5321,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     text2(model.note, 170, 424, 11, 500, "center", faded);
   }
   function createTicket({ createElement: h, useRef, useState, useEffect }, store) {
-    return function Ticket({ sessionId, settings, language, toggleRow }) {
+    return function Ticket({ sessionId, settings, habits, language, toggleRow }) {
       const zh = language === "zh", { ledger } = store.activity;
       store.activity.useActivity();
       const [scope, setScope] = useState("today"), [blue, setBlue] = useState(false), [masked, setMasked] = useState(false);
@@ -3772,7 +5329,14 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const canvas = useRef(null);
       const now = /* @__PURE__ */ new Date();
       const data = ledger.summary(scope, sessionId, now);
-      const model = ticketContent(data, language, scope, now, masked);
+      const model = ticketContent(
+        data,
+        language,
+        scope,
+        now,
+        masked,
+        settings.trackHabits && !settings.quiet ? habits : null
+      );
       useEffect(() => {
         paintTicket(canvas.current, model, language, blue);
       }, [JSON.stringify(model), language, blue]);
@@ -3822,7 +5386,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             h("input", { type: "checkbox", checked: masked, onChange: (e) => setMasked(e.target.checked) }),
             zh ? "隐藏明细" : "Hide figures"
           ),
-          h("button", { type: "button", className: "dshg-save", onClick: download2 }, zh ? "保存 PNG" : "Save PNG")
+          h(
+            "button",
+            { type: "button", className: "dshg-save", onClick: download2 },
+            zh ? "保存 PNG" : "Save PNG"
+          )
         ),
         h(
           "div",
@@ -3830,10 +5398,20 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           h("canvas", {
             ref: canvas,
             role: "img",
-            "aria-label": [model.header, model.date, ...model.rows.map((r) => r.join(" ")), model.title].join(" · ")
+            "aria-label": [
+              model.header,
+              model.date,
+              ...model.rows.map((r) => r.join(" ")),
+              model.title,
+              model.award
+            ].filter(Boolean).join(" · ")
           })
         ),
-        !ledger.isPersistent() && h("p", { role: "alert" }, zh ? "本地写入失败，本次仅保留在内存。" : "Storage unavailable. Memory only."),
+        !ledger.isPersistent() && h(
+          "p",
+          { role: "alert" },
+          zh ? "本地写入失败，本次仅保留在内存。" : "Storage unavailable. Memory only."
+        ),
         h(
           "details",
           {
@@ -3872,6 +5450,120 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             zh ? "取消" : "Cancel"
           ) : h("span", { role: "status", className: "dshg-row-hint" }, message)
         )
+      );
+    };
+  }
+
+  // src/props.js
+  var props = {
+    lens: ["正在搜索", "Searching", "tool"],
+    glasses: ["正在写代码", "Writing code", "tool"],
+    formula: ["深入思考", "Deep in thought", "thinking"],
+    approval: ["等你批准", "Waiting for approval", "thinking"],
+    ask: ["等你回答", "Waiting for input", "thinking"],
+    report: ["收到助手汇报", "Report received", "idle"],
+    repair: ["排查问题", "Troubleshooting", "fail"]
+  };
+  var propLabel = (prop, zh) => props[prop]?.[zh ? 0 : 1];
+  function pickProp(mood, live, members, snapshot, id, long, now = Date.now()) {
+    if (live === "approval" || live === "ask") return live;
+    if (mood === "fail") return "repair";
+    if (mood === "done" || mood === "cancel" || mood === "ticket") return null;
+    if (members.some((m) => m.outcome === "done")) return "report";
+    if (mood === "tool") return live || snapshot?.driving?.find((p) => p[0] === id && p[1] === "tool")?.[2];
+    if (mood !== "thinking") return null;
+    const last = snapshot?.recent?.findLast(
+      (e) => e.sessionId === id && (e.kind === "tool" || e.kind === "turn")
+    );
+    if (last?.kind === "tool" && now - last.at < 2200) {
+      if (last.ok === false) return "repair";
+      if (last.prop === "lens" || last.prop === "glasses") return last.prop;
+    }
+    return long ? "formula" : null;
+  }
+  function createProp({ createElement: h }) {
+    const path = (d, fill = "none", attrs = {}) => h("path", { d, fill, ...attrs });
+    const navy = "#153c6b", gold = "#ffbb50", blue = "#83e1fb", paper = "#fffdfa";
+    const circle = (cx, cy, r, fill) => h("circle", { cx, cy, r, fill });
+    return function Prop({ kind, skin }) {
+      let art;
+      switch (kind) {
+        case "glasses":
+          return h(
+            "g",
+            {
+              "data-prop": kind,
+              transform: skin === "single" ? "translate(83 15) scale(.83)" : skin ? "translate(48.1 44.8)" : "translate(34.5 49) scale(1.55)"
+            },
+            h(
+              "g",
+              { className: "dshw-specs", stroke: navy, strokeWidth: 1.85 },
+              circle(-7.5, 0, 6.6, "#c2f4ff34"),
+              circle(7.5, 0, 6.6, "#c2f4ff34"),
+              path("M-1 -1Q0 -2 1 -1M-14 -2l-3 -1M14 -2l3 -1"),
+              path("M-12 -1l3 -3M3 -1l3 -3", "none", { stroke: "white", strokeWidth: 1.3 })
+            )
+          );
+        case "lens":
+          art = h(
+            "g",
+            null,
+            path("M6 6L16 16", "none", { strokeWidth: 8 }),
+            path("M6 6L16 16", "none", { stroke: gold, strokeWidth: 4 }),
+            circle(-2, -2, 11, "#b8f4ff"),
+            path("M-9 -3Q-8 -9 -2 -9", "none", { stroke: "#fff", strokeWidth: 3 })
+          );
+          break;
+        case "formula":
+          art = h(
+            "g",
+            null,
+            path("M-18 -11h36q4 0 4 5V7q0 4 -5 4H-5l-7 5 1-5h-7q-4 0 -4-4V-7q0-4 4-4Z", paper),
+            h(
+              "text",
+              { x: 0, y: 5, fontSize: 14, fontWeight: 800, textAnchor: "middle", stroke: "none", fill: navy },
+              "Σ x²"
+            )
+          );
+          break;
+        case "ask":
+        case "approval":
+          art = h(
+            "g",
+            null,
+            path("M0 7v13", "none", { strokeWidth: 6 }),
+            path("M0 7v13", "none", { stroke: gold, strokeWidth: 2 }),
+            h("rect", {
+              x: -15,
+              y: -14,
+              width: 30,
+              height: 24,
+              rx: 5,
+              fill: kind === "ask" ? "#bfaeff" : gold
+            }),
+            path("M-4 -6q0 -6 7 -4q5 3 0 6l-3 2v2M0 4v.4", "none", { strokeWidth: 3.3 })
+          );
+          break;
+        case "repair":
+          art = path("M-1 -3Q-3 -16 9 -15L4 -9 9 -4 15 -10Q17 1 5 2L-8 15A4 4 0 0 1 -14 9Z", gold);
+          break;
+        case "report":
+          art = h(
+            "g",
+            null,
+            path("M-14 -12h21l7 7v20h-28Z", paper),
+            path("M7 -12v7h7M-8 -5h7M-8 0h10"),
+            path("M-4 7l4 4 8-9", "none", { stroke: "#178269", strokeWidth: 3.2 })
+          );
+          break;
+        default:
+          return null;
+      }
+      const pos = kind === "formula" ? "75 14" : kind === "repair" ? "16 72" : kind === "report" ? "18 70" : kind === "lens" ? "80 64" : "82 16";
+      return h(
+        "g",
+        { transform: "translate(" + pos + ")", stroke: navy, strokeWidth: 2.2 },
+        h("g", { className: "dshw-prop", "data-prop": kind }, art)
       );
     };
   }
@@ -3975,10 +5667,91 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     };
   }
 
+  // src/costumes.js
+  function createCostume(h) {
+    const navy = "#162c54", cream = "#fff4d6", gold = "#ffc545", pink = "#ff92ae", ice = "#b3f1ff";
+    const path = (d, fill = "none", stroke = navy, strokeWidth = 2.3) => h("path", { d, stroke, fill, strokeWidth });
+    const mirror = (draw) => [1, -1].map((n) => h("g", { key: n, transform: "scale(" + n + " 1)" }, draw()));
+    function piece(kind) {
+      switch (kind) {
+        case "ears":
+          return mirror(
+            () => h(
+              "g",
+              null,
+              path("M9 15 Q17 3 24 2 Q26 7 25 24 Q17 16 9 15", "#465b9e"),
+              path("M15 14 L22 7 L22 18 Z", pink, "none")
+            )
+          );
+        case "dog":
+          return mirror(
+            () => h(
+              "g",
+              null,
+              path("M13 9 C24 0 39 12 34 29 Q32 35 24 24 Q25 15 13 9", "#db9966"),
+              path("M26 13 Q32 17 31 24", "none", cream)
+            )
+          );
+        case "hardhat":
+          return h(
+            "g",
+            null,
+            path("M-23 19 Q-22 2 0 3 Q22 3 23 19 Z", gold),
+            path("M-5 13 L-5 3 Q0 0 5 3 L5 13", "#ffdc70"),
+            path("M-26 19 Q0 15 26 19 L26 23 Q0 20 -26 23Z", gold),
+            path("M-17 13l4-5", "none", cream, 3)
+          );
+        case "cap":
+          return h(
+            "g",
+            null,
+            path("M-16 12v10q16-5 32 0V12Z", "#4966a1"),
+            path("M-29 10L0 2l29 8L0 18Z", "#304377"),
+            path("M0 9L24 12V24", "none", gold),
+            path("M24 21L21 28H27Z", gold, navy, 1)
+          );
+        case "shades":
+          return h(
+            "g",
+            null,
+            path("M-23 -4H23M-3 0Q0 -3 3 0"),
+            mirror(
+              () => h(
+                "g",
+                null,
+                path("M1 -5Q11 -7 18 -5 Q18 7 11 7 Q3 8 1 -5", "#162034"),
+                path("M8 0l3-3m0 6 4-4", "none", ice, 1.6)
+              )
+            )
+          );
+        case "mask":
+          return h(
+            "g",
+            null,
+            path("M-22 0h44", "none", navy, 5),
+            path("M-18 -6Q0 -10 18 -6Q23 11 6 8Q0 2 -6 8Q-23 11 -18 -6", "#5ee0ec99"),
+            path("M-13 1l4-4M7 2l5-6", "none", "white", 2.7),
+            path("M12 12Q24 18 24 5V-11", "none", navy, 5.5),
+            path("M12 12Q24 18 24 5V-11", "none", "#ffbb43", 3)
+          );
+      }
+    }
+    return function Costume({ kind, layout, typing }) {
+      if (!kind || kind === "none") return null;
+      const eyes = kind === "shades" || kind === "mask";
+      const transform = layout === "single" ? "translate(78 " + (eyes ? 17 : 4) + ") scale(.68)" : layout ? "translate(" + (typing ? 48 : 53) + " " + (eyes ? typing ? 45 : 41 : typing ? 4 : 0) + ")" : eyes ? "translate(34.5 49) scale(1.39 1.15)" : "translate(41 2) scale(1.14 1.12)";
+      return h(
+        "g",
+        { "data-costume": kind, transform, strokeLinecap: "round", strokeLinejoin: "round" },
+        piece(kind)
+      );
+    };
+  }
+
   // src/whale.js
   function createWhale({ createElement: h }) {
     const navy = "#112f5b", blue = "#579ef3", white = "#fffcf5";
-    const path = (d, fill = "none", props = {}) => h("path", { d, fill, ...props });
+    const path = (d, fill = "none", props2 = {}) => h("path", { d, fill, ...props2 });
     const spot = (cx, cy, rx, ry, fill) => h("ellipse", { cx, cy, rx, ry, fill, stroke: "none" });
     function Eye({ x, mode }) {
       return h(
@@ -4003,7 +5776,12 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         spot(53, 5, 4.8, 2.45, "#ffacac"),
         h(Eye, { x: 22, mode }),
         h(Eye, { x: 47, mode }),
-        happy ? h("g", null, path("M29 1Q34 3 40 1Q39 10 34 9Q30 8 29 1Z", navy), spot(34.5, 6, 3.1, 1.8, "#ff919b")) : sad ? path("M31 5Q34 1 38 5") : mood === "thinking" ? spot(34, 4, 2.1, 2.7, navy) : path("M30 2Q34 7 39 2"),
+        happy ? h(
+          "g",
+          null,
+          path("M29 1Q34 3 40 1Q39 10 34 9Q30 8 29 1Z", navy),
+          spot(34.5, 6, 3.1, 1.8, "#ff919b")
+        ) : sad ? path("M31 5Q34 1 38 5") : mood === "thinking" ? spot(34, 4, 2.1, 2.7, navy) : path("M30 2Q34 7 39 2"),
         mood === "typing" || mood === "tool" ? path("M18 -8l6 3M51 -8l-6 3") : null
       );
     }
@@ -4051,7 +5829,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         cheer ? path("M51 64Q50 51 65 45Q76 43 71 56Q67 65 58 69", blue) : mood === "fail" ? path("M51 70Q37 66 44 56Q50 48 57 59Q60 63 58 67", blue) : mood === "sleep" ? path("M59 68Q53 78 42 73Q31 68 39 63Q44 60 55 62", blue) : path("M48 63Q44 77 53 81Q65 85 63 68Q62 64 60 62", blue, { className: "dshw-fin" })
       );
     }
-    return function Whale({ mood }) {
+    return function Whale({ mood, glasses }) {
       const asleep = mood === "sleep";
       return h(
         "svg",
@@ -4081,7 +5859,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "M10 53C10 31 25 19 43 19C63 19 72 32 77 49Q80 55 84 52Q86 66 73 76Q63 84 40 83C21 83 10 72 10 53Z",
             blue
           ),
-          path("M11 58Q19 73 41 74Q72 77 84 54Q84 70 67 78Q55 84 33 82Q14 79 11 58Z", "#3781df", { stroke: "none" }),
+          path("M11 58Q19 73 41 74Q72 77 84 54Q84 70 67 78Q55 84 33 82Q14 79 11 58Z", "#3781df", {
+            stroke: "none"
+          }),
           path("M16 70C21 59 36 58 50 66Q68 76 81 64Q72 84 38 82Q24 81 16 70Z", white, { stroke: "none" }),
           path("M19 34Q25 24 40 22Q47 22 40 26Q26 34 19 34Z", "#aaddff", { stroke: "none" }),
           spot(18, 38, 2, 1.7, "#c0e6ff"),
@@ -4097,6 +5877,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             spot(36, 6.8, 1.7, 1, "white")
           ),
           h(Face, { mood }),
+          glasses,
           h(Flippers, { mood })
         )
       );
@@ -4119,7 +5900,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   var palettes = { blue: ["#3382e9", "#9fdcff"], mint: ["#168a76", "#92efcc"], lilac: ["#8056d1", "#dcc2ff"] };
   function createActor(React) {
     const { createElement: h } = React;
+    const Costume = createCostume(h);
+    const reaction = createReactions(h);
     const Whale = createWhale(React);
+    const Prop = createProp(React);
     function Effects({ mood }) {
       const path = (d, attrs) => h("path", { d, ...attrs });
       const pop = (x, y, speed, i, child) => h(
@@ -4127,7 +5911,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         { key: i, transform: "translate(" + x + " " + y + ")" },
         h(
           "g",
-          { className: "dshw-pop", style: { animationDuration: speed + "s", animationDelay: -0.29 * i + "s" } },
+          {
+            className: "dshw-pop",
+            style: { animationDuration: speed + "s", animationDelay: -0.29 * i + "s" }
+          },
           child
         )
       );
@@ -4167,7 +5954,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "g",
             null,
             path("M68 4q-6 0 -6 6v4q0 5 6 5h4l-1 5 7-5h14q6 0 6-6v-3q0-6-6-6Z", { fill: "#fff" }),
-            [0, 1, 2].map((i) => pop(72 + 8 * i, 12, mood === "typing" ? 0.68 : 1.45, i, dot(1.65, "currentColor")))
+            [0, 1, 2].map(
+              (i) => pop(72 + 8 * i, 12, mood === "typing" ? 0.68 : 1.45, i, dot(1.65, "currentColor"))
+            )
           );
         case "tool":
           return h(
@@ -4213,13 +6002,24 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           return [pop(88, 20, 2.8, 1, dot(4.2, "var(--aura)")), pop(82, 10, 3.3, 2, dot(2.1, "white"))];
       }
     }
-    return function Actor({ mood, color, skin }) {
+    return function Actor({ mood, color, skin, prop, outfit, cue }) {
       const url = useSkinUrl(React, skin?.blob);
-      const frame = frames[mood] ?? 0;
+      const pose = cue ? cue.motion === "study" ? "typing" : "idle" : prop === "glasses" || prop === "lens" ? "tool" : prop === "approval" || prop === "ask" ? "thinking" : mood;
+      const frame = frames[pose] ?? 0;
+      const extra = cue && reaction(cue.motion, true);
+      const wear = !prop && ["idle", "typing", "wave"].includes(pose) ? cue?.wear || outfit : null;
+      const accessory = wear && wear !== "none" ? h(Costume, { kind: wear, layout: url && skin.layout, typing: pose === "typing" }) : null;
+      const specs = prop === "glasses" && !url;
       const [ink, aura] = palettes[color] || palettes.blue;
       return h(
         "span",
-        { className: "dshw-figure", style: { color: ink, "--aura": aura }, "aria-hidden": true },
+        {
+          key: cue?.serial,
+          className: "dshw-figure",
+          "data-skit": cue?.motion,
+          style: { color: ink, "--aura": aura },
+          "aria-hidden": true
+        },
         url ? h("span", {
           className: "dshw-sprite",
           style: {
@@ -4227,7 +6027,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             backgroundSize: skin.layout === "single" ? "contain" : "300% 200%",
             backgroundPosition: skin.layout === "single" ? "center" : frame % 3 * 50 + "% " + (frame >= 3 ? 100 : 0) + "%"
           }
-        }) : h(Whale, { mood }),
+        }) : h(Whale, { mood: pose, glasses: specs ? h(Prop, { kind: prop }) : accessory }),
         h(
           "svg",
           {
@@ -4239,7 +6039,15 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             strokeLinejoin: "round",
             strokeLinecap: "round"
           },
-          h(Effects, { mood })
+          prop ? specs ? null : h(Prop, { kind: prop, skin: url && skin.layout }) : extra || h(Effects, { mood: pose }),
+          url ? accessory : null,
+          cue?.motion === "hide" ? h(
+            "g",
+            { stroke: "#523a29", strokeWidth: 2.4 },
+            h("path", { d: "M15 48 H85 V95 H15Z", fill: "#dfa76a" }),
+            h("path", { d: "M15 48H85L96 63H59L50 48L41 63H4Z", fill: "#ffd594" }),
+            h("path", { d: "M38 78l4-4 4 4m-4-4v11m8-7 4-4 4 4m-4-4v11" })
+          ) : null
         )
       );
     };
@@ -4289,6 +6097,16 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     const SkinPicker = createSkinPicker(React);
     const Crew = createCrew(React), Actor = createActor(React);
     const { activity, updateDelightSettings: update } = store;
+    function useLongThought(mood, live) {
+      const [long, setLong] = useState(false);
+      useEffect(() => {
+        setLong(false);
+        if (mood !== "thinking" || live) return;
+        const timer = setTimeout(() => setLong(true), 1e4);
+        return () => clearTimeout(timer);
+      }, [mood, live]);
+      return long;
+    }
     function sceneText(mood, members, lang) {
       if (!members.length) return moods[lang][mood];
       const zh = lang === "zh";
@@ -4302,9 +6120,20 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       }
       return result.filter(Boolean).join(" · ");
     }
-    function Partner({ skin, liveMood, sessionId, settings, openPage, useInput, buttonRef, mobile, language }) {
+    function Partner({
+      skin,
+      liveMood,
+      liveProp,
+      sessionId,
+      settings,
+      openPage,
+      useInput,
+      buttonRef,
+      mobile,
+      language
+    }) {
       const zh = language === "zh";
-      const { snapshot, checkOut, promptTime } = activity.useActivity();
+      const { snapshot, checkOut, promptTime, cue } = activity.useActivity();
       const revision = useInput((s) => s?.draftRev ?? s?.draft?.length ?? 0);
       const [typing, setTyping] = useState(false), [sleep, setSleep] = useState(false), [wave, setWave] = useState(false);
       const first = useRef(true);
@@ -4312,8 +6141,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const { members, mood: driver } = presentation(snapshot, sessionId, Date.now(), settings, liveMood);
       const size = (mobile ? { small: 44, regular: 56, large: 76 } : { small: 62, regular: 88, large: 118 })[settings.whaleSize];
       const [xy, setXY] = useState(() => dock(buttonRef.current, settings.whalePosition, size));
+      const [carried, setCarried] = useState(false);
       const drag = useRef(null), suppress = useRef(false);
-      const offer = driver === "idle" && !!promptTime && checkOut === sessionId && Date.now() - promptTime < 1e4;
+      const offer = driver === "idle" && !liveProp && !!promptTime && checkOut === sessionId && Date.now() - promptTime < 1e4;
       useEffect(() => {
         if (!promptTime) return;
         const timer = setTimeout(() => refresh(Date.now()), Math.max(0, 10020 - (Date.now() - promptTime)));
@@ -4360,6 +6190,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         const p = drag.current;
         if (!p || p.id !== e.pointerId) return;
         if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 5 && !suppress.current) return;
+        if (!suppress.current) setCarried(true);
         suppress.current = true;
         const next = [
           clamp(p.xy[0] + e.clientX - p.x, window.innerWidth - size),
@@ -4372,17 +6203,23 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         const p = drag.current;
         if (!p || p.id !== e.pointerId) return;
         drag.current = null;
+        setCarried(false);
         if (!p?.pending) return;
-        if (e.type === "pointercancel") {
+        if (e.type !== "pointerup") {
           setXY(p.xy);
           return;
         }
         update({
-          whalePosition: [p.pending[0] / (window.innerWidth - size), p.pending[1] / (window.innerHeight - size)]
+          whalePosition: p.pending.map(
+            (v, i) => Math.min(1, v / Math.max(1, (i ? window.innerHeight : window.innerWidth) - size))
+          )
         });
       }
       const mood = offer ? "ticket" : driver !== "idle" ? driver : members.some((m) => !m.outcome || m.outcome === "start") ? "thinking" : typing ? "typing" : wave ? "wave" : sleep ? "sleep" : "idle";
-      const title = sceneText(mood, members, language);
+      const prop = pickProp(mood, liveProp, members, snapshot, sessionId, useLongThought(mood, liveProp));
+      const acting = !offer && !carried ? idleCue(cue, sessionId, settings, driver, liveProp || prop, members) : null;
+      const waiting = prop === "approval" || prop === "ask";
+      const title = (waiting || !members.length) && prop ? propLabel(prop, zh) : sceneText(mood, members, language);
       const left = xy[0] > (window.innerWidth - size) / 2;
       const space = left ? xy[0] : window.innerWidth - xy[0] - size;
       return h(
@@ -4396,6 +6233,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             top: xy[1],
             "--available": Math.max(0, space - 5) + "px"
           },
+          "data-carried": carried,
           "data-side": left ? "left" : "right",
           "data-mood": mood
         },
@@ -4407,7 +6245,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             title: title + (zh ? " · 拖动换位置" : " · Drag to move"),
             "aria-label": zh ? "打开伙伴面板" : "Open buddy",
             onPointerDown: (e) => {
-              if (e.button !== 0 || !e.isPrimary) return;
+              if (e.button !== 0 || !e.isPrimary || drag.current) return;
               drag.current = { x: e.clientX, y: e.clientY, xy, id: e.pointerId };
               suppress.current = false;
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -4415,6 +6253,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             onPointerMove: move,
             onPointerUp: release,
             onPointerCancel: release,
+            onLostPointerCapture: release,
+            onDragStart: (e) => e.preventDefault(),
             onPointerEnter: () => setWave(true),
             onPointerLeave: () => setWave(false),
             onClick: (e) => {
@@ -4426,7 +6266,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               else openPage("partner");
             }
           },
-          h(Actor, { mood, skin, color: settings.whaleColor })
+          h(Actor, { mood, prop, skin, cue: acting, outfit: settings.outfit, color: settings.whaleColor })
         ),
         offer ? h(
           "button",
@@ -4437,10 +6277,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           { className: "dshw-fleet", "data-small": space < 170 },
           h(Crew, { members, language }),
           h("span", { className: "dshw-count", role: "status" }, title)
-        ) : !["idle", "typing", "wave", "sleep"].includes(mood) ? h("span", { className: "dshw-state" }, title) : null
+        ) : prop || !["idle", "typing", "wave", "sleep"].includes(mood) ? h("span", { className: "dshw-state" }, title) : null
       );
     }
-    function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow }) {
+    function PartnerPanel({ skins, liveMood, liveProp, sessionId, settings, language, toggleRow }) {
       const zh = language === "zh";
       const { snapshot } = activity.useActivity();
       const [start, setStart] = useState(null), [elapsed2, setElapsed] = useState(0);
@@ -4457,8 +6297,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       }, [start]);
       const preview = start !== null ? rehearsal(elapsed2) : null;
       const live = presentation(snapshot, sessionId, Date.now(), settings, liveMood);
+      const manual = props[pose];
       const members = preview ? preview.members : pose ? [] : live.members;
-      const mood = preview ? preview.mood : pose || (live.mood === "idle" && members.some((m) => !m.outcome || m.outcome === "start") ? "thinking" : live.mood);
+      const mood = preview ? preview.mood : manual?.[2] || pose || (live.mood === "idle" && members.some((m) => !m.outcome || m.outcome === "start") ? "thinking" : live.mood);
+      const long = useLongThought(mood, liveProp);
+      const prop = manual ? pose : pose || settings.quiet && !preview ? null : pickProp(mood, preview ? null : liveProp, members, preview ? null : snapshot, sessionId, long);
       return h(
         "section",
         { className: "dshw-options" },
@@ -4474,9 +6317,19 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "div",
             { className: "dshw-cast" },
             members.length ? h(Crew, { members, language }) : null,
-            h(Actor, { mood, skin: draft || skins.active, color: settings.whaleColor })
+            h(Actor, {
+              mood,
+              prop,
+              skin: draft || skins.active,
+              outfit: settings.outfit,
+              color: settings.whaleColor
+            })
           ),
-          h("div", { className: "dshw-caption", "aria-live": "polite" }, sceneText(mood, members, language))
+          h(
+            "div",
+            { className: "dshw-caption", "aria-live": "polite" },
+            prop && !members.length ? propLabel(prop, zh) : sceneText(mood, members, language)
+          )
         ),
         h(
           "details",
@@ -4493,12 +6346,12 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "summary",
             null,
             zh ? "动作预览" : "Preview poses",
-            h("span", { className: "dshg-row-hint" }, zh ? "六种动作与多 Agent 协作" : "Six poses and teamwork")
+            h("span", { className: "dshg-row-hint" }, zh ? "动作、道具与协作" : "Poses, props and teamwork")
           ),
           h(
             "div",
             { className: "dshw-poses" },
-            ["idle", "typing", "thinking", "fail", "done", "sleep"].map(
+            ["idle", "typing", "thinking", "fail", "done", "sleep", ...Object.keys(props)].map(
               (id) => h(
                 "button",
                 {
@@ -4511,7 +6364,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                     setPose(pose === id ? null : id);
                   }
                 },
-                moods[language][id]
+                propLabel(id, zh) || moods[language][id]
               )
             )
           ),
@@ -4550,7 +6403,29 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "summary",
             null,
             zh ? "伙伴外观" : "Appearance",
-            h("span", { className: "dshg-row-hint" }, zh ? "换图、大小与光晕" : "Image, size and glow")
+            h("span", { className: "dshg-row-hint" }, zh ? "换图、装扮与大小" : "Image, outfits and size")
+          ),
+          h(
+            "div",
+            { className: "dshw-poses dshw-outfits", role: "group", "aria-label": zh ? "装扮" : "Outfits" },
+            Object.entries(outfits).map(
+              ([id, labels2]) => h(
+                "button",
+                {
+                  key: id,
+                  type: "button",
+                  className: "dshg-reset",
+                  "aria-pressed": id === settings.outfit,
+                  onClick: (event) => {
+                    setStart(null);
+                    setPose("idle");
+                    update({ outfit: id });
+                    event.currentTarget.closest(".dshw-options")?.querySelector(".dshw-stage")?.scrollIntoView({ block: "nearest" });
+                  }
+                },
+                labels2[zh ? 0 : 1]
+              )
+            )
           ),
           h(SkinPicker, { zh, skins, draft, setDraft }),
           h(
@@ -4610,12 +6485,17 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const stamp = stampKeyForReply(sample.trim(), 0);
       const unlocked = unlockedPersonalEggs(habits);
       const active = resolvePersonalEgg(settings, habits);
+      const earned = habits.journal.earned;
+      const dated = growthEggs.slice().sort((a, b) => (earned[b.id] || "").localeCompare(earned[a.id] || ""));
+      const count = dated.filter((egg) => earned[egg.id]).length;
       const card = (egg) => {
         const found = unlocked.includes(egg);
         const equipped = active === egg;
         const hidden = !found && egg.rarity === "secret";
         const name = hidden ? zh ? "隐藏成就" : "Secret stamp" : egg.name[language];
-        const hint = hidden ? zh ? "试试组合触发词" : "Try a combination" : egg.hint[language];
+        const hint = hidden && !growthEggs.includes(egg) ? zh ? "试试组合触发词" : "Try a combination" : egg.hint[language];
+        const date = earned[egg.id];
+        const progress = egg.id === "angler" ? Math.min(100, habits.triggers.fish || 0) + " / 100" : egg.id === "caffeine" ? coffeeProgress(habits.journal) + " / 5" : egg.id === "harbor" && habits.journal.pending.length ? zh ? "等待收录" : "Pending" : "";
         return h(
           "button",
           {
@@ -4640,13 +6520,67 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               egg.rarity === "rare" ? zh ? "稀有" : "Rare" : zh ? "隐藏" : "Secret"
             ) : null
           ),
-          h("span", { className: "dshg-egg-badge", "data-tone": egg.tone }, hidden ? "？" : egg.badge[language]),
-          h("span", { className: "dshg-egg-hint" }, equipped ? "✓ " + copy.equipped : found ? copy.unlocked : hint)
+          h(
+            "span",
+            { className: "dshg-egg-badge", "data-tone": egg.tone },
+            hidden ? "？" : egg.badge[language]
+          ),
+          !found && progress && h("span", { className: "dshg-journal-count" }, progress),
+          h(
+            "span",
+            { className: "dshg-egg-hint" },
+            date && date + " · ",
+            equipped ? "✓ " + copy.equipped : found ? copy.unlocked : hint
+          )
         );
       };
       return h(
         "div",
         { className: "dshg-gallery" },
+        h(
+          "section",
+          { className: "dshg-journal" },
+          h(
+            "div",
+            { className: "dshg-night" },
+            h(
+              "svg",
+              { viewBox: "0 0 150 66", "aria-hidden": true },
+              h("path", { d: "M0 49Q35 29 78 47T158 27V76H0Z", fill: "#68c5e9", opacity: 0.34 }),
+              h("path", { d: "M0 52Q34 62 73 48T157 51V76H0Z", fill: "#a7f6ec", opacity: 0.42 }),
+              h("path", {
+                d: "M15 35L38 22L59 29L80 12L104 26L128 17",
+                fill: "none",
+                stroke: "#bde9ff",
+                strokeDasharray: "3 3"
+              }),
+              [
+                [15, 35],
+                [38, 22],
+                [59, 29],
+                [80, 12],
+                [104, 26],
+                [128, 17]
+              ].map(
+                ([x, y], i) => h("path", {
+                  key: i,
+                  transform: "translate(" + x + " " + y + ")",
+                  d: "M0 -7Q1 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7Z",
+                  fill: i < count ? "#ffe691" : "#c8eaff",
+                  opacity: i < count ? 1 : 0.55
+                })
+              )
+            ),
+            h("strong", null, zh ? "鲸鱼成长日记" : "Whale diary"),
+            h("span", null, (zh ? "航行印章  " : "Voyage stamps  ") + count + " / 6")
+          ),
+          h(
+            "p",
+            { className: "dshg-row-hint" },
+            !settings.trackHabits ? zh ? "开启上方习惯统计后开始记录。" : "Enable habit tracking above to start." : zh ? "点已解锁的章用作回响章。按日期出的小票会印上本期新章。" : "Pick an unlocked stamp. Dated receipts feature a new stamp from that period."
+          ),
+          h("div", { className: "dshg-eggs" }, dated.map(card))
+        ),
         h(
           "div",
           { className: "dshg-card-head" },
@@ -4677,7 +6611,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             stamp && TURN_STAMP_WORDS[language][stamp]
           )
         ),
-        h("div", { className: "dshg-eggs" }, PERSONAL_EGGS.map(card)),
+        h(
+          "div",
+          { className: "dshg-eggs" },
+          PERSONAL_EGGS.filter((egg) => !growthEggs.includes(egg)).map(card)
+        ),
         h("h3", { className: "dshg-group-title" }, zh ? "回复印章" : "Reply stamps"),
         h(
           "div",
@@ -4691,6 +6629,196 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           { className: "dshg-row-hint" },
           zh ? "回复印章按文本推断，测试结论请以实际输出为准。" : "Reply stamps use text cues. Refer to the test output for results."
         )
+      );
+    };
+  }
+
+  // src/theater.js
+  function previewScene(key, step = 1) {
+    const story = stories[key];
+    const total = story?.frames.length;
+    const frame = story ? story.frames[step - 1] : programmer[key][1];
+    return { prompt: key, word: story?.word || programmer[key][0], step, total, ...frame };
+  }
+  function startPreview(previous, key, action, now) {
+    const total = stories[key]?.frames.length;
+    const same = previous.prompt === key;
+    const recent = same && now >= previous.at && now - previous.at < 9e4;
+    let step = 1;
+    if (action === "replay" && same) step = previous.step;
+    if (action === "next" && total && recent) step = previous.step % total + 1;
+    return {
+      ...previewScene(key, step),
+      mode: action === "all" && total ? "all" : "single",
+      serial: previous.serial + 1,
+      at: now
+    };
+  }
+  function endPreview(scene2) {
+    return scene2.mode === "all" || scene2.mode === "single" ? { ...scene2, mode: "idle" } : scene2;
+  }
+  function finishScene(scene2, now) {
+    if (scene2.mode === "all" && scene2.step < scene2.total) {
+      return {
+        ...previewScene(scene2.prompt, scene2.step + 1),
+        mode: "all",
+        at: now,
+        serial: scene2.serial + 1
+      };
+    }
+    return endPreview(scene2);
+  }
+  function createTheater(React) {
+    const { createElement: h, useState, useEffect, useRef } = React;
+    const Actor = createActor(React);
+    const Sticker = createPromptArt(h);
+    function Stage({ skin, settings, t, onPlay, interrupted }) {
+      const [scene2, setScene] = useState(() => ({ ...previewScene("sure"), mode: "idle", serial: 0 }));
+      const stage = useRef(null);
+      const blocked = settings.quiet || interrupted;
+      const playing = !blocked && scene2.mode !== "idle";
+      const all = playing && scene2.mode === "all";
+      const matching = {
+        opening: t("句首", "Opening"),
+        ending: t("句尾", "Ending"),
+        handoff: t("试试复读", "Try repeating")
+      };
+      useEffect(() => {
+        stage.current?.previousElementSibling?.scrollIntoView({ block: "start" });
+      }, []);
+      useEffect(() => {
+        if (blocked) setScene(endPreview);
+      }, [blocked]);
+      useEffect(() => {
+        if (!playing) return;
+        const timer = window.setTimeout(() => {
+          const now = performance.now();
+          const hidden = document.hidden;
+          setScene((current) => {
+            if (current !== scene2) return current;
+            return hidden ? endPreview(current) : finishScene(current, now);
+          });
+        }, showTime(scene2) + 100);
+        const hide = () => {
+          if (document.hidden) setScene(endPreview);
+        };
+        document.addEventListener("visibilitychange", hide);
+        return () => {
+          window.clearTimeout(timer);
+          document.removeEventListener("visibilitychange", hide);
+        };
+      }, [scene2, playing]);
+      function show(key, action) {
+        if (settings.quiet || document.hidden) return;
+        onPlay();
+        const now = performance.now();
+        setScene((s) => startPreview(s, key, action, now));
+        stage.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      function row(key, word, detail) {
+        return h(
+          "button",
+          {
+            type: "button",
+            key,
+            className: "dshg-pack-effect",
+            disabled: settings.quiet,
+            "aria-pressed": scene2.prompt === key,
+            "aria-label": t("试播彩蛋 ", "Preview skit ") + word,
+            onClick: () => show(key, "next")
+          },
+          h("strong", null, word),
+          h("span", { className: "dshg-row-hint" }, detail),
+          h("span", { className: "dshg-play", "aria-hidden": true }, "▷")
+        );
+      }
+      const progress = scene2.total ? scene2.step + " / " + scene2.total : t("单幕", "Single");
+      return h(
+        React.Fragment,
+        null,
+        !settings.quiet && h(
+          "div",
+          { className: "dsht-pin", ref: stage },
+          h(
+            "div",
+            { className: "dsht-stage", "data-show": scene2.prompt, "data-mode": playing ? scene2.mode : "idle" },
+            h(
+              "div",
+              { className: "dsht-actor" },
+              h(Actor, {
+                skin,
+                color: settings.whaleColor,
+                outfit: settings.outfit,
+                mood: "idle",
+                cue: playing ? scene2 : null
+              })
+            ),
+            h(
+              "div",
+              { className: "dsht-script" },
+              h(
+                "div",
+                { className: "dsht-title" },
+                h("strong", null, scene2.word),
+                h("span", null, progress)
+              ),
+              h(
+                "div",
+                { role: "status", "aria-live": "polite", "aria-atomic": true, className: "dsht-line" },
+                playing ? h(Sticker, { key: scene2.serial, burst: scene2, inline: true }) : h("span", null, scene2.serial ? scene2.caption : t("选择剧目，伙伴来演。", "Choose a skit below."))
+              ),
+              h(
+                "div",
+                { className: "dsht-controls" },
+                scene2.total && h("button", {
+                  type: "button",
+                  className: "dsht-all",
+                  "data-running": all,
+                  onClick: () => all ? setScene(endPreview) : show(scene2.prompt, "all")
+                }, all ? t("停止连播", "Stop") : t("整组连播", "Play all")),
+                h("button", {
+                  type: "button",
+                  className: "dsht-once",
+                  onClick: () => show(scene2.prompt, "replay")
+                }, scene2.serial ? t("重播本幕", "Replay") : t("试播本幕", "Preview"))
+              )
+            )
+          )
+        ),
+        h("p", { className: "dshg-row-hint" }, t(
+          "点剧名逐幕试播。整组连播从第一幕开始，播完自动停止。试播不计入统计。",
+          "Click a title to step through scenes. Play all runs once from scene 1. Previews do not count."
+        )),
+        h("h3", { className: "dshg-group-title" }, t("连续剧情", "Stories")),
+        ...Object.entries(stories).map(([key, s]) => row(
+          key,
+          s.word,
+          s.frames.length + t(" 幕 · ", " scenes · ") + (matching[s.match] || t("连续点击", "Repeat"))
+        )),
+        h("p", { className: "dshg-row-hint" }, t(
+          "草稿里连写「你来做，你来做！」可直达第二幕。清空后 90 秒内再输入同组词可续播。",
+          "Type 你来做，你来做！ for scene 2. Clear and retype within 90 seconds to continue."
+        )),
+        h("h3", { className: "dshg-group-title" }, t("程序员精神状态", "Developer mood")),
+        ...Object.entries(programmer).map(([key, [word, frame]]) => row(key, word, frame.caption))
+      );
+    }
+    return function Theater(props2) {
+      const [open, setOpen] = useState(false);
+      const { t } = props2;
+      return h(
+        "details",
+        {
+          className: "dshg-details dshp-skits",
+          onToggle: (e) => setOpen(e.currentTarget.open)
+        },
+        h(
+          "summary",
+          null,
+          t("原创小剧场", "Original skits"),
+          h("span", { className: "dshg-row-hint" }, t("整组连播 · 程序员梗", "Play all · Coding jokes"))
+        ),
+        open && h(Stage, props2)
       );
     };
   }
@@ -4709,100 +6837,6 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     ]
   };
 
-  // src/catalog.js
-  var REPO = "SulerPociato/dsh-interaction-delights";
-  var SUBMISSION_URL = "https://github.com/" + REPO + "/issues/new?template=pack.yml";
-  var CATALOG_BYTES = 512 * 1024;
-  var LICENSES = ["MIT", "CC0-1.0", "CC-BY-4.0", "Apache-2.0"];
-  var byteLength = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
-  function validatePublicPack(raw, others = []) {
-    const pack = validatePack(raw, others);
-    if (byteLength(pack) > MAX_BYTES) throw Error("size");
-    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./.test(pack.id)) throw Error("invalid");
-    if (!LICENSES.includes(pack.license)) throw Error("license");
-    if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(pack.version)) throw Error("version");
-    return pack;
-  }
-  function parseCatalog(raw) {
-    if (raw?.schema !== 1 || Object.keys(raw).length !== 2 || !Array.isArray(raw.packs) || raw.packs.length > 64 || byteLength(raw) > CATALOG_BYTES)
-      throw Error("catalog");
-    const packs = [];
-    for (const item of raw.packs) packs.push(validatePublicPack(item, packs));
-    return packs;
-  }
-  function newer(version2, previous) {
-    const parts = previous.split(".");
-    for (const [i, part] of version2.split(".").entries()) {
-      const diff = BigInt(part) - BigInt(parts[i]);
-      if (diff) return diff > 0n;
-    }
-    return false;
-  }
-  function checkUpdate(pack, previous) {
-    if (previous.author !== pack.author || previous.license !== pack.license) throw Error("identity");
-    if (!newer(pack.version, previous.version)) throw Error("duplicate");
-  }
-  function planInstall(candidate, installed, customTrigger) {
-    const previous = installed.find((p) => p.id === candidate?.id);
-    const pack = parsePack(
-      candidate,
-      installed.filter((p) => p !== previous),
-      customTrigger
-    );
-    if (previous) checkUpdate(pack, previous);
-    const entry = { ...pack, enabled: previous ? previous.enabled : true };
-    const next = previous ? installed.map((p) => p === previous ? entry : p) : [...installed, entry];
-    return { pack, previous, next };
-  }
-  async function readCatalog(response) {
-    if (!response.ok || !response.body) throw Error("network");
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    let bytes = 0, text2 = "";
-    try {
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > CATALOG_BYTES) throw Error("size");
-        text2 += decoder.decode(value, { stream: true });
-      }
-      return parseCatalog(JSON.parse(text2 + decoder.decode()));
-    } finally {
-      await reader.cancel().catch(() => {
-      });
-    }
-  }
-  async function fetchCatalog(signal, request = fetch) {
-    const sources = [
-      "https://raw.githubusercontent.com/" + REPO + "/main/community/index.json",
-      "https://api.github.com/repos/" + REPO + "/contents/community/index.json?ref=main"
-    ];
-    for (const url of sources) {
-      if (signal.aborted) throw Error("aborted");
-      const controller = new AbortController();
-      const stop = () => controller.abort();
-      const timer = setTimeout(stop, 8e3);
-      signal.addEventListener("abort", stop);
-      try {
-        const response = await request(url, {
-          signal: controller.signal,
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          cache: "no-store",
-          redirect: "error",
-          headers: { Accept: "application/vnd.github.raw+json" }
-        });
-        return await readCatalog(response);
-      } catch (e) {
-        if (url === sources.at(-1)) throw e;
-      } finally {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", stop);
-      }
-    }
-  }
-
   // src/pack-panel.js
   function serialize({ enabled, ...pack }) {
     return JSON.stringify(pack, null, 2);
@@ -4819,7 +6853,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   function createPackPanel(React, store, SettingSwitch) {
     const { createElement: h, useState, useRef, useEffect } = React;
     const Burst = createEffects(React);
-    return function PackPanel({ language, settings }) {
+    const Theater = createTheater(React);
+    const Designer = createDesigner(React);
+    return function PackPanel({ language, settings, skin }) {
       const zh = language === "zh";
       const t = (cn, en) => zh ? cn : en;
       const { packs, customTrigger } = settings;
@@ -4827,9 +6863,13 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const [preview, setPreview] = useState(null);
       const [error, setError] = useState("");
       const [draft, setDraft] = useState("");
+      const [form, setForm] = useState(() => newForm(zh));
+      const [index, select] = useState(0);
+      const [visual, setVisual] = useState(true);
       const dirty = useRef(false);
       const [submission, setSubmission] = useState(null);
       const [copied, setCopied] = useState("");
+      const [rehearsal2] = useState(createSequence);
       const [burst, setBurst] = useState(null);
       const input = useRef(null);
       const editor = useRef(null);
@@ -4844,21 +6884,27 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const reasons = {
         invalid: t("请检查 JSON、必填字段和效果名称。", "Check JSON, fields and effects."),
         duplicate: t("同一 ID 已安装相同或更高版本。", "Same or newer version already installed."),
-        conflict: t("触发词与内置词、专属词或其他彩蛋包冲突。", "A trigger conflicts with an existing trigger."),
+        conflict: t(
+          "触发词与内置词、专属词或其他彩蛋包冲突。",
+          "A trigger conflicts with an existing trigger."
+        ),
         limit: t("最多安装 8 个包。", "Up to 8 installed packs."),
         size: t("文件不能超过 16 KB。", "File exceeds 16 KB."),
         identity: t("同一 ID 的作者或许可证不一致，无法覆盖。", "Author or license mismatch for this ID."),
         license: t("投稿支持的许可证有 ", "Supported licenses include ") + LICENSES.join(", "),
-        version: t("请使用三段数字版本号，去掉多余的前导零。", "Use three version numbers without leading zeros.")
+        version: t(
+          "请使用三段数字版本号，去掉多余的前导零。",
+          "Use three version numbers without leading zeros."
+        )
       };
       const reason = (e) => reasons[e.message] || reasons.invalid;
-      const button = (name, onClick, primary = false, props = {}) => h(
+      const button = (name, onClick, primary = false, props2 = {}) => h(
         "button",
         {
           type: "button",
           className: primary ? "dshg-save" : "dshg-reset",
           onClick,
-          ...props
+          ...props2
         },
         name
       );
@@ -4872,10 +6918,14 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         },
         []
       );
+      function clearBurst() {
+        clearTimeout(timer.current);
+        setBurst(null);
+      }
       function navigate(next) {
         setTab(next);
         setError("");
-        setBurst(null);
+        clearBurst();
         setCopied("");
       }
       function inspect(raw) {
@@ -4903,6 +6953,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         const current = store.getSettings();
         try {
           update(planInstall(pack, current.packs, current.customTrigger).next);
+          return true;
         } catch (e) {
           setError(reason(e));
         }
@@ -4915,7 +6966,15 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         const controller = new AbortController();
         request.current = controller;
         try {
-          setCatalog(await fetchCatalog(controller.signal));
+          const list = await fetchCatalog(controller.signal);
+          setCatalog(list);
+          const habits = store.getHabits();
+          const pending = habits.journal.pending;
+          if (store.getSettings().trackHabits && pending.length && !store.getSettings().quiet) {
+            const marks = await Promise.all(list.map(fingerprint)).catch(() => []);
+            const match = marks.find((key) => pending.includes(key));
+            if (match && !controller.signal.aborted) store.recordHabit("listed", match);
+          }
         } catch {
           setFailed(true);
         } finally {
@@ -4928,15 +6987,26 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         const measured = measureTrigger(projectComposer(node), 0, item.trigger);
         if (!measured || settings.quiet) return;
         clearTimeout(timer.current);
+        const now = performance.now();
+        const cue = rehearsal2.next(item.prompt, now);
+        rehearsal2.commit(cue, now);
         setBurst({
           id: ++serial.current,
           kind: item.effect,
+          ...item.prompt ? {
+            prompt: item.prompt,
+            caption: cue.caption || promptLine(item.prompt),
+            art: cue.art,
+            step: cue.step,
+            total: cue.total,
+            duration: showTime(cue)
+          } : {},
           token: item.trigger,
-          stamp: item.stamp,
+          stamp: randomStamp(item),
           tone: item.tone,
           ...measured
         });
-        timer.current = setTimeout(() => setBurst(null), 1550);
+        timer.current = setTimeout(() => setBurst(null), showTime(cue) + 40);
       }
       function effects2(pack) {
         return pack.effects.map(
@@ -4961,7 +7031,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           "section",
           { className: "dshg-profile dshg-pack", key: pack.id },
           h("div", { className: "dshg-card-head" }, h("span", null, pack.name), control),
-          h("div", { className: "dshg-row-hint" }, [pack.author, "v" + pack.version, pack.license].join("  ·  ")),
+          h(
+            "div",
+            { className: "dshg-row-hint" },
+            [pack.author, "v" + pack.version, pack.license].join("  ·  ")
+          ),
           h("div", { className: "dshg-row-hint" }, pack.id),
           body,
           buttons
@@ -4981,6 +7055,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         if (dirty.current && draft.trim() && (!submission || serialize(submission) !== serialize(pack)) && !window.confirm(t("替换尚未保存的创作草稿？", "Replace your current draft?")))
           return;
         navigate("create");
+        setVisual(false);
+        select(0);
         edit(serialize(pack));
         dirty.current = false;
         validate(serialize(pack));
@@ -4996,14 +7072,105 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           setError(reason(e));
         }
       }
-      async function copy() {
+      async function copy(pack) {
         try {
-          await navigator.clipboard.writeText(serialize(submission));
+          await navigator.clipboard.writeText(serialize(pack));
           setCopied(t("已复制，请粘贴到投稿表单。", "Copied. Paste into the submission form."));
         } catch {
-          editor.current?.select();
-          setCopied(t("请手动复制已选中的 JSON。", "Copy the selected JSON manually."));
+          const box = document.createElement("textarea");
+          box.value = serialize(pack);
+          box.setAttribute("readonly", "");
+          box.style.cssText = "position:fixed;left:-10000px";
+          document.body.appendChild(box);
+          box.select();
+          let ok = false;
+          try {
+            ok = document.execCommand("copy");
+          } catch {
+          } finally {
+            box.remove();
+          }
+          setCopied(
+            ok ? t("已复制", "Copied") : t(
+              "剪贴板不可用，请下载 JSON 后手动复制。",
+              "Clipboard unavailable. Save JSON and copy manually."
+            )
+          );
         }
+      }
+      function prompts() {
+        const label = t("中文提示词与趣味彩蛋", "Chinese prompts and skits");
+        const groups = PROMPTS.filter((g) => !g.hidden);
+        return h(
+          "section",
+          { className: "dshp-prompts" },
+          h(
+            "div",
+            { className: "dshg-card-head" },
+            label,
+            h(SettingSwitch, {
+              label,
+              checked: settings.promptEggs,
+              onChange: (promptEggs) => store.updateDelightSettings({ promptEggs })
+            })
+          ),
+          h(
+            "details",
+            { className: "dshg-details" },
+            h(
+              "summary",
+              null,
+              t("查看与试播", "Phrases and previews"),
+              h(
+                "span",
+                { className: "dshg-row-hint" },
+                t("常用说法 · ", "Everyday phrases · ") + groups.length + t(" 组", " groups")
+              )
+            ),
+            hint(
+              t(
+                "选词参考 WildChat-Chinese 的 GPT-3.5 和 GPT-4 对话样本，另含手写变体。用简繁体输入后稍停，专属词和已启用的彩蛋包优先。",
+                "Selected from a WildChat-Chinese sample (GPT-3.5 and GPT-4), with added variants. Pause after typing. Custom triggers and packs take priority."
+              )
+            ),
+            ...[false, true].map(
+              (opening) => h(
+                "div",
+                { key: String(opening) },
+                h(
+                  "h3",
+                  { className: "dshg-group-title" },
+                  opening ? t("句首可接内容", "At the start of a request") : t("单独输入", "Standalone")
+                ),
+                groups.filter((g) => !!g.opening === opening).map(
+                  ({ key, words, lines }) => h(
+                    "button",
+                    {
+                      type: "button",
+                      key,
+                      className: "dshg-pack-effect",
+                      disabled: settings.quiet,
+                      "data-playing": burst?.prompt === key && !settings.quiet,
+                      "aria-label": t("试播提示词 ", "Preview phrase ") + words[0],
+                      onClick: (e) => play(e, { trigger: words[0], effect: "prompt", prompt: key })
+                    },
+                    h("strong", null, words[0]),
+                    h(
+                      "span",
+                      { className: "dshg-row-hint" },
+                      key === "han" ? t(
+                        "请用中文 · 单独输入「中文」「说中文」等也可",
+                        "请用中文 · Standalone 中文 or 说中文"
+                      ) : words.slice(1).join("、") || lines[0]
+                    ),
+                    h("span", { className: "dshg-play", "aria-hidden": true }, "▷")
+                  )
+                )
+              )
+            )
+          ),
+          h(Theater, { settings, skin, t, interrupted: !!burst, onPlay: clearBurst })
+        );
       }
       function local() {
         return h(
@@ -5015,7 +7182,13 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               "Import and preview offline. Up to 16 KB. Updates preserve enablement."
             )
           ),
-          h("input", { ref: input, hidden: true, type: "file", accept: ".json,application/json", onChange: read2 }),
+          h("input", {
+            ref: input,
+            hidden: true,
+            type: "file",
+            accept: ".json,application/json",
+            onChange: read2
+          }),
           actions(
             button(t("导入 JSON", "Import JSON"), () => input.current.click(), true),
             button(t("预览示例包", "Preview example"), () => {
@@ -5039,6 +7212,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               button(t("取消", "Cancel"), () => setPreview(null))
             )
           ),
+          prompts(),
           h("h3", { className: "dshg-group-title" }, t("已安装 · ", "Installed · ") + packs.length + " / 8"),
           !packs.length && hint(t("从社区广场安装作品，或导入本地文件。", "Browse Community or make a pack in Create.")),
           packs.map(
@@ -5106,7 +7280,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         }) || [];
         const search = query.trim().toLowerCase();
         const filtered = catalog?.filter(
-          (p) => [p.id, p.name, p.author, ...p.effects.map((e) => e.trigger)].some((v) => v.toLowerCase().includes(search))
+          (p) => [p.id, p.name, p.author, ...p.effects.map((e) => e.trigger)].some(
+            (v) => v.toLowerCase().includes(search)
+          )
         );
         const placeholder = t("搜索包名、作者或触发词", "Search name, author or trigger");
         return h(
@@ -5151,68 +7327,165 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         );
       }
       function create() {
+        const raw = toManifest(form);
+        const active = visual ? serialize(raw) : draft;
+        function change(next) {
+          setForm(next);
+          edit(serialize(toManifest(next)));
+        }
+        function toggle() {
+          const text2 = active || serialize(raw);
+          if (visual) {
+            setDraft(text2);
+          } else if (text2 !== serialize(raw)) {
+            try {
+              if (new TextEncoder().encode(text2).length > MAX_BYTES) throw Error("size");
+              const pack2 = validatePublicPack(JSON.parse(text2));
+              setForm(toForm(pack2));
+              select(0);
+            } catch (e) {
+              setError(reason(e));
+              return;
+            }
+          }
+          setVisual(!visual);
+          setError("");
+          setCopied("");
+        }
+        let pack = submission, problem = "", blocked = "";
+        if (visual) {
+          try {
+            pack = validatePublicPack(raw);
+          } catch (e) {
+            pack = null;
+            problem = !raw.name || !raw.author ? t("填写包名和作者即可导出。", "Enter a name and author to export.") : e.message === "invalid" ? t("检查发布信息、触发词与文案长度。", "Check publishing fields, triggers and captions.") : reason(e);
+          }
+        }
+        if (pack) {
+          try {
+            planInstall(pack, packs, customTrigger);
+          } catch (e) {
+            blocked = reason(e);
+          }
+        }
+        const publicPack = pack && compatibleCopy(pack);
+        const extended = Boolean(pack && pack !== publicPack);
+        const publicJson = publicPack && serialize(publicPack);
+        const url = publicPack && SUBMISSION_URL + "&title=" + encodeURIComponent("[Pack] " + publicPack.name + " v" + publicPack.version);
+        const filled = url + "&manifest=" + encodeURIComponent(publicJson);
+        const compact = filled.length <= 6500;
+        const track = store.getSettings().trackHabits && !settings.quiet;
+        function prepare() {
+          if (!compact) copy(publicPack);
+          if (track) {
+            if (catalog?.some((p) => p.id === publicPack.id && !newer(publicPack.version, p.version))) return;
+            const previous2 = store.getHabits().journal;
+            fingerprint(publicPack).then((mark) => {
+              if (store.getHabits().journal === previous2) store.recordHabit("submission", mark);
+            }).catch(() => {
+            });
+          }
+        }
         return h(
           React.Fragment,
           null,
-          hint(
-            t(
-              "填写自己的 ID、署名和触发词。草稿只保留到关闭面板，请及时下载。",
-              "Use your ID, author and triggers. Download your draft before leaving this panel."
-            )
+          h(
+            "div",
+            { className: "dshg-design-top" },
+            hint(t("草稿仅保留在本面板，记得安装或导出。", "Save or install before leaving this panel.")),
+            button(visual ? t("编辑 JSON", "Edit JSON") : t("可视化编辑", "Visual editor"), toggle)
           ),
-          h("textarea", {
-            ref: editor,
-            className: "dshg-input",
-            value: draft,
-            onChange: (e) => edit(e.target.value),
-            "aria-label": t("彩蛋包 JSON", "Pack JSON"),
-            spellCheck: false,
-            rows: 6,
-            placeholder: t("粘贴 JSON，或使用下方模板", "Paste JSON or use the template below")
-          }),
-          actions(
-            button(t("校验并预览", "Validate and preview"), () => validate(draft), true, {
-              disabled: !draft.trim()
+          visual ? h(Designer, { zh, form, index, select, change, quiet: settings.quiet, play, button }) : h(
+            React.Fragment,
+            null,
+            h("textarea", {
+              ref: editor,
+              className: "dshg-input",
+              value: draft,
+              onChange: (e) => edit(e.target.value),
+              "aria-label": t("彩蛋包 JSON", "Pack JSON"),
+              spellCheck: false,
+              rows: 6
             }),
-            !draft && button(
-              t("使用模板", "Use template"),
-              () => edit(
-                serialize({
-                  ...desk_default2,
-                  id: "example.pack",
-                  name: t("我的彩蛋", "My pack"),
-                  author: "YourName",
-                  effects: [{ trigger: t("小小胜利", "small win"), effect: "firework" }]
-                })
+            actions(
+              button(t("校验并预览", "Validate and preview"), () => validate(draft), true, {
+                disabled: !draft.trim()
+              }),
+              !draft && button(
+                t("使用模板", "Use template"),
+                () => edit(serialize({ ...desk_default2, id: "example.pack", author: "YourName" }))
               )
             )
           ),
           alert(error),
-          submission && card(
-            submission,
-            tag(t("格式通过", "Valid")),
-            effects2(submission),
+          problem && hint(problem),
+          pack && h(
+            React.Fragment,
+            null,
+            !visual && card(pack, tag(t("格式通过", "Valid")), effects2(pack)),
+            blocked && hint(blocked),
             actions(
-              button(t("下载 JSON", "Save JSON"), () => download(submission)),
-              button(t("复制 JSON", "Copy JSON"), copy, true),
+              !blocked && button(
+                previous(pack) ? installLabel(pack) : t("安装到本地", "Install locally"),
+                () => {
+                  if (install(pack))
+                    setCopied(t("已安装，可在「我的彩蛋包」管理。", "Installed. Manage it in My packs."));
+                },
+                true
+              ),
+              button(t("下载 JSON", "Save JSON"), () => download(pack)),
+              button(t("复制 JSON", "Copy JSON"), () => copy(pack))
+            ),
+            h(
+              "details",
+              { className: "dshg-details dshg-publish" },
               h(
-                "a",
-                { target: "_blank", rel: "noopener noreferrer", href: SUBMISSION_URL },
-                t("GitHub 投稿表单 ↗", "GitHub form ↗")
+                "summary",
+                null,
+                t("投稿到 GitHub", "Submit to GitHub"),
+                h("span", { className: "dshg-row-hint" }, t("公开 · 需审核", "Public · reviewed"))
+              ),
+              extended && hint(
+                t(
+                  "为兼容旧版，投稿副本只保留动画或文字印章的首句。本地作品保留全部文案。",
+                  "The current catalog accepts basic effects. This copy keeps animations or the first stamp line, omitting extra captions. Local exports stay complete."
+                )
+              ),
+              extended && effects2(publicPack),
+              hint(
+                t(
+                  "点击后将作品带入 GitHub 公开投稿表单。请核对内容与署名，确认授权后自行提交。",
+                  "Opens the public GitHub form with your pack. Check the contents, confirm rights and submit on GitHub."
+                )
+              ),
+              !compact && hint(
+                t(
+                  "内容较长，打开时将复制 JSON，请手动粘贴。",
+                  "Long pack. Paste the copied JSON into the form."
+                )
+              ),
+              track && hint(
+                t(
+                  "本地记住投稿指纹。审核上架后，手动刷新社区广场解锁印章。",
+                  "A local fingerprint checks for a match on your next Community refresh."
+                )
+              ),
+              actions(
+                h(
+                  "a",
+                  {
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    href: compact ? filled : url,
+                    onClick: prepare
+                  },
+                  extended ? t("带入兼容版投稿 ↗", "Submit compatible copy ↗") : t("GitHub 投稿表单 ↗", "GitHub form ↗")
+                ),
+                extended && button(t("复制兼容版", "Copy compatible JSON"), () => copy(publicPack))
               )
             )
           ),
-          copied && h("p", { className: "dshg-message", role: "status" }, copied),
-          submission && h(
-            "div",
-            { className: "dshg-submit" },
-            hint(
-              t(
-                "将 JSON 粘贴到 GitHub 的 Pack JSON 栏，保留标题前缀 [Pack]，填写名称和版本并确认授权。提交后内容会公开，审核通过后上架。",
-                "Paste into Pack JSON, keep [Pack] in the title, add name and version, and confirm rights. Issues are public. Publication requires approval."
-              )
-            )
-          )
+          copied && h("p", { className: "dshg-message", role: "status" }, copied)
         );
       }
       return h(
@@ -5247,7 +7520,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   }
 
   // package.json
-  var version = "1.8.1";
+  var version = "1.9.0";
 
   // src/settings.js
   function createSettings(React, store) {
@@ -5278,7 +7551,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const triggerTotal = habitTotalTriggers(habits);
       const topTrigger = habitTopTrigger(habits);
       const topHour = habitTopHour(habits);
-      const topName = topTrigger ? topTrigger.name === "personal" ? language === "zh" ? "专属彩蛋" : "Personal delight" : topTrigger.name : "";
+      const topName = topTrigger ? topTrigger.name === "personal" ? language === "zh" ? "专属彩蛋" : "Personal delight" : topTrigger.name === "prompt" ? language === "zh" ? "中文提示词" : "Chinese prompts" : topTrigger.name : "";
       const stats = [
         fillTemplate(copy.visits, { days: habits.daysSeen.length, streak: habitDayStreak(habits) }),
         fillTemplate(copy.actions, { triggers: triggerTotal, clicks: habits.stampClicks })
@@ -5293,7 +7566,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           copy.track,
           settings.quiet ? copy.profileHint + " " + copy.paused : copy.profileHint
         ),
-        resetDone || habits.daysSeen.length || triggerTotal || habits.stampClicks ? h(
+        resetDone || habits.daysSeen.length || triggerTotal || habits.stampClicks || Object.keys(habits.journal.earned).length || habits.journal.pending.length ? h(
           "details",
           { className: "dshg-details" },
           h("summary", null, copy.profile),
@@ -5305,6 +7578,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               className: "dshg-reset",
               onClick: () => {
                 resetHabitStore();
+                store.activity.resetJournalClock();
                 setResetDone(true);
               }
             },
@@ -5408,7 +7682,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             h("span", { className: "dshg-field-label" }, copy.customToneLabel),
             h(
               "div",
-              { className: "dshg-segment dshg-tone-segment", role: "group", "aria-label": copy.customToneLabel },
+              {
+                className: "dshg-segment dshg-tone-segment",
+                role: "group",
+                "aria-label": copy.customToneLabel
+              },
               CUSTOM_TONES.map(
                 (tone) => h(
                   "button",
@@ -5453,7 +7731,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       sessionId,
       useInput,
       useSession,
-      useChat
+      useChat,
+      useSessionStatus
     }) {
       const language = languageOf(locale);
       const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en;
@@ -5466,10 +7745,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const tab = tabs.includes(page) ? page : "layers";
       const focusAfterNavigation = useRef(null);
       const skins = useSkins();
-      const liveMood = useTurn(
-        { sessionId, useInput, useSession, useChat },
-        !settings.quiet && (settings.companion || open && tab === "partner")
-      );
+      const follow = !settings.quiet && (settings.companion || open && tab === "partner");
+      const liveMood = useTurn({ sessionId, useInput, useSession, useChat }, follow);
+      const liveProp = useWorkProp({ sessionId, useSessionStatus, useChat }, follow);
       const buttonRef = useRef(null);
       const dialogRef = useRef(null);
       const previousFocusRef = useRef(null);
@@ -5626,11 +7904,11 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       function content() {
         switch (page) {
           case "partner":
-            return h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow });
+            return h(PartnerPanel, { skins, liveMood, liveProp, settings, language, sessionId, toggleRow });
           case "ticket":
-            return h(Ticket, { settings, language, sessionId, toggleRow });
+            return h(Ticket, { settings, habits, language, sessionId, toggleRow });
           case "packs":
-            return h(PackPanel, { settings, language });
+            return h(PackPanel, { settings, language, skin: skins.active });
           case "mine":
             return h(PersonalEggsPanel, { copy, language, settings, updateSettings: updateDelightSettings });
           case "album":
@@ -5709,6 +7987,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           h(Partner, {
             skin: skins.active,
             liveMood,
+            liveProp,
             key: sessionId,
             sessionId,
             language,
@@ -5860,7 +8139,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 order: 50,
                 label: "Composer trigger delights"
               },
-              (props) => h(ComposerDelights, { ...props, locale: ctx.locale })
+              (props2) => h(ComposerDelights, { ...props2, locale: ctx.locale })
             )
           );
           ctx.slots.inject(
@@ -5872,7 +8151,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 order: 25,
                 label: "Turn seal delights"
               },
-              (props) => h(TurnSeal, { ...props, locale: ctx.locale })
+              (props2) => h(TurnSeal, { ...props2, locale: ctx.locale })
             )
           );
           ctx.slots.inject(
@@ -5884,7 +8163,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 order: 30,
                 label: "Session fortune"
               },
-              (props) => h(SessionFortune, { key: props.sessionId, ...props, locale: ctx.locale })
+              (props2) => h(SessionFortune, { key: props2.sessionId, ...props2, locale: ctx.locale })
             )
           );
           ctx.slots.inject(
@@ -5896,7 +8175,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 order: 70,
                 label: "Delight settings"
               },
-              (props) => h(DelightsSettingsButton, { ...props, locale: ctx.locale })
+              (props2) => h(DelightsSettingsButton, { ...props2, locale: ctx.locale })
             )
           );
           ctx.slots.inject(

@@ -1,3 +1,4 @@
+import { cleanJournal, growthEggs, localDateKey } from './growth.js'
 const PERSONAL_EGGS = [
   {
     id: 'regular',
@@ -83,6 +84,7 @@ const PERSONAL_EGGS = [
     hint: { zh: '触发过又报错了、再改一次和终于好了', en: 'Try 又报错了, 再改一次 and 终于好了' },
     unlocked: (h) => ['bug', 'wrench', 'firework'].every((key) => h.triggers[key] > 0),
   },
+  ...growthEggs,
 ]
 const HABITS_DAYS_LIMIT = 90
 const DEFAULT_HABITS = Object.freeze({
@@ -99,6 +101,7 @@ const DEFAULT_HABITS = Object.freeze({
 function cloneDefaultHabits() {
   return {
     ...DEFAULT_HABITS,
+    journal: cleanJournal(),
     daysSeen: [],
     triggers: {},
     activeHours: Array.from({ length: 24 }, () => 0),
@@ -128,6 +131,7 @@ function sanitizeHabits(raw) {
   return {
     version: 1,
     daysSeen: seen,
+    journal: cleanJournal(value.journal),
     totalVisits: count(value.totalVisits),
     stampClicks: count(value.stampClicks),
     fortuneClicks: count(value.fortuneClicks),
@@ -136,14 +140,6 @@ function sanitizeHabits(raw) {
     triggers,
     activeHours,
   }
-}
-
-function localDateKey(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-')
 }
 
 function habitTotalTriggers(habits) {

@@ -1,3 +1,4 @@
+import { periodReward } from './growth.js'
 import { localDateKey } from './habits.js'
 import { periodStart } from './ledger.js'
 const scopes = ['today', 'session', 'week', 'month']
@@ -12,7 +13,7 @@ function elapsed(ms) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':')
 }
-export function ticketContent(data, language, scope, now, masked) {
+export function ticketContent(data, language, scope, now, masked, habits) {
   const zh = language === 'zh'
   const num = (n) => n.toLocaleString('en-US')
   const pick = (cn, en) => (zh ? cn : en)
@@ -37,7 +38,10 @@ export function ticketContent(data, language, scope, now, masked) {
       pick('完成 / 取消 / 异常', 'Done / Stop / Error'),
       [data.done, data.aborted, data.failed].map(num).join(' / '),
     ],
-    [pick('已上报 Tokens', 'Reported tokens'), data.samples ? num(data.tokens) + (data.missing ? ' *' : '') : '—'],
+    [
+      pick('已上报 Tokens', 'Reported tokens'),
+      data.samples ? num(data.tokens) + (data.missing ? ' *' : '') : '—',
+    ],
     [pick('触发彩蛋', 'Draft effects'), num(data.eggs)],
   ]
   const title =
@@ -50,10 +54,12 @@ export function ticketContent(data, language, scope, now, masked) {
           : data.turns > 0
             ? pick('深海探索者', 'Deep diver')
             : pick('轻装出发', 'Ready to dive')
+  const award = masked || scope === 'session' ? null : periodReward(habits, start, date)
   return {
     header: labels[language][scopes.indexOf(scope)] + pick('下班小票', ' receipt'),
     date: masked ? pick('隐藏明细', 'Private copy') : dateText,
     rows: masked ? rows.map(([title]) => [title, '•••']) : rows,
+    award: award?.name[language],
     title: masked ? pick('辛苦了', 'Nice work') : title,
     note: data.gaps
       ? pick('仅含已观察事件 · 有缺口', 'Partial · events missed')
@@ -134,7 +140,7 @@ export function paintTicket(canvas, model, lang, blue) {
   c.strokeRect(-43, -17, 86, 34)
   c.lineWidth = 0.8
   c.strokeRect(-40, -14, 80, 28)
-  text(zh ? '已 收 工' : 'OFF DUTY', 0, 6, 16, 800, 'center', accent, false, 74)
+  text(model.award || (zh ? '已 收 工' : 'OFF DUTY'), 0, 6, 16, 800, 'center', accent, false, 74)
   c.restore()
   c.fillStyle = ink
   // Decorative pattern only. No identifiers are encoded.
@@ -146,7 +152,7 @@ export function paintTicket(canvas, model, lang, blue) {
   text(model.note, 170, 424, 11, 500, 'center', faded)
 }
 export function createTicket({ createElement: h, useRef, useState, useEffect }, store) {
-  return function Ticket({ sessionId, settings, language, toggleRow }) {
+  return function Ticket({ sessionId, settings, habits, language, toggleRow }) {
     const zh = language === 'zh',
       { ledger } = store.activity
     store.activity.useActivity()
@@ -158,7 +164,14 @@ export function createTicket({ createElement: h, useRef, useState, useEffect }, 
     const canvas = useRef(null)
     const now = new Date()
     const data = ledger.summary(scope, sessionId, now)
-    const model = ticketContent(data, language, scope, now, masked)
+    const model = ticketContent(
+      data,
+      language,
+      scope,
+      now,
+      masked,
+      settings.trackHabits && !settings.quiet ? habits : null,
+    )
     useEffect(() => {
       paintTicket(canvas.current, model, language, blue)
     }, [JSON.stringify(model), language, blue])
@@ -215,7 +228,11 @@ export function createTicket({ createElement: h, useRef, useState, useEffect }, 
           h('input', { type: 'checkbox', checked: masked, onChange: (e) => setMasked(e.target.checked) }),
           zh ? '隐藏明细' : 'Hide figures',
         ),
-        h('button', { type: 'button', className: 'dshg-save', onClick: download }, zh ? '保存 PNG' : 'Save PNG'),
+        h(
+          'button',
+          { type: 'button', className: 'dshg-save', onClick: download },
+          zh ? '保存 PNG' : 'Save PNG',
+        ),
       ),
       h(
         'div',
@@ -223,11 +240,23 @@ export function createTicket({ createElement: h, useRef, useState, useEffect }, 
         h('canvas', {
           ref: canvas,
           role: 'img',
-          'aria-label': [model.header, model.date, ...model.rows.map((r) => r.join(' ')), model.title].join(' · '),
+          'aria-label': [
+            model.header,
+            model.date,
+            ...model.rows.map((r) => r.join(' ')),
+            model.title,
+            model.award,
+          ]
+            .filter(Boolean)
+            .join(' · '),
         }),
       ),
       !ledger.isPersistent() &&
-        h('p', { role: 'alert' }, zh ? '本地写入失败，本次仅保留在内存。' : 'Storage unavailable. Memory only.'),
+        h(
+          'p',
+          { role: 'alert' },
+          zh ? '本地写入失败，本次仅保留在内存。' : 'Storage unavailable. Memory only.',
+        ),
       h(
         'details',
         {

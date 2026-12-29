@@ -1,14 +1,30 @@
 # Interaction delights
 
-Community plugin for DeepSeek Harness Web and Desktop · **v1.8.1** · [中文](README.md) · [MIT code](LICENSE)
+Community plugin for DeepSeek Harness Web and Desktop · **v1.9.0** · [中文](README.md) · [MIT code](LICENSE)
 
 <img src="docs/whale-poses.png" width="496" alt="Six Star whale poses for idle, typing, thinking, done, error and sleep">
 
 [Watch the v1.5.0 stamp and creator pack demo](docs/demo.mp4)
 
+## New in 1.9.0
+
+Under **Packs → My packs → Chinese prompts and skits**, preview or disable the built-in stickers. Try 继续 by itself, or start a short request with 帮我写. After a 350 ms pause the sticker appears locally. Personal triggers and packs take priority. The list draws on a sample of 7,823 Chinese-containing user messages from [WildChat-Chinese](https://huggingface.co/datasets/benchang1110/WildChat-Chinese) plus curated variants. The sample covers only GPT-3.5 and GPT-4 conversations, with no user deduplication. It cannot represent all Chinese prompts or DSH usage. See the [WildChat paper](https://arxiv.org/abs/2405.01470).
+
+**Packs → My packs → Original skits** has 10 stories with 44 scenes and 12 standalone coding jokes. Star whale takes the stage by default. Applied single images and six-pose sheets work here too. Pick a title to preview a scene with your current buddy. Click it again to advance. **Play all** runs a story once from the first scene. Stop it, replay a scene or leave the panel at any time. Previews keep your saved skin, draft progression and counters intact.
+
+Type 你来做，你来做！ and pause to see scene two without sending. Repeated phrases can touch or use spaces and punctuation. Each pause plays one scene, stopping at the finale within a single draft. Clear and retype within 90 seconds to continue. Each scene has its own cooldown. Switching sessions or triggering another group resets the story.
+
+Try 你来做 to take the keyboard back. Start a request with 等一下, 我是说 or 说人话, or end one with 你懂我意思吗, 你懂我意思么 or 我自己找吧. The original 你确定吗, 最后改一次, 继续 and 深度思考 stories also support repeats. A full 怎么又报错了 triggers a skit while 又报错了 keeps its original effect.
+
+**Buddy → Appearance** adds six accessories. Select Original to clear an accessory. Single images use a corner badge and sheets use fixed anchors. Try 喵 or 汪 for a temporary outfit. Activities and approval prompts have priority. Skin files stay untouched.
+
+Drag the buddy to reposition it. Preview seven props under Buddy. Search, edits, approval, questions, agent reports and errors have separate cues. Ten seconds of thinking brings up a formula. A tool result cannot end a turn.
+
+In General → Stamps, enable habit tracking for the whale diary. Earn six dated stamps for night work, five consecutive coffee days, three simultaneous helpers, recovering from a tool error, 100 fishing breaks or publishing a pack. Dated receipts feature a new stamp unless masked. Local data includes unlock dates, the last coffee date, its streak and up to eight submission fingerprints. On manual Community refresh, an exact manifest match earns the publishing stamp. This is a local keepsake without account verification.
+
 ## Install
 
-[Download the ZIP](https://github.com/SulerPociato/dsh-interaction-delights/archive/refs/heads/main.zip) and extract it. In DSH, choose **Plugins → Add plugin** and select the directory containing `package.json`. The client bundle is ready to use. To upgrade a linked directory, back it up, update the files in place and reopen DSH after saving your work. Verify the version in Delight settings.
+Download the plugin ZIP from [GitHub Releases](https://github.com/SulerPociato/dsh-interaction-delights/releases/latest) and extract it. In DSH, choose **Plugins → Add plugin** and select the directory containing `package.json`. The client bundle is ready to use. To upgrade a linked directory, back it up, update the files in place and reopen DSH after saving your work. Verify the version in Delight settings.
 
 ## Choose your companion
 
@@ -23,7 +39,7 @@ Use PNG, WebP or JPEG up to 8 MB and 4096 px per side. A transparent background 
 
 Open **Packs → Community** and select **Load community packs**. Search by author, name or trigger. Expand **Preview**, click a trigger to play the effect, then install. **Check for updates** puts newer versions first. Updating preserves disabled packs. Local import and export still work offline.
 
-In **Create**, edit a template, validate, preview and download a backup. Copy the JSON into the [GitHub form](https://github.com/SulerPociato/dsh-interaction-delights/issues/new?template=pack.yml). Submissions are public and require both automated checks and owner approval. See the [guide](CONTRIBUTING.md).
+In **Create**, use the visual editor or JSON. Set a trigger, effect, color and up to six random lines of 12 characters per effect. Preview locally, install or save before leaving Packs. Local exports keep all captions in 1.9.0. To keep the catalog readable by 1.8 clients, GitHub submissions use a compatible copy with only the animation or first stamp line. Opening the link sends the pack to GitHub by URL or copies a long manifest for manual pasting. Submitting the form makes the Issue public.
 
 ## Explore
 

@@ -1,3 +1,6 @@
+import { createCostume } from './costumes.js'
+import { createReactions } from './reactions.js'
+import { createProp } from './props.js'
 import { createWhale } from './whale.js'
 import { useSkinUrl } from './skins.js'
 
@@ -17,7 +20,10 @@ const palettes = { blue: ['#3382e9', '#9fdcff'], mint: ['#168a76', '#92efcc'], l
 
 export function createActor(React) {
   const { createElement: h } = React
+  const Costume = createCostume(h)
+  const reaction = createReactions(h)
   const Whale = createWhale(React)
+  const Prop = createProp(React)
   function Effects({ mood }) {
     const path = (d, attrs) => h('path', { d, ...attrs })
     const pop = (x, y, speed, i, child) =>
@@ -26,7 +32,10 @@ export function createActor(React) {
         { key: i, transform: 'translate(' + x + ' ' + y + ')' },
         h(
           'g',
-          { className: 'dshw-pop', style: { animationDuration: speed + 's', animationDelay: -0.29 * i + 's' } },
+          {
+            className: 'dshw-pop',
+            style: { animationDuration: speed + 's', animationDelay: -0.29 * i + 's' },
+          },
           child,
         ),
       )
@@ -67,7 +76,9 @@ export function createActor(React) {
           'g',
           null,
           path('M68 4q-6 0 -6 6v4q0 5 6 5h4l-1 5 7-5h14q6 0 6-6v-3q0-6-6-6Z', { fill: '#fff' }),
-          [0, 1, 2].map((i) => pop(72 + 8 * i, 12, mood === 'typing' ? 0.68 : 1.45, i, dot(1.65, 'currentColor'))),
+          [0, 1, 2].map((i) =>
+            pop(72 + 8 * i, 12, mood === 'typing' ? 0.68 : 1.45, i, dot(1.65, 'currentColor')),
+          ),
         )
       case 'tool':
         return h(
@@ -113,13 +124,35 @@ export function createActor(React) {
         return [pop(88, 20, 2.8, 1, dot(4.2, 'var(--aura)')), pop(82, 10, 3.3, 2, dot(2.1, 'white'))]
     }
   }
-  return function Actor({ mood, color, skin }) {
+  return function Actor({ mood, color, skin, prop, outfit, cue }) {
     const url = useSkinUrl(React, skin?.blob)
-    const frame = frames[mood] ?? 0
+    const pose = cue
+      ? cue.motion === 'study'
+        ? 'typing'
+        : 'idle'
+      : prop === 'glasses' || prop === 'lens'
+        ? 'tool'
+        : prop === 'approval' || prop === 'ask'
+          ? 'thinking'
+          : mood
+    const frame = frames[pose] ?? 0
+    const extra = cue && reaction(cue.motion, true)
+    const wear = !prop && ['idle', 'typing', 'wave'].includes(pose) ? cue?.wear || outfit : null
+    const accessory =
+      wear && wear !== 'none'
+        ? h(Costume, { kind: wear, layout: url && skin.layout, typing: pose === 'typing' })
+        : null
+    const specs = prop === 'glasses' && !url
     const [ink, aura] = palettes[color] || palettes.blue
     return h(
       'span',
-      { className: 'dshw-figure', style: { color: ink, '--aura': aura }, 'aria-hidden': true },
+      {
+        key: cue?.serial,
+        className: 'dshw-figure',
+        'data-skit': cue?.motion,
+        style: { color: ink, '--aura': aura },
+        'aria-hidden': true,
+      },
       url
         ? h('span', {
             className: 'dshw-sprite',
@@ -130,7 +163,7 @@ export function createActor(React) {
                 skin.layout === 'single' ? 'center' : (frame % 3) * 50 + '% ' + (frame >= 3 ? 100 : 0) + '%',
             },
           })
-        : h(Whale, { mood }),
+        : h(Whale, { mood: pose, glasses: specs ? h(Prop, { kind: prop }) : accessory }),
       h(
         'svg',
         {
@@ -142,7 +175,21 @@ export function createActor(React) {
           strokeLinejoin: 'round',
           strokeLinecap: 'round',
         },
-        h(Effects, { mood }),
+        prop
+          ? specs
+            ? null
+            : h(Prop, { kind: prop, skin: url && skin.layout })
+          : extra || h(Effects, { mood: pose }),
+        url ? accessory : null,
+        cue?.motion === 'hide'
+          ? h(
+              'g',
+              { stroke: '#523a29', strokeWidth: 2.4 },
+              h('path', { d: 'M15 48 H85 V95 H15Z', fill: '#dfa76a' }),
+              h('path', { d: 'M15 48H85L96 63H59L50 48L41 63H4Z', fill: '#ffd594' }),
+              h('path', { d: 'M38 78l4-4 4 4m-4-4v11m8-7 4-4 4 4m-4-4v11' }),
+            )
+          : null,
       ),
     )
   }

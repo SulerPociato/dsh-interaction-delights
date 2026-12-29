@@ -1,3 +1,5 @@
+import { outfits, idleCue } from './skits.js'
+import { props, propLabel, pickProp } from './props.js'
 import { createSkinPicker } from './skins.js'
 import { presentation, rehearsal, createCrew } from './crew.js'
 import { createActor } from './actor.js'
@@ -46,22 +48,45 @@ export function createCompanion(React, store) {
   const Crew = createCrew(React),
     Actor = createActor(React)
   const { activity, updateDelightSettings: update } = store
+  function useLongThought(mood, live) {
+    const [long, setLong] = useState(false)
+    useEffect(() => {
+      setLong(false)
+      if (mood !== 'thinking' || live) return
+      const timer = setTimeout(() => setLong(true), 10000)
+      return () => clearTimeout(timer)
+    }, [mood, live])
+    return long
+  }
   function sceneText(mood, members, lang) {
     if (!members.length) return moods[lang][mood]
     const zh = lang === 'zh'
     const n = members.filter((m) => !m.outcome || m.outcome === 'start').length
     const result = [n ? (zh ? n + ' 位协作中' : n + ' working') : '']
     for (const [outcome, word] of Object.entries(
-      zh ? { done: '完成', fail: '异常', cancel: '取消' } : { done: 'done', fail: 'failed', cancel: 'stopped' },
+      zh
+        ? { done: '完成', fail: '异常', cancel: '取消' }
+        : { done: 'done', fail: 'failed', cancel: 'stopped' },
     )) {
       const count = members.filter((m) => m.outcome === outcome).length
       if (count) result.push(count + ' ' + word)
     }
     return result.filter(Boolean).join(' · ')
   }
-  function Partner({ skin, liveMood, sessionId, settings, openPage, useInput, buttonRef, mobile, language }) {
+  function Partner({
+    skin,
+    liveMood,
+    liveProp,
+    sessionId,
+    settings,
+    openPage,
+    useInput,
+    buttonRef,
+    mobile,
+    language,
+  }) {
     const zh = language === 'zh'
-    const { snapshot, checkOut, promptTime } = activity.useActivity()
+    const { snapshot, checkOut, promptTime, cue } = activity.useActivity()
     const revision = useInput((s) => s?.draftRev ?? s?.draft?.length ?? 0)
     const [typing, setTyping] = useState(false),
       [sleep, setSleep] = useState(false),
@@ -73,9 +98,15 @@ export function createCompanion(React, store) {
       settings.whaleSize
     ]
     const [xy, setXY] = useState(() => dock(buttonRef.current, settings.whalePosition, size))
+    const [carried, setCarried] = useState(false)
     const drag = useRef(null),
       suppress = useRef(false)
-    const offer = driver === 'idle' && !!promptTime && checkOut === sessionId && Date.now() - promptTime < 10000
+    const offer =
+      driver === 'idle' &&
+      !liveProp &&
+      !!promptTime &&
+      checkOut === sessionId &&
+      Date.now() - promptTime < 10000
     useEffect(() => {
       if (!promptTime) return
       const timer = setTimeout(() => refresh(Date.now()), Math.max(0, 10020 - (Date.now() - promptTime)))
@@ -122,6 +153,7 @@ export function createCompanion(React, store) {
       const p = drag.current
       if (!p || p.id !== e.pointerId) return
       if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 5 && !suppress.current) return
+      if (!suppress.current) setCarried(true)
       suppress.current = true
       const next = [
         clamp(p.xy[0] + e.clientX - p.x, window.innerWidth - size),
@@ -134,13 +166,16 @@ export function createCompanion(React, store) {
       const p = drag.current
       if (!p || p.id !== e.pointerId) return
       drag.current = null
+      setCarried(false)
       if (!p?.pending) return
-      if (e.type === 'pointercancel') {
+      if (e.type !== 'pointerup') {
         setXY(p.xy)
         return
       }
       update({
-        whalePosition: [p.pending[0] / (window.innerWidth - size), p.pending[1] / (window.innerHeight - size)],
+        whalePosition: p.pending.map((v, i) =>
+          Math.min(1, v / Math.max(1, (i ? window.innerHeight : window.innerWidth) - size)),
+        ),
       })
     }
     const mood = offer
@@ -156,7 +191,12 @@ export function createCompanion(React, store) {
               : sleep
                 ? 'sleep'
                 : 'idle'
-    const title = sceneText(mood, members, language)
+    const prop = pickProp(mood, liveProp, members, snapshot, sessionId, useLongThought(mood, liveProp))
+    const acting =
+      !offer && !carried ? idleCue(cue, sessionId, settings, driver, liveProp || prop, members) : null
+    const waiting = prop === 'approval' || prop === 'ask'
+    const title =
+      (waiting || !members.length) && prop ? propLabel(prop, zh) : sceneText(mood, members, language)
     const left = xy[0] > (window.innerWidth - size) / 2
     const space = left ? xy[0] : window.innerWidth - xy[0] - size
     return h(
@@ -170,6 +210,7 @@ export function createCompanion(React, store) {
           top: xy[1],
           '--available': Math.max(0, space - 5) + 'px',
         },
+        'data-carried': carried,
         'data-side': left ? 'left' : 'right',
         'data-mood': mood,
       },
@@ -181,7 +222,7 @@ export function createCompanion(React, store) {
           title: title + (zh ? ' · 拖动换位置' : ' · Drag to move'),
           'aria-label': zh ? '打开伙伴面板' : 'Open buddy',
           onPointerDown: (e) => {
-            if (e.button !== 0 || !e.isPrimary) return
+            if (e.button !== 0 || !e.isPrimary || drag.current) return
             drag.current = { x: e.clientX, y: e.clientY, xy, id: e.pointerId }
             suppress.current = false
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -189,6 +230,8 @@ export function createCompanion(React, store) {
           onPointerMove: move,
           onPointerUp: release,
           onPointerCancel: release,
+          onLostPointerCapture: release,
+          onDragStart: (e) => e.preventDefault(),
           onPointerEnter: () => setWave(true),
           onPointerLeave: () => setWave(false),
           onClick: (e) => {
@@ -200,7 +243,7 @@ export function createCompanion(React, store) {
             else openPage('partner')
           },
         },
-        h(Actor, { mood, skin, color: settings.whaleColor }),
+        h(Actor, { mood, prop, skin, cue: acting, outfit: settings.outfit, color: settings.whaleColor }),
       ),
       offer
         ? h(
@@ -215,12 +258,12 @@ export function createCompanion(React, store) {
               h(Crew, { members, language }),
               h('span', { className: 'dshw-count', role: 'status' }, title),
             )
-          : !['idle', 'typing', 'wave', 'sleep'].includes(mood)
+          : prop || !['idle', 'typing', 'wave', 'sleep'].includes(mood)
             ? h('span', { className: 'dshw-state' }, title)
             : null,
     )
   }
-  function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow }) {
+  function PartnerPanel({ skins, liveMood, liveProp, sessionId, settings, language, toggleRow }) {
     const zh = language === 'zh'
     const { snapshot } = activity.useActivity()
     const [start, setStart] = useState(null),
@@ -238,11 +281,21 @@ export function createCompanion(React, store) {
     }, [start])
     const preview = start !== null ? rehearsal(elapsed) : null
     const live = presentation(snapshot, sessionId, Date.now(), settings, liveMood)
+    const manual = props[pose]
     const members = preview ? preview.members : pose ? [] : live.members
     const mood = preview
       ? preview.mood
-      : pose ||
-        (live.mood === 'idle' && members.some((m) => !m.outcome || m.outcome === 'start') ? 'thinking' : live.mood)
+      : manual?.[2] ||
+        pose ||
+        (live.mood === 'idle' && members.some((m) => !m.outcome || m.outcome === 'start')
+          ? 'thinking'
+          : live.mood)
+    const long = useLongThought(mood, liveProp)
+    const prop = manual
+      ? pose
+      : pose || (settings.quiet && !preview)
+        ? null
+        : pickProp(mood, preview ? null : liveProp, members, preview ? null : snapshot, sessionId, long)
     return h(
       'section',
       { className: 'dshw-options' },
@@ -258,9 +311,19 @@ export function createCompanion(React, store) {
           'div',
           { className: 'dshw-cast' },
           members.length ? h(Crew, { members, language }) : null,
-          h(Actor, { mood, skin: draft || skins.active, color: settings.whaleColor }),
+          h(Actor, {
+            mood,
+            prop,
+            skin: draft || skins.active,
+            outfit: settings.outfit,
+            color: settings.whaleColor,
+          }),
         ),
-        h('div', { className: 'dshw-caption', 'aria-live': 'polite' }, sceneText(mood, members, language)),
+        h(
+          'div',
+          { className: 'dshw-caption', 'aria-live': 'polite' },
+          prop && !members.length ? propLabel(prop, zh) : sceneText(mood, members, language),
+        ),
       ),
       h(
         'details',
@@ -277,12 +340,12 @@ export function createCompanion(React, store) {
           'summary',
           null,
           zh ? '动作预览' : 'Preview poses',
-          h('span', { className: 'dshg-row-hint' }, zh ? '六种动作与多 Agent 协作' : 'Six poses and teamwork'),
+          h('span', { className: 'dshg-row-hint' }, zh ? '动作、道具与协作' : 'Poses, props and teamwork'),
         ),
         h(
           'div',
           { className: 'dshw-poses' },
-          ['idle', 'typing', 'thinking', 'fail', 'done', 'sleep'].map((id) =>
+          ['idle', 'typing', 'thinking', 'fail', 'done', 'sleep', ...Object.keys(props)].map((id) =>
             h(
               'button',
               {
@@ -295,7 +358,7 @@ export function createCompanion(React, store) {
                   setPose(pose === id ? null : id)
                 },
               },
-              moods[language][id],
+              propLabel(id, zh) || moods[language][id],
             ),
           ),
         ),
@@ -334,7 +397,32 @@ export function createCompanion(React, store) {
           'summary',
           null,
           zh ? '伙伴外观' : 'Appearance',
-          h('span', { className: 'dshg-row-hint' }, zh ? '换图、大小与光晕' : 'Image, size and glow'),
+          h('span', { className: 'dshg-row-hint' }, zh ? '换图、装扮与大小' : 'Image, outfits and size'),
+        ),
+        h(
+          'div',
+          { className: 'dshw-poses dshw-outfits', role: 'group', 'aria-label': zh ? '装扮' : 'Outfits' },
+          Object.entries(outfits).map(([id, labels]) =>
+            h(
+              'button',
+              {
+                key: id,
+                type: 'button',
+                className: 'dshg-reset',
+                'aria-pressed': id === settings.outfit,
+                onClick: (event) => {
+                  setStart(null)
+                  setPose('idle')
+                  update({ outfit: id })
+                  event.currentTarget
+                    .closest('.dshw-options')
+                    ?.querySelector('.dshw-stage')
+                    ?.scrollIntoView({ block: 'nearest' })
+                },
+              },
+              labels[zh ? 0 : 1],
+            ),
+          ),
         ),
         h(SkinPicker, { zh, skins, draft, setDraft }),
         h(

@@ -1,8 +1,10 @@
+import { createPromptArt } from './prompt-art.js'
 import { CHINESE } from './triggers.js'
 import { createDeskArt } from './desk-art.js'
 const DURATION_MS = 700
 export function createEffects({ createElement: h, Fragment }) {
   const DeskArt = createDeskArt(h)
+  const PromptArt = createPromptArt(h)
   const BUG_SVG = `
     <svg viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <g class="dshc-legs dshc-legs-b" fill="none" stroke="#5a1c2e" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
@@ -619,7 +621,10 @@ export function createEffects({ createElement: h, Fragment }) {
     const beside = line.right + width + 12 < window.innerWidth
     const anchor = beside
       ? { x: line.right + width / 2 + 8, top: line.top + 1.9 * unit }
-      : { x: Math.min(window.innerWidth - width / 2, line.left + line.width / 2), top: line.top }
+      : {
+          x: Math.max(width / 2, Math.min(window.innerWidth - width / 2, line.left + line.width / 2)),
+          top: line.top,
+        }
     return h(
       Fragment,
       null,
@@ -649,7 +654,8 @@ export function createEffects({ createElement: h, Fragment }) {
 
   function BurstView({ burst }) {
     let content
-    if (Object.values(CHINESE).includes(burst.kind)) content = h(DeskArt, { burst })
+    if (burst.kind === 'prompt') content = h(PromptArt, { burst })
+    else if (Object.values(CHINESE).includes(burst.kind)) content = h(DeskArt, { burst })
     else if (burst.kind === 'swarm') content = h(SwarmEffect, { burst })
     else if (burst.kind === 'zerg') content = h(ZergEffect, { burst })
     else if (burst.kind === 'tokens') content = h(TokensEffect, { burst })
@@ -669,6 +675,7 @@ export function createEffects({ createElement: h, Fragment }) {
         style: { fontSize: burst.unit + 'px', '--dshc-duration': (burst.duration || DURATION_MS) + 'ms' },
       },
       content,
+      burst.stamp && burst.kind !== 'personal' ? h(PersonalEffect, { burst }) : null,
     )
   }
   return BurstView

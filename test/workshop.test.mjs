@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CATALOG_BYTES, fetchCatalog, parseCatalog, planInstall, validatePublicPack } from '../src/catalog.js'
 import { parsePack } from '../src/packs.js'
+import { compatibleCopy } from '../src/designer.js'
 import { checkFiles, publication } from '../scripts/workshop.mjs'
 import { approval, parseIssue, review } from '../scripts/review.mjs'
 
@@ -40,6 +41,19 @@ test('Public policy is stricter than local import, including license, path and v
   ]) {
     assert.throws(() => validatePublicPack({ ...sample, ...extra }))
   }
+})
+
+test('The shared catalog accepts the 1.8 copy and leaves local captions intact', () => {
+  const local = {
+    ...sample,
+    effects: [{ ...sample.effects[0], tone: 'blue', captions: ['One', 'Two'] }],
+  }
+  assert.deepEqual(parsePack(local), local)
+  assert.throws(() => publication(state, local, 123), /captions/)
+  const { files } = publication(state, compatibleCopy(local), 123)
+  const packs = parseCatalog(JSON.parse(files['community/index.json']))
+  assert.deepEqual(packs.find((pack) => pack.id === local.id), sample)
+  assert.deepEqual(local.effects[0].captions, ['One', 'Two'])
 })
 
 test('Catalog validates all manifests and trigger conflicts beyond the 8 installed slots', () => {

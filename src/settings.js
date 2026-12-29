@@ -1,5 +1,5 @@
 import { createUseSkins } from './skins.js'
-import { createUseTurn } from './turn.js'
+import { createUseTurn, useWorkProp } from './turn.js'
 import { createTicket } from './ticket.js'
 import { createCompanion } from './companion.js'
 import { createGallery } from './gallery.js'
@@ -54,7 +54,11 @@ export function createSettings(React, store) {
         ? language === 'zh'
           ? '专属彩蛋'
           : 'Personal delight'
-        : topTrigger.name
+        : topTrigger.name === 'prompt'
+          ? language === 'zh'
+            ? '中文提示词'
+            : 'Chinese prompts'
+          : topTrigger.name
       : ''
     const stats = [
       fillTemplate(copy.visits, { days: habits.daysSeen.length, streak: habitDayStreak(habits) }),
@@ -71,7 +75,12 @@ export function createSettings(React, store) {
         copy.track,
         settings.quiet ? copy.profileHint + ' ' + copy.paused : copy.profileHint,
       ),
-      resetDone || habits.daysSeen.length || triggerTotal || habits.stampClicks
+      resetDone ||
+        habits.daysSeen.length ||
+        triggerTotal ||
+        habits.stampClicks ||
+        Object.keys(habits.journal.earned).length ||
+        habits.journal.pending.length
         ? h(
             'details',
             { className: 'dshg-details' },
@@ -84,6 +93,7 @@ export function createSettings(React, store) {
                 className: 'dshg-reset',
                 onClick: () => {
                   resetHabitStore()
+                  store.activity.resetJournalClock()
                   setResetDone(true)
                 },
               },
@@ -199,7 +209,11 @@ export function createSettings(React, store) {
           h('span', { className: 'dshg-field-label' }, copy.customToneLabel),
           h(
             'div',
-            { className: 'dshg-segment dshg-tone-segment', role: 'group', 'aria-label': copy.customToneLabel },
+            {
+              className: 'dshg-segment dshg-tone-segment',
+              role: 'group',
+              'aria-label': copy.customToneLabel,
+            },
             CUSTOM_TONES.map((tone) =>
               h(
                 'button',
@@ -248,6 +262,7 @@ export function createSettings(React, store) {
     useInput,
     useSession,
     useChat,
+    useSessionStatus,
   }) {
     const language = languageOf(locale)
     const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en
@@ -260,10 +275,9 @@ export function createSettings(React, store) {
     const tab = tabs.includes(page) ? page : 'layers'
     const focusAfterNavigation = useRef(null)
     const skins = useSkins()
-    const liveMood = useTurn(
-      { sessionId, useInput, useSession, useChat },
-      !settings.quiet && (settings.companion || (open && tab === 'partner')),
-    )
+    const follow = !settings.quiet && (settings.companion || (open && tab === 'partner'))
+    const liveMood = useTurn({ sessionId, useInput, useSession, useChat }, follow)
+    const liveProp = useWorkProp({ sessionId, useSessionStatus, useChat }, follow)
     const buttonRef = useRef(null)
     const dialogRef = useRef(null)
     const previousFocusRef = useRef(null)
@@ -434,11 +448,11 @@ export function createSettings(React, store) {
     function content() {
       switch (page) {
         case 'partner':
-          return h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow })
+          return h(PartnerPanel, { skins, liveMood, liveProp, settings, language, sessionId, toggleRow })
         case 'ticket':
-          return h(Ticket, { settings, language, sessionId, toggleRow })
+          return h(Ticket, { settings, habits, language, sessionId, toggleRow })
         case 'packs':
-          return h(PackPanel, { settings, language })
+          return h(PackPanel, { settings, language, skin: skins.active })
         case 'mine':
           return h(PersonalEggsPanel, { copy, language, settings, updateSettings: updateDelightSettings })
         case 'album':
@@ -519,6 +533,7 @@ export function createSettings(React, store) {
             h(Partner, {
               skin: skins.active,
               liveMood,
+              liveProp,
               key: sessionId,
               sessionId,
               language,
@@ -578,7 +593,8 @@ export function createSettings(React, store) {
                       const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]
                       openPage(next)
                       window.setTimeout(() => {
-                        const target = dialogRef.current && dialogRef.current.querySelector('#dshg-tab-' + next)
+                        const target =
+                          dialogRef.current && dialogRef.current.querySelector('#dshg-tab-' + next)
                         if (target && typeof target.focus === 'function') target.focus()
                       }, 0)
                     },

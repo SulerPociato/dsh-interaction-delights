@@ -268,3 +268,102 @@ body[data-ds-dark-theme] .dshg-panel {
 .dshg-panel .dshw-ticket .dshg-details {
   margin-top: 2px;
 }
+
+.dshg-journal {
+  margin-bottom: 18px;
+}
+.dshg-journal p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.dshg-night {
+  position: relative;
+  background: linear-gradient(110deg, #142e64, #206992);
+  color: #fff;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+.dshg-night svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 46%;
+  max-height: 100%;
+}
+.dshg-night strong {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.dshg-night span {
+  font-size: 12px;
+  color: #cbeafa;
+}
+.dshg-journal .dshg-egg {
+  position: relative;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dshg-journal .dshg-egg:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.dshg-journal .dshg-egg .dshg-card-head {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.dshg-journal .dshg-egg-hint {
+  min-height: 2.6em;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.dshg-journal-count {
+  position: absolute;
+  right: 9px;
+  top: 38px;
+  color: var(--g-blue);
+  font:
+    600 11px ui-monospace,
+    monospace;
+}
+.dshg-award {
+  pointer-events: none;
+  position: fixed;
+  left: 50%;
+  top: 10%;
+  transform: translateX(-50%);
+  z-index: 10500;
+  box-shadow: 0 6px 26px #12335633;
+  color: #fff5c9;
+  background: linear-gradient(110deg, #142e64, #206992);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 10px 20px;
+  border-radius: 24px;
+  max-width: 83vw;
+}
+@media (max-width: 365px) {
+  .dshg-journal .dshg-eggs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dshg-panel[data-page='partner']:has(.dshw-demo[open]) {
+  height: min(660px, calc(100dvh - 24px));
+}
+.dshg-panel[data-page='album'],
+.dshg-panel[data-page='packs']:has(.dshg-design) {
+  height: min(784px, calc(100dvh - 24px));
+}
+.dshg-panel .dshg-journal .dshg-egg[data-equipped='true'] {
+  border: 1px solid var(--g-blue);
+  box-shadow: 0 0 0 1px var(--g-blue);
+  background: color-mix(in srgb, var(--g-blue) 4%, transparent);
+}
+.dshg-panel .dshg-journal .dshg-egg:disabled {
+  color: var(--g-secondary);
+}

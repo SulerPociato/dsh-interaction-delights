@@ -1,0 +1,134 @@
+.dshp-sticker small {
+  flex: none;
+  opacity: 0.72;
+  font: 600 10px/1.2 system-ui;
+}
+.dshw-outfits {
+  margin: 8px 0 12px;
+}
+.dshw-figure[data-skit] {
+  transform-origin: 50% 78%;
+  animation: dshw-tilt 1.7s ease-in-out;
+}
+.dshw-figure[data-skit='roll'] {
+  transform-origin: center;
+  animation: dshw-roll 1.3s cubic-bezier(0.54, -0.08, 0.38, 1.1);
+}
+.dshw-figure[data-skit='nod'],
+.dshw-figure[data-skit='study'] {
+  animation: dshw-nod 0.42s ease 3;
+}
+.dshw-figure[data-skit='shiver'],
+.dshw-figure[data-skit='polish'] {
+  animation: dshw-shiver 0.21s ease-in-out 7;
+}
+.dshw-figure[data-skit='duck'],
+.dshw-figure[data-skit='hideTool'] {
+  animation: dshw-duck 1.9s ease-in-out;
+}
+.dshw-figure[data-skit='hide'] {
+  animation: dshw-duck 2.35s ease-in-out;
+}
+.dshw-figure[data-skit='quit'],
+.dshw-figure[data-skit='rush'] {
+  animation: dshw-dash 1.9s ease-in-out;
+}
+.dshw-figure[data-skit='rock'],
+.dshw-figure[data-skit='fish'] {
+  animation: dshw-rock 0.95s ease-in-out 2;
+}
+.dshw-figure[data-skit='dive'] {
+  animation: dshw-dive 2s ease-in-out;
+}
+.dshw-figure[data-skit='surface'] {
+  animation: dshw-dive 2s ease-in-out reverse;
+}
+.dshw-figure[data-skit='launch'],
+.dshw-figure[data-skit='hands'] {
+  animation: dshw-jet 1.5s ease;
+}
+.dshw-figure[data-skit='echo'] {
+  animation: dshw-echo 2.2s ease;
+}
+@keyframes dshw-roll {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes dshw-nod {
+  48% {
+    transform: scale(1.02, 0.85) rotate(4deg);
+  }
+}
+@keyframes dshw-tilt {
+  25%,
+  70% {
+    transform: rotate(-15deg);
+  }
+  40% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes dshw-rock {
+  25% {
+    transform: translateY(-6%) rotate(9deg);
+  }
+  75% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes dshw-shiver {
+  25% {
+    transform: translateX(4%) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-4%) rotate(-3deg);
+  }
+}
+@keyframes dshw-duck {
+  18%,
+  80% {
+    transform: translateY(8%) scale(0.95, 0.8);
+  }
+}
+@keyframes dshw-dash {
+  20% {
+    transform: rotate(8deg);
+  }
+  50%,
+  68% {
+    transform: translate(-40%, -8%) rotate(-16deg) scale(0.82);
+  }
+}
+@keyframes dshw-dive {
+  20% {
+    transform: translateY(-10%) rotate(-6deg);
+  }
+  50%,
+  76% {
+    transform: translateY(11%) rotate(6deg) scale(0.79);
+  }
+}
+@keyframes dshw-jet {
+  18% {
+    transform: scale(1.05, 0.78);
+  }
+  42% {
+    transform: translateY(-46%) scale(0.94, 1.06);
+  }
+  75% {
+    transform: scale(1.05, 0.9);
+  }
+}
+@keyframes dshw-echo {
+  32%,
+  70% {
+    filter: drop-shadow(-17px 1px 0 #3399ff75) drop-shadow(18px -2px 0 #9168e591);
+    transform: scale(0.84);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dshw-figure[data-skit] {
+    animation: none !important;
+  }
+}

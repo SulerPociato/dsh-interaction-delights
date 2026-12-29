@@ -1,3 +1,4 @@
+import { growthEggs, coffeeProgress } from './growth.js'
 import { PERSONAL_EGGS, unlockedPersonalEggs, resolvePersonalEgg } from './habits.js'
 import { stampKeyForReply, STAMP_TONES, TURN_STAMP_WORDS } from './stamps.js'
 
@@ -8,12 +9,31 @@ export function createGallery({ createElement: h, useState }, { updateDelightSet
     const stamp = stampKeyForReply(sample.trim(), 0)
     const unlocked = unlockedPersonalEggs(habits)
     const active = resolvePersonalEgg(settings, habits)
+    const earned = habits.journal.earned
+    const dated = growthEggs.slice().sort((a, b) => (earned[b.id] || '').localeCompare(earned[a.id] || ''))
+    const count = dated.filter((egg) => earned[egg.id]).length
     const card = (egg) => {
       const found = unlocked.includes(egg)
       const equipped = active === egg
       const hidden = !found && egg.rarity === 'secret'
       const name = hidden ? (zh ? '隐藏成就' : 'Secret stamp') : egg.name[language]
-      const hint = hidden ? (zh ? '试试组合触发词' : 'Try a combination') : egg.hint[language]
+      const hint =
+        hidden && !growthEggs.includes(egg)
+          ? zh
+            ? '试试组合触发词'
+            : 'Try a combination'
+          : egg.hint[language]
+      const date = earned[egg.id]
+      const progress =
+        egg.id === 'angler'
+          ? Math.min(100, habits.triggers.fish || 0) + ' / 100'
+          : egg.id === 'caffeine'
+            ? coffeeProgress(habits.journal) + ' / 5'
+            : egg.id === 'harbor' && habits.journal.pending.length
+              ? zh
+                ? '等待收录'
+                : 'Pending'
+              : ''
       return h(
         'button',
         {
@@ -40,13 +60,74 @@ export function createGallery({ createElement: h, useState }, { updateDelightSet
               )
             : null,
         ),
-        h('span', { className: 'dshg-egg-badge', 'data-tone': egg.tone }, hidden ? '？' : egg.badge[language]),
-        h('span', { className: 'dshg-egg-hint' }, equipped ? '✓ ' + copy.equipped : found ? copy.unlocked : hint),
+        h(
+          'span',
+          { className: 'dshg-egg-badge', 'data-tone': egg.tone },
+          hidden ? '？' : egg.badge[language],
+        ),
+        !found && progress && h('span', { className: 'dshg-journal-count' }, progress),
+        h(
+          'span',
+          { className: 'dshg-egg-hint' },
+          date && date + ' · ',
+          equipped ? '✓ ' + copy.equipped : found ? copy.unlocked : hint,
+        ),
       )
     }
     return h(
       'div',
       { className: 'dshg-gallery' },
+      h(
+        'section',
+        { className: 'dshg-journal' },
+        h(
+          'div',
+          { className: 'dshg-night' },
+          h(
+            'svg',
+            { viewBox: '0 0 150 66', 'aria-hidden': true },
+            h('path', { d: 'M0 49Q35 29 78 47T158 27V76H0Z', fill: '#68c5e9', opacity: 0.34 }),
+            h('path', { d: 'M0 52Q34 62 73 48T157 51V76H0Z', fill: '#a7f6ec', opacity: 0.42 }),
+            h('path', {
+              d: 'M15 35L38 22L59 29L80 12L104 26L128 17',
+              fill: 'none',
+              stroke: '#bde9ff',
+              strokeDasharray: '3 3',
+            }),
+            [
+              [15, 35],
+              [38, 22],
+              [59, 29],
+              [80, 12],
+              [104, 26],
+              [128, 17],
+            ].map(([x, y], i) =>
+              h('path', {
+                key: i,
+                transform: 'translate(' + x + ' ' + y + ')',
+                d: 'M0 -7Q1 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7Z',
+                fill: i < count ? '#ffe691' : '#c8eaff',
+                opacity: i < count ? 1 : 0.55,
+              }),
+            ),
+          ),
+          h('strong', null, zh ? '鲸鱼成长日记' : 'Whale diary'),
+          h('span', null, (zh ? '航行印章  ' : 'Voyage stamps  ') + count + ' / 6'),
+        ),
+        h(
+          'p',
+          { className: 'dshg-row-hint' },
+          !settings.trackHabits
+            ? zh
+              ? '开启上方习惯统计后开始记录。'
+              : 'Enable habit tracking above to start.'
+            : zh
+              ? '点已解锁的章用作回响章。按日期出的小票会印上本期新章。'
+              : 'Pick an unlocked stamp. Dated receipts feature a new stamp from that period.',
+        ),
+        h('div', { className: 'dshg-eggs' }, dated.map(card)),
+      ),
+
       h(
         'div',
         { className: 'dshg-card-head' },
@@ -77,7 +158,11 @@ export function createGallery({ createElement: h, useState }, { updateDelightSet
           stamp && TURN_STAMP_WORDS[language][stamp],
         ),
       ),
-      h('div', { className: 'dshg-eggs' }, PERSONAL_EGGS.map(card)),
+      h(
+        'div',
+        { className: 'dshg-eggs' },
+        PERSONAL_EGGS.filter((egg) => !growthEggs.includes(egg)).map(card),
+      ),
       h('h3', { className: 'dshg-group-title' }, zh ? '回复印章' : 'Reply stamps'),
       h(
         'div',

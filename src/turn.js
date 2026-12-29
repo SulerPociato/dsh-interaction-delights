@@ -4,25 +4,60 @@ export function turnOutcome(reason) {
 
 // DSH publishes turn boundaries and in-flight tools in the Chat slot. Read
 // the current step only. Do not subscribe to text, arguments or tool output.
-export function chatSignal(chat) {
+export function toolProp(name) {
+  switch (name) {
+    case 'web_search':
+    case 'web_fetch':
+    case 'search':
+    case 'grep':
+    case 'glob':
+    case 'find':
+    case 'search_files':
+      return 'lens'
+    case 'write':
+    case 'edit':
+    case 'apply_patch':
+    case 'write_file':
+    case 'edit_file':
+    case 'multi_edit':
+      return 'glasses'
+    case 'ask_user_question':
+    case 'request_user_input':
+      return 'ask'
+    default:
+      return null
+  }
+}
+
+export function chatSignal(chat, propOnly = false) {
   const timeline = chat?.timeline
   const number = timeline?.turnOrder?.at(-1)
   if (number == null) return null
   const turn = timeline.turns?.get(number)
-  if (turn?.end) return turn.end
+  if (turn?.end) return propOnly ? null : turn.end
   if (turn?.status !== 'open') return null
   const step = turn.steps?.at(-1)
   if (step?.status === 'open') {
     const keys = chat.locations?.getStep?.(number, step.step) || []
     for (const key of keys) {
       const node = chat.nodes?.get(key)
-      if (node?.kind === 'tool-call' && node.data?.root?.phase === 'start') return 'tool'
+      const root = node?.kind === 'tool-call' ? node.data?.root : null
+      if (root?.phase !== 'start') continue
+      if (!propOnly) return 'tool'
+      const prop = toolProp(root.block?.name ?? root.name)
+      if (prop) return prop
     }
   }
-  return 'thinking'
+  return propOnly ? null : 'thinking'
 }
 
 const unavailable = () => null
+export function useWorkProp({ sessionId, useSessionStatus = unavailable, useChat = unavailable }, enabled) {
+  const waiting = useSessionStatus((state) => enabled && state?.get?.(sessionId)?.pendingInteraction?.kind)
+  const prop = useChat((chat) => (enabled ? chatSignal(chat, true) : null))
+  return waiting === 'approval' ? 'approval' : waiting ? 'ask' : prop
+}
+
 export function createUseTurn({ useState, useRef, useEffect }) {
   return function useTurn(
     { sessionId, useInput = unavailable, useSession = unavailable, useChat = unavailable },

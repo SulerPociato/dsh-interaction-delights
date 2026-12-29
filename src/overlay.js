@@ -1,6 +1,7 @@
 import { canPlay } from './cooldown.js'
 import { languageOf } from './locale.js'
 import { durationScale } from './store.js'
+import { growthEggs } from './growth.js'
 import { runtimePulseText, watchRuntime, visiblePulses } from './runtime.js'
 const CONFETTI_COLORS = ['#ff6b6b', '#ffb84d', '#4d6bfe', '#3ec1a6', '#b06bff', '#ff8fc7']
 
@@ -26,7 +27,7 @@ const celebration = (() => {
 })()
 export function createOverlay(
   { createElement: h, Fragment, useState, useRef, useEffect },
-  { useDelightSettings, getSettings, observeStorage, activity },
+  { useDelightSettings, useDelightHabits, getSettings, observeStorage, activity },
   getSession,
 ) {
   function ConfettiLayer({ burst, scale }) {
@@ -57,11 +58,25 @@ export function createOverlay(
   function FrameDelights({ locale }) {
     useEffect(observeStorage, [])
     const settings = useDelightSettings()
+    const { journal } = useDelightHabits()
+    const seen = useRef(journal)
+    const [awards, setAwards] = useState([])
+    useEffect(() => {
+      const fresh = growthEggs.filter((e) => journal.earned[e.id] && !seen.current.earned[e.id])
+      seen.current = journal
+      if (!settings.trackHabits || settings.quiet || !Object.keys(journal.earned).length) setAwards([])
+      else if (fresh.length && !document.hidden) setAwards(fresh)
+    }, [journal, settings.trackHabits, settings.quiet])
+    useEffect(() => {
+      if (!awards.length) return
+      const timer = setTimeout(() => setAwards([]), 3500)
+      return () => clearTimeout(timer)
+    }, [awards])
     useEffect(() => {
       window.addEventListener('storage', activity.sync)
       return () => window.removeEventListener('storage', activity.sync)
     }, [])
-    useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet])
+    useEffect(() => activity.setTracking(), [settings.receiptStats, settings.quiet, settings.trackHabits])
     const [bursts, setBursts] = useState([])
     const [pulses, setPulses] = useState([])
     const timers = useRef(new Set())
@@ -97,7 +112,11 @@ export function createOverlay(
 
     useEffect(() => {
       setPulses([])
-      if (settings.quiet || !(settings.pulses || settings.companion || settings.receiptStats)) return
+      if (
+        settings.quiet ||
+        !(settings.pulses || settings.companion || settings.receiptStats || settings.trackHabits)
+      )
+        return
       const addPulse = (event) => {
         if (getSettings().quiet || !getSettings().pulses) return
         const baseLifetime = event && event.ok === false ? 6000 : 2400
@@ -116,7 +135,7 @@ export function createOverlay(
         getSession,
         addPulse,
         () => setPulses([]),
-        settings.companion || settings.receiptStats ? activity : null,
+        settings.companion || settings.receiptStats || settings.trackHabits ? activity : null,
       )
       return () => {
         stop()
@@ -124,20 +143,29 @@ export function createOverlay(
       }
     }, [
       settings.quiet,
-      settings.pulses || settings.companion || settings.receiptStats,
-      settings.companion || settings.receiptStats,
+      settings.pulses || settings.companion || settings.receiptStats || settings.trackHabits,
+      settings.companion || settings.receiptStats || settings.trackHabits,
     ])
 
-    if (settings.quiet || (bursts.length === 0 && pulses.length === 0)) return null
+    if (settings.quiet || (!awards.length && bursts.length === 0 && pulses.length === 0)) return null
     const language = languageOf(locale)
     return h(
       Fragment,
       null,
+      awards.length > 0 &&
+        h(
+          'div',
+          { className: 'dshg-award', role: 'status' },
+          language === 'zh' ? '成长日记 · 新印章  ' : 'New stamp · ',
+          awards.map((e) => e.name[language]).join(' · '),
+        ),
       bursts.length > 0
         ? h(
             'div',
             { className: 'dshd-overlay', 'aria-hidden': 'true' },
-            bursts.map((burst) => h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale })),
+            bursts.map((burst) =>
+              h(ConfettiLayer, { key: burst.id, burst: burst.event, scale: burst.scale }),
+            ),
           )
         : null,
       settings.pulses && pulses.length > 0
