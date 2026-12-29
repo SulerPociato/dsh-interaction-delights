@@ -1,6 +1,6 @@
 # Interaction delights
 
-Community plugin for DeepSeek Harness Web and Desktop · **v1.8.0** · [中文](README.md) · [MIT code](LICENSE)
+Community plugin for DeepSeek Harness Web and Desktop · **v1.8.1** · [中文](README.md) · [MIT code](LICENSE)
 
 <img src="docs/whale-poses.png" width="496" alt="Six Star whale poses for idle, typing, thinking, done, error and sleep">
 
@@ -12,7 +12,7 @@ Community plugin for DeepSeek Harness Web and Desktop · **v1.8.0** · [中文](
 
 ## Choose your companion
 
-Click Star whale or go to **Delight settings → Buddy → Buddy image**. Select a layout, choose a file and preview the poses before pressing **Apply**. Cancel keeps the existing image.
+Click Star whale or go to **Delight settings → Buddy**, then expand **Appearance**. Select a layout, choose a file and use **Preview poses** before pressing **Apply**. Cancel keeps the existing image.
 
 - **Single** uses one image for every pose. Bubbles, gear, stars and status cues still change.
 - **6 poses** uses three columns and two rows of square cells. The top row shows idle, typing and thinking. The bottom row shows done, error and sleep. [Try this transparent example](docs/whale-poses.png). Tools reuse the typing pose and cancellation reuses thinking.
@@ -28,14 +28,14 @@ In **Create**, edit a template, validate, preview and download a backup. Copy th
 ## Explore
 
 - Drag the companion next to the composer or open **Buddy** to change the glow and size, reset its position or preview poses. The whale starts thinking on send, shows a gear during tool execution, and resumes thinking after the last pending tool returns. Only a successful turn end triggers a celebration. It naps after 90 seconds of inactivity.
-- Choose **Preview teamwork** to rehearse locally without a model call or a receipt entry. Live animations follow the current session’s direct child runs. Up to three appear alongside an overflow count.
+- Choose **Preview poses → Preview teamwork** to rehearse locally without a model call or a receipt entry. Live animations follow the current session’s direct child runs. Up to three appear alongside an overflow count.
 - In **Receipt**, enable tracking and then type 下班了 to open the receipt shortcut. Choose today, the current session, the week starting Monday, or the current month. Use **Hide figures** to redact the date, amounts and title before saving a PNG. Tracking is off by default and independent of habits. Date ranges count all sessions observed while visible. Concurrent turn times can overlap. Token totals use reported usage only. A dash means unavailable and an asterisk means partial.
 
 - End a draft with `ship it`, `whale`, `tokens`, `context window`, `swarm it`, `zerg it`, `megacook`, `hallucinate`, `eureka` or `deja vu`. English triggers need a word boundary. The eight Chinese endings are 开工, 下班了, 再改一次, 终于好了, 救命, 别再改了, 摸鱼 and 又报错了. The words remain in the draft.
-- Choose **Layers** to enable quiet mode, adjust the delay between repeats of the same effect or confetti (off, 3 or 10 seconds), toggle individual layers or adjust receipt and confetti duration. Reduced motion keeps stamps static.
-- Use **My eggs** to create a trigger and badge, opt into habit tracking or clear progress. Tracking is off by default, including after upgrade. Old progress is retained. Enabling quiet mode pauses tracking and polling.
-- Open **Stamps** to preview reply labels locally. Compare “Not all tests passed” with “All tests passed”. These are text heuristics. Check the actual test output for certainty. Pick an unlocked signature stamp to replace neutral labels. Collect six regular, two rare and two secret stamps.
-- Open **Packs** to preview, install, disable, export or remove local JSON packs. Install the example, then type 休息一下 in a new draft. See the [creator guide](CONTRIBUTING.md).
+- **General** has three switches for quiet mode, typing effects and reply stamps. Open **More effects** for session fortunes, tool activity, confetti, repeat delay and duration. Quiet mode pauses effects, tracking and polling. Your preferences are preserved.
+- Use **General → My trigger** to create a trigger and badge. Habit tracking is in **General → Stamps** and stays off by default. Previous progress is retained.
+- Open **General → Stamps** to preview reply labels locally. Compare “Not all tests passed” with “All tests passed”. These are text heuristics. Check the actual test output for certainty. Pick an unlocked signature stamp to replace neutral labels. Collect six regular, two rare and two secret stamps.
+- Open **Packs** to preview, install, disable, export or remove local JSON packs. Expand **Preview and manage** for export and removal. Install the example, then type 休息一下 in a new draft. See the [creator guide](CONTRIBUTING.md).
 
 ## Local data and runtime
 

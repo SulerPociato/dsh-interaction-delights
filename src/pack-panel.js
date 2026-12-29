@@ -257,12 +257,7 @@ export function createPackPanel(React, store, SettingSwitch) {
           ),
         h('h3', { className: 'dshg-group-title' }, t('已安装 · ', 'Installed · ') + packs.length + ' / 8'),
         !packs.length &&
-          hint(
-            t(
-              '可在社区广场挑选作品，也可以去「创作投稿」编写自己的彩蛋包。',
-              'Browse Community or make a pack in Create.',
-            ),
-          ),
+          hint(t('从社区广场安装作品，或导入本地文件。', 'Browse Community or make a pack in Create.')),
         packs.map((pack) =>
           card(
             pack,
@@ -271,11 +266,21 @@ export function createPackPanel(React, store, SettingSwitch) {
               checked: pack.enabled,
               onChange: (enabled) => update(packs.map((p) => (p.id === pack.id ? { ...p, enabled } : p))),
             }),
-            effects(pack),
-            actions(
-              button(t('导出 JSON', 'Export JSON'), () => download(pack)),
-              button(t('投稿到 GitHub', 'Submit to GitHub'), () => submit(pack)),
-              button(t('移除', 'Remove'), () => update(packs.filter((p) => p.id !== pack.id))),
+            h(
+              'details',
+              { className: 'dshg-details' },
+              h(
+                'summary',
+                null,
+                t('试播与管理', 'Preview and manage'),
+                h('span', { className: 'dshg-row-hint' }, pack.effects.length + t(' 个效果', ' effects')),
+              ),
+              effects(pack),
+              actions(
+                button(t('导出 JSON', 'Export JSON'), () => download(pack)),
+                button(t('投稿到 GitHub', 'Submit to GitHub'), () => submit(pack)),
+                button(t('移除', 'Remove'), () => update(packs.filter((p) => p.id !== pack.id))),
+              ),
             ),
           ),
         ),
@@ -447,7 +452,6 @@ export function createPackPanel(React, store, SettingSwitch) {
     return h(
       'div',
       { className: 'dshg-packs' },
-      h('h3', { className: 'dshg-group-title' }, t('彩蛋工坊', 'Pack workshop')),
       h(
         'div',
         { className: 'dshg-segment', role: 'group', 'aria-label': t('彩蛋工坊', 'Pack workshop') },

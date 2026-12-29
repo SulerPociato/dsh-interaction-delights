@@ -24,7 +24,7 @@ function createStorage(initial = {}) {
   }
 }
 
-function loadClient(storage = createStorage()) {
+function loadClient(storage = createStorage(), hooks = {}) {
   let definition
   const fakeWindow = Object.assign(new EventTarget(), {
     localStorage: storage,
@@ -47,6 +47,7 @@ function loadClient(storage = createStorage()) {
     useState(value) {
       return [value, () => {}]
     },
+    ...hooks,
   }
   const mod = definition.factory(() => React)
   const registrations = new Map()
@@ -448,4 +449,74 @@ test('another window can pause tracking, clear progress, and detach', () => {
   stop()
   send(key, { trackHabits: true })
   assert.equal(api.getSettings().trackHabits, false)
+})
+
+test('Settings keep three switches on General and move secondary controls behind links', () => {
+  const states = []
+  let cursor = 0
+  const env = loadClient(createStorage(), {
+    useState(initial) {
+      const index = cursor++
+      if (!(index in states)) states[index] = initial
+      return [
+        states[index],
+        (value) => {
+          states[index] = value
+        },
+      ]
+    },
+  })
+  env.fakeWindow.document = { activeElement: null }
+  const widget = env.registrations.get('delights-settings')({
+    useMobile: () => false,
+    useDocumentPortal: () => 'portal',
+  })
+  function render() {
+    cursor = 0
+    const elements = []
+    function visit(node) {
+      if (Array.isArray(node)) return node.forEach(visit)
+      if (!node?.props) return
+      elements.push(node.props)
+      node.children.forEach(visit)
+    }
+    visit(widget.type(widget.props))
+    return elements
+  }
+  const click = (id) =>
+    render()
+      .find((p) => p.id === id)
+      .onClick()
+  const labels = () =>
+    render()
+      .filter((p) => typeof p.checked === 'boolean')
+      .map((p) => p.label)
+  const open = () =>
+    render()
+      .find((p) => p.className === 'dshg-button')
+      .onClick()
+  open()
+  assert.deepEqual(
+    render()
+      .filter((p) => p.role === 'tab')
+      .map((p) => p.id),
+    ['dshg-tab-layers', 'dshg-tab-partner', 'dshg-tab-ticket', 'dshg-tab-packs'],
+  )
+  assert.deepEqual(labels(), ['安静模式', '输入彩蛋', '回复印章'])
+  click('dshg-link-effects')
+  assert.deepEqual(labels(), ['会话签', '运行回执', '点击印章撒彩纸'])
+  assert.equal(render().filter((p) => p.role === 'group').length, 2)
+  click('dshg-back')
+  for (const id of ['mine', 'album']) {
+    click('dshg-link-' + id)
+    assert.equal(render().find((p) => p.role === 'dialog')['data-page'], id)
+    click('dshg-back')
+  }
+  click('dshg-tab-partner')
+  render()
+    .find((p) => p.className === 'dshg-close')
+    .onClick()
+  open()
+  assert.equal(render().find((p) => p.role === 'dialog')['data-page'], 'layers')
+  assert.equal(env.storage.getItem(key), null)
 })

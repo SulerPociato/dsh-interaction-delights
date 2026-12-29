@@ -1,7 +1,7 @@
 .dshg-panel {
   background: var(--dsw-alias-bg-layer-1, #fff);
   width: min(478px, calc(100vw - 24px));
-  height: min(710px, calc(100dvh - 24px));
+  height: min(568px, calc(100dvh - 24px));
 }
 .dshg-panel .dshg-save,
 .dshg-seg-btn[aria-pressed='true'],
@@ -20,20 +20,12 @@
 .dshg-panel .dshg-tab[aria-selected='true'] {
   background: var(--dsw-alias-bg-layer-1, #fff);
 }
-.dshg-tabs {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
 .dshg-tab {
   padding: 1px;
   white-space: nowrap;
 }
 .dshg-panel .dshg-body {
   scrollbar-width: thin;
-}
-@media (max-width: 410px) {
-  .dshg-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 .dshw-ticket .dshw-scopes {
   grid-template-columns: repeat(4, 1fr);
@@ -63,7 +55,7 @@
 }
 .dshw-paper canvas {
   display: block;
-  width: min(100%, 322px);
+  width: min(100%, 270px);
   height: auto;
   margin: auto;
   filter: drop-shadow(0 4px 6px #00143125);
@@ -266,7 +258,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 14px;
-  height: 202px;
+  height: 196px;
   box-sizing: border-box;
   background:
     radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),

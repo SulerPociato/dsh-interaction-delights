@@ -196,7 +196,7 @@ export function createSkinPicker({ createElement: h, useState, useRef }) {
         'div',
         { className: 'dshw-skin-line' },
         draft
-          ? h('span', { className: 'dshg-row-hint' }, label('可在上方试切动作', 'Preview poses above'))
+          ? h('span', { className: 'dshg-row-hint' }, label('展开「动作预览」试切动作', 'Open Preview poses to try each pose'))
           : h(
               'div',
               { className: 'dshg-segment dshw-layout' },

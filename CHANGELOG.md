@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+
+- Reduced the main settings navigation to General, Buddy, Receipt and Packs. General shows three switches and links to more effects, custom triggers and the stamp gallery.
+- Moved opt-in habit tracking into Stamps. Grouped buddy previews, appearance options, receipt data management and installed pack actions into expandable sections.
+- Preserved local settings, custom images, installed packs and their on/off states. Added regression coverage for settings navigation.
+
 ## 1.8.0
 
 - Added the bilingual pack workshop with a JSON editor, in-panel animation playback, local export and a public GitHub submission form.

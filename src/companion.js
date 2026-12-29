@@ -220,7 +220,7 @@ export function createCompanion(React, store) {
             : null,
     )
   }
-  function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow, openPage }) {
+  function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow }) {
     const zh = language === 'zh'
     const { snapshot } = activity.useActivity()
     const [start, setStart] = useState(null),
@@ -263,101 +263,122 @@ export function createCompanion(React, store) {
         h('div', { className: 'dshw-caption', 'aria-live': 'polite' }, sceneText(mood, members, language)),
       ),
       h(
-        'div',
-        { className: 'dshw-poses' },
-        ['idle', 'typing', 'thinking', 'fail', 'done', 'sleep'].map((id) =>
-          h(
-            'button',
-            {
-              key: id,
-              className: 'dshg-reset',
-              type: 'button',
-              'aria-pressed': pose === id,
-              onClick: () => {
-                setStart(null)
-                setPose(pose === id ? null : id)
-              },
-            },
-            moods[language][id],
-          ),
-        ),
-      ),
-      h(
-        'div',
-        { className: 'dshw-actions' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'dshg-save',
-            onClick: () => {
+        'details',
+        {
+          className: 'dshg-details dshw-demo',
+          onToggle: (e) => {
+            if (!e.currentTarget.open) {
               setPose(null)
-              setElapsed(0)
-              setStart(start === null ? Date.now() : null)
-            },
+              setStart(null)
+            }
           },
-          preview ? (zh ? '停止预览' : 'Stop') : zh ? '预演多 Agent 协作' : 'Preview teamwork',
-        ),
+        },
         h(
-          'button',
-          { className: 'dshg-reset', type: 'button', onClick: () => openPage('ticket') },
-          zh ? '下班小票' : 'Work receipt',
+          'summary',
+          null,
+          zh ? '动作预览' : 'Preview poses',
+          h('span', { className: 'dshg-row-hint' }, zh ? '六种动作与多 Agent 协作' : 'Six poses and teamwork'),
         ),
-      ),
-      h(SkinPicker, { zh, skins, draft, setDraft }),
-      toggleRow(
-        'companion',
-        zh ? '常驻小鲸鱼' : 'Show companion',
-        zh
-          ? '拖动换位置，点击打开面板。空闲 90 秒后打盹。'
-          : 'Drag or click. Naps after 90 seconds of inactivity.',
-      ),
-      toggleRow(
-        'collaboration',
-        zh ? '多 Agent 动画' : 'Agent animations',
-        zh ? '展示当前会话的子任务，预演不会启动真实任务。' : 'Live child runs. Preview launches no tasks.',
-      ),
-      h(
-        'div',
-        { className: 'dshw-actions' },
-        h('span', { className: 'dshg-row-hint' }, zh ? '大小' : 'Size'),
         h(
           'div',
-          { className: 'dshg-segment dshw-sizes' },
-          ['small', 'regular', 'large'].map((key, i) =>
+          { className: 'dshw-poses' },
+          ['idle', 'typing', 'thinking', 'fail', 'done', 'sleep'].map((id) =>
             h(
               'button',
               {
+                key: id,
+                className: 'dshg-reset',
                 type: 'button',
-                key,
-                className: 'dshg-seg-btn',
-                'aria-pressed': settings.whaleSize === key,
-                onClick: () => update({ whaleSize: key }),
+                'aria-pressed': pose === id,
+                onClick: () => {
+                  setStart(null)
+                  setPose(pose === id ? null : id)
+                },
               },
-              zh ? ['小', '标准', '大'][i] : ['S', 'M', 'L'][i],
+              moods[language][id],
             ),
           ),
         ),
         h(
-          'button',
-          { className: 'dshg-reset', type: 'button', onClick: () => update({ whalePosition: null }) },
-          zh ? '回到输入框旁' : 'Reset position',
+          'div',
+          { className: 'dshw-actions' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dshg-save',
+              onClick: () => {
+                setPose(null)
+                setElapsed(0)
+                setStart(start === null ? Date.now() : null)
+              },
+            },
+            preview ? (zh ? '停止预览' : 'Stop') : zh ? '预演多 Agent 协作' : 'Preview teamwork',
+          ),
         ),
       ),
+      toggleRow(
+        'companion',
+        zh ? '常驻小鲸鱼' : 'Show companion',
+        zh ? '拖动调整位置，点击打开伙伴页' : 'Drag to move, click to open this panel.',
+      ),
+      toggleRow(
+        'collaboration',
+        zh ? '多 Agent 动画' : 'Agent animations',
+        zh ? '在伙伴身边显示协作中的助手' : 'Show helpers next to your whale.',
+      ),
       h(
-        'div',
-        { className: 'dshw-actions' },
-        h('span', { className: 'dshg-row-hint' }, zh ? '光晕' : 'Glow'),
-        ['blue', 'mint', 'lilac'].map((c, i) =>
-          h('button', {
-            type: 'button',
-            key: c,
-            className: 'dshw-skin',
-            'aria-label': zh ? ['海蓝光晕', '薄荷光晕', '丁香光晕'][i] : c + ' aura',
-            'aria-pressed': settings.whaleColor === c,
-            onClick: () => update({ whaleColor: c }),
-            style: { background: ['#499dfc', '#47bdae', '#a58bf7'][i] },
-          }),
+        'details',
+        { className: 'dshg-details dshw-look' },
+        h(
+          'summary',
+          null,
+          zh ? '伙伴外观' : 'Appearance',
+          h('span', { className: 'dshg-row-hint' }, zh ? '换图、大小与光晕' : 'Image, size and glow'),
+        ),
+        h(SkinPicker, { zh, skins, draft, setDraft }),
+        h(
+          'div',
+          { className: 'dshw-actions' },
+          h('span', { className: 'dshg-row-hint' }, zh ? '大小' : 'Size'),
+          h(
+            'div',
+            { className: 'dshg-segment dshw-sizes' },
+            ['small', 'regular', 'large'].map((key, i) =>
+              h(
+                'button',
+                {
+                  type: 'button',
+                  key,
+                  className: 'dshg-seg-btn',
+                  'aria-pressed': settings.whaleSize === key,
+                  onClick: () => update({ whaleSize: key }),
+                },
+                zh ? ['小', '标准', '大'][i] : ['S', 'M', 'L'][i],
+              ),
+            ),
+          ),
+          h(
+            'button',
+            { className: 'dshg-reset', type: 'button', onClick: () => update({ whalePosition: null }) },
+            zh ? '回到输入框旁' : 'Reset position',
+          ),
+        ),
+        h(
+          'div',
+          { className: 'dshw-actions' },
+          h('span', { className: 'dshg-row-hint' }, zh ? '光晕' : 'Glow'),
+          ['blue', 'mint', 'lilac'].map((c, i) =>
+            h('button', {
+              type: 'button',
+              key: c,
+              className: 'dshw-skin',
+              'aria-label': zh ? ['海蓝光晕', '薄荷光晕', '丁香光晕'][i] : c + ' aura',
+              'aria-pressed': settings.whaleColor === c,
+              onClick: () => update({ whaleColor: c }),
+              style: { background: ['#499dfc', '#47bdae', '#a58bf7'][i] },
+            }),
+          ),
         ),
       ),
     )

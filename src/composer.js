@@ -1,3 +1,4 @@
+import PREFERENCES_CSS from './preferences.css'
 import WORKSHOP_CSS from './workshop.css'
 import PARTNER_CSS from './companion.css'
 import DESK_CSS from './desk.css'
@@ -189,7 +190,7 @@ export function createComposer(React, { useDelightSettings, recordHabit, activit
       h(
         Fragment,
         null,
-        h('style', { 'data-dshc-style': '' }, CSS_TEXT + DESK_CSS + PARTNER_CSS + WORKSHOP_CSS),
+        h('style', { 'data-dshc-style': '' }, CSS_TEXT + DESK_CSS + PARTNER_CSS + WORKSHOP_CSS + PREFERENCES_CSS),
         h(
           'div',
           { className: 'dshc-layer', 'aria-hidden': 'true' },

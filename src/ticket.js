@@ -226,40 +226,56 @@ export function createTicket({ createElement: h, useRef, useState, useEffect }, 
           'aria-label': [model.header, model.date, ...model.rows.map((r) => r.join(' ')), model.title].join(' · '),
         }),
       ),
-      h(
-        'p',
-        { className: 'dshg-row-hint' },
-        zh
-          ? '按日汇总可见窗口内观察到的所有会话。本会话仅计当前窗口，刷新后归零。用时按回合累加，并发可重叠。— 为未上报，* 为部分上报。'
-          : 'Dates cover all sessions observed in visible windows. Session totals reset on reload. Concurrent turns may overlap. — unavailable, * partial.',
-      ),
       !ledger.isPersistent() &&
         h('p', { role: 'alert' }, zh ? '本地写入失败，本次仅保留在内存。' : 'Storage unavailable. Memory only.'),
       h(
-        'button',
+        'details',
         {
-          className: 'dshg-reset',
-          type: 'button',
-          onClick: () => {
-            if (!confirm) {
-              setConfirm(true)
-              return
-            }
-            ledger.clear()
-            store.activity.signal()
-            setConfirm(false)
-            setMessage(zh ? '已清空' : 'Cleared')
+          className: 'dshg-details',
+          onToggle: (e) => {
+            if (!e.currentTarget.open) setConfirm(false)
           },
         },
-        confirm ? (zh ? '确认清空所有小票记录' : 'Confirm clear all') : zh ? '清空小票数据' : 'Clear receipt data',
+        h('summary', null, zh ? '统计说明与数据管理' : 'About receipt data'),
+        h(
+          'p',
+          { className: 'dshg-row-hint' },
+          zh
+            ? '按日汇总可见窗口内观察到的所有会话。本会话仅计当前窗口，刷新后归零。用时按回合累加，并发可重叠。— 为未上报，* 为部分上报。'
+            : 'Dates cover all sessions observed in visible windows. Session totals reset on reload. Concurrent turns may overlap. — unavailable, * partial.',
+        ),
+        h(
+          'button',
+          {
+            className: 'dshg-reset',
+            type: 'button',
+            onClick: () => {
+              if (!confirm) {
+                setConfirm(true)
+                return
+              }
+              ledger.clear()
+              store.activity.signal()
+              setConfirm(false)
+              setMessage(zh ? '已清空' : 'Cleared')
+            },
+          },
+          confirm
+            ? zh
+              ? '确认清空所有小票记录'
+              : 'Confirm clear all'
+            : zh
+              ? '清空小票数据'
+              : 'Clear receipt data',
+        ),
+        confirm
+          ? h(
+              'button',
+              { type: 'button', className: 'dshg-reset', onClick: () => setConfirm(false) },
+              zh ? '取消' : 'Cancel',
+            )
+          : h('span', { role: 'status', className: 'dshg-row-hint' }, message),
       ),
-      confirm
-        ? h(
-            'button',
-            { type: 'button', className: 'dshg-reset', onClick: () => setConfirm(false) },
-            zh ? '取消' : 'Cancel',
-          )
-        : h('span', { role: 'status', className: 'dshg-row-hint' }, message),
     )
   }
 }

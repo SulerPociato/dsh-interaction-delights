@@ -59,15 +59,7 @@ export function createGallery({ createElement: h, useState }, { updateDelightSet
         max: PERSONAL_EGGS.length,
         'aria-label': copy.unlockedTitle,
       }),
-      h(
-        'p',
-        { className: 'dshg-row-hint' },
-        settings.trackHabits
-          ? copy.equipHint
-          : zh
-            ? '在「我的彩蛋」开启本地统计后可继续解锁。已解锁的章仍可使用。'
-            : 'Enable local tracking in My eggs to unlock more. Your existing stamps remain available.',
-      ),
+      unlocked.length > 0 && h('p', { className: 'dshg-row-hint' }, copy.equipHint),
       h(
         'div',
         { className: 'dshg-trial' },

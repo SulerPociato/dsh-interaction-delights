@@ -1053,21 +1053,24 @@
   var SETTINGS_COPY = {
     zh: {
       button: "彩蛋设置",
-      title: "交互彩蛋设置",
-      subtitle: "所有开关只保存在这台设备，随时可以再打开。",
+      title: "彩蛋设置",
+      back: "返回常用",
+      effectsHint: "会话签、回执、彩纸与动效时长",
+      mineHint: "设置触发词和印章",
+      albumHint: "已解锁 {count} / {total}",
       quiet: "安静模式",
-      quietHint: "全部彩蛋暂停，只保留这个设置入口。",
-      layers: "图层",
-      composer: "输入框彩蛋",
-      composerHint: "试试开工、摸鱼、终于好了、下班了",
-      stamps: "回合印章",
-      stampsHint: "按回复内容选章、按状态配色",
+      quietHint: "暂停所有彩蛋和统计，保留你的设置",
+      paused: "已暂停彩蛋和统计，关闭后按原设置恢复",
+      composer: "输入彩蛋",
+      composerHint: "在草稿末尾输入「开工」试试",
+      stamps: "回复印章",
+      stampsHint: "在回复下方显示对应的印章",
       fortune: "会话签",
-      fortuneHint: "会话标题旁的“宜聊天 / 宜摸鱼”小签",
+      fortuneHint: "在会话标题旁显示今日小签",
       pulses: "运行回执",
-      pulsesHint: "工具收工 / 工具翻车 / 运功中",
+      pulsesHint: "显示工具运行和完成状态",
       confetti: "点击印章撒彩纸",
-      confettiHint: "关闭后印章照常显示，但不能点",
+      confettiHint: "需要开启回复印章",
       duration: "彩蛋时长",
       durationHint: "影响彩纸和运行回执停留的时间",
       short: "短",
@@ -1075,18 +1078,19 @@
       long: "长",
       close: "关闭",
       tabs: {
-        layers: "图层",
+        layers: "常用",
         partner: "伙伴",
         ticket: "小票",
-        mine: "我的彩蛋",
+        mine: "专属彩蛋",
+        effects: "更多动效",
         album: "印章图鉴",
         packs: "彩蛋包"
       },
-      profile: "本地画像",
+      profile: "查看与管理记录",
       track: "允许本地习惯统计",
-      profileHint: "记录访问日期、活跃时段和操作次数，用于解锁图鉴。安静模式暂停记录。关闭后保留进度，可随时清空。",
+      profileHint: "记录访问日期、时段和操作次数来解锁印章。关闭后保留进度。",
       cooldown: "重复动效间隔",
-      cooldownHint: "同一种输入动画或点击撒彩纸的最短间隔，运行回执不受影响。",
+      cooldownHint: "限制同一种输入动画或撒彩纸的触发频率",
       off: "不限",
       visits: "来过 {days} 天 · 连续 {streak} 天",
       actions: "触发 {triggers} 次 · 点章 {clicks} 次",
@@ -1098,7 +1102,6 @@
       locked: "未解锁",
       equipHint: "点一枚已解锁的章，替换“已阅 / 收工 / 下一把”这类中性章。",
       equipped: "我的回响章",
-      customTitle: "自定义专属彩蛋",
       customHint: "在输入框末尾输入你的触发词，就会弹出你自己的印章。",
       customTriggerLabel: "专属触发词",
       customTriggerPlaceholder: "例如：老板来了",
@@ -1109,51 +1112,55 @@
       toneGreen: "翠绿",
       toneBlue: "靛蓝",
       toneAmber: "琥珀",
-      saveCustom: "保存我的彩蛋",
+      saveCustom: "保存彩蛋",
       saved: "已保存",
       customNeedBoth: "触发词和印章文字要一起填，或一起留空。",
       customReserved: "这是内置触发词，换一个只属于你的吧。",
       customTooLong: "触发词最多 24 个字符，印章文字最多 12 个。",
       resetHabits: "清空习惯数据",
       resetDone: "已清空",
-      footer: "Interaction delights · 本机设置"
+      footer: "设置仅保存在本机"
     },
     en: {
       button: "Delight settings",
-      title: "Interaction delight settings",
-      subtitle: "Everything here is stored on this device and can be changed any time.",
+      title: "Delight settings",
+      back: "Back to General",
+      effectsHint: "Fortunes, tool status, confetti and timing",
+      mineHint: "Custom stamp",
+      albumHint: "{count} / {total} unlocked",
       quiet: "Quiet mode",
-      quietHint: "Pause every delight layer and keep only this settings entry.",
-      layers: "Layers",
-      composer: "Composer triggers",
-      composerHint: "Draft-ending trigger animations",
-      stamps: "Turn stamps",
-      stampsHint: "Reply-aware stamps with semantic colors",
+      quietHint: "Pause all effects and tracking.",
+      paused: "Effects and tracking are paused.",
+      composer: "Typing effects",
+      composerHint: "Try typing “whale” at the end of a draft.",
+      stamps: "Reply stamps",
+      stampsHint: "Show a stamp below each reply.",
       fortune: "Session fortune",
       fortuneHint: "The little 宜… chip beside the session title",
-      pulses: "Runtime receipts",
-      pulsesHint: "Tool wrapped / Tool tripped / Working",
+      pulses: "Tool activity",
+      pulsesHint: "Show tool activity and results.",
       confetti: "Confetti on stamp click",
-      confettiHint: "When off, stamps still show but do not accept clicks",
+      confettiHint: "Requires reply stamps.",
       duration: "Delight duration",
-      durationHint: "Scales how long confetti and runtime receipts stay visible",
+      durationHint: "Applies to confetti and tool status.",
       short: "Short",
       normal: "Normal",
       long: "Long",
       close: "Close",
       tabs: {
-        layers: "Layers",
+        layers: "General",
         partner: "Buddy",
         ticket: "Receipt",
-        mine: "My eggs",
+        mine: "My trigger",
+        effects: "More effects",
         album: "Stamps",
         packs: "Packs"
       },
-      profile: "Local profile",
+      profile: "View and manage data",
       track: "Allow local habit tracking",
-      profileHint: "Count visit dates, hours and actions to unlock stamps. Quiet mode pauses tracking. Your progress stays here until cleared.",
+      profileHint: "Count visits, hours and actions to unlock stamps. Turning this off keeps progress.",
       cooldown: "Repeat delay",
-      cooldownHint: "Limit repeats of the same draft effect or confetti. Receipts are unaffected.",
+      cooldownHint: "Space out typing effects and confetti.",
       off: "Off",
       visits: "Seen on {days} days · {streak}-day streak",
       actions: "{triggers} triggers · {clicks} stamp clicks",
@@ -1165,7 +1172,6 @@
       locked: "Locked",
       equipHint: "Click an unlocked stamp to replace neutral stamps such as Reviewed / Wrapped / Next up.",
       equipped: "My signature stamp",
-      customTitle: "Custom personal delight",
       customHint: "End your draft with your own trigger to pop your own badge.",
       customTriggerLabel: "Personal trigger",
       customTriggerPlaceholder: "e.g. boss is here",
@@ -1176,14 +1182,14 @@
       toneGreen: "Green",
       toneBlue: "Blue",
       toneAmber: "Amber",
-      saveCustom: "Save my delight",
+      saveCustom: "Save trigger",
       saved: "Saved",
       customNeedBoth: "Fill in both the trigger and the badge text, or clear both.",
       customReserved: "That is a built-in trigger. Pick one that is yours.",
       customTooLong: "Trigger max is 24 characters; badge text max is 12.",
       resetHabits: "Clear habit data",
       resetDone: "Cleared",
-      footer: "Interaction delights · local settings"
+      footer: "Settings stay on this device"
     }
   };
   function languageOf(locale) {
@@ -1450,11 +1456,14 @@
     return FrameDelights;
   }
 
+  // src/preferences.css
+  var preferences_default = ".dshg-panel {\n  --g-line: var(--dsw-alias-border-l1, #8b98ab38);\n  --g-soft: color-mix(in srgb, currentColor 4%, transparent);\n  --g-blue: #3265c8;\n  --g-secondary: var(--dsw-alias-label-secondary, #627188);\n  border-radius: 18px;\n  padding: 18px 20px 14px;\n}\nbody[data-ds-dark-theme] .dshg-panel {\n  --g-blue: #94baff;\n}\n.dshg-panel .dshg-head {\n  align-items: center;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-title {\n  font-size: 17px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tabs {\n  border: 0;\n  background: var(--g-soft);\n  padding: 4px;\n  margin-bottom: 14px;\n}\n.dshg-panel .dshg-tab {\n  font-size: 13px;\n  min-height: 32px;\n  letter-spacing: 0.01em;\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  color: var(--g-blue);\n  box-shadow: 0 1px 4px #1a33521f;\n}\n.dshg-panel .dshg-switch[aria-checked='false'] {\n  background: #929bad66;\n  border-color: transparent;\n}\n.dshg-panel .dshg-body {\n  padding: 0 2px 2px;\n}\n.dshg-panel .dshg-footer {\n  margin-top: 10px;\n}\n.dshg-link,\n.dshg-back {\n  font: inherit;\n  border: 0;\n  padding: 0;\n  background: none;\n  cursor: pointer;\n  text-align: start;\n  color: inherit;\n}\n.dshg-home .dshg-row,\n.dshg-home .dshg-link {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  box-sizing: border-box;\n  padding: 14px 13px;\n  min-height: 68px;\n  gap: 13px;\n}\n.dshg-home .dshg-row-copy {\n  flex: 1;\n}\n.dshg-home .dshg-row-title,\n.dshg-home .dshg-row-hint {\n  display: block;\n}\n.dshg-home .dshg-row-title {\n  font-size: 14px;\n  line-height: 21px;\n}\n.dshg-home .dshg-row-hint {\n  margin-top: 2px;\n  overflow-wrap: anywhere;\n}\n.dshg-home svg {\n  flex: none;\n  color: var(--g-blue);\n}\n.dshg-home .dshg-link [data-symbol='next'] {\n  color: var(--g-secondary);\n  width: 16px;\n}\n.dshg-quiet {\n  background: #5489ff14;\n  border-radius: 12px;\n  margin-bottom: 6px;\n}\n.dshg-quiet[data-active='true'] {\n  background: #537cff26;\n}\n.dshg-quiet + .dshg-row {\n  border: 0;\n}\n.dshg-home > .dshg-link {\n  border-top: 1px solid var(--g-line);\n}\n.dshg-home .dshg-link:hover,\n.dshg-back:hover,\n.dshg-details summary:hover {\n  background: var(--g-soft);\n}\n.dshg-shortcuts {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n  margin: 10px 0 0;\n}\n.dshg-shortcuts .dshg-link {\n  border: 1px solid var(--g-line);\n  border-radius: 12px;\n  gap: 9px;\n  padding: 13px 12px;\n}\n.dshg-shortcuts .dshg-row-hint {\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.dshg-shortcuts [data-symbol='mine'] {\n  color: #268f82;\n}\n.dshg-shortcuts [data-symbol='album'] {\n  color: #9871db;\n}\n.dshg-subhead {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.dshg-back {\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dshg-subhead h3 {\n  font-size: 15px;\n  font-weight: 600;\n  margin: 0;\n}\n.dshg-link:focus-visible,\n.dshg-back:focus-visible,\n.dshg-details summary:focus-visible {\n  outline: 2px solid var(--g-blue);\n  outline-offset: -2px;\n}\n.dshg-panel .dshg-group .dshg-segment {\n  margin-top: 8px;\n}\n.dshg-tracking {\n  margin-bottom: 14px;\n}\n.dshg-details {\n  border-top: 1px solid var(--g-line);\n  margin-top: 6px;\n}\n.dshg-details summary {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 19px;\n  padding: 12px 3px;\n  list-style: none;\n  cursor: pointer;\n}\n.dshg-details summary::-webkit-details-marker {\n  display: none;\n}\n.dshg-details summary .dshg-row-hint {\n  margin-inline-start: auto;\n  font-weight: 400;\n  text-align: end;\n}\n.dshg-details summary::after {\n  content: '';\n  display: block;\n  color: var(--g-secondary);\n  border-right: 1.6px solid;\n  border-bottom: 1.6px solid;\n  margin-inline-end: 5px;\n  width: 6px;\n  height: 6px;\n  transform: rotate(45deg) translateY(-2px);\n  flex: none;\n}\n.dshg-details summary:not(:has(.dshg-row-hint))::after {\n  margin-inline-start: auto;\n}\n.dshg-details[open] summary::after {\n  transform: rotate(225deg) translateY(-2px);\n}\n.dshw-options > .dshw-demo {\n  border-top: none;\n  border-bottom: 1px solid var(--g-line);\n  margin: 0;\n}\n.dshw-options > .dshw-demo + .dshg-row {\n  border-top: 0;\n}\n.dshw-options > .dshw-look {\n  margin: 0;\n}\n.dshw-options .dshw-custom {\n  margin-top: 0;\n}\n.dshw-options .dshw-poses {\n  margin-top: 0;\n}\n.dshg-pack .dshg-details summary {\n  padding-bottom: 5px;\n}\n@media (max-width: 440px) {\n  .dshg-panel {\n    padding: 12px;\n  }\n  .dshg-panel .dshg-tab {\n    font-size: 12px;\n  }\n  .dshg-home .dshg-row,\n  .dshg-home .dshg-link {\n    padding: 12px 9px;\n    gap: 9px;\n  }\n  .dshg-shortcuts .dshg-link {\n    gap: 5px;\n  }\n  .dshg-shortcuts .dshg-link [data-symbol='next'] {\n    display: none;\n  }\n  .dshg-home .dshg-row-hint {\n    font-size: 11.5px;\n  }\n  .dshg-shortcuts .dshg-row-title {\n    font-size: 13px;\n  }\n}\n@media (max-width: 355px) {\n  .dshg-shortcuts .dshg-link svg {\n    display: none;\n  }\n}\n\n.dshg-panel[data-page='ticket'] {\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel[data-page='effects'] .dshg-row {\n  padding-block: 7px;\n}\n.dshg-panel .dshw-ticket {\n  padding-bottom: 0;\n}\n.dshg-panel .dshw-paper {\n  padding-block: 8px;\n  margin-bottom: 0;\n}\n.dshg-panel .dshw-ticket-actions {\n  margin-block: 6px;\n}\n.dshg-panel .dshw-ticket .dshg-details {\n  margin-top: 2px;\n}\n";
+
   // src/workshop.css
   var workshop_default = ".dshg-packs p.dshg-row-hint {\n  margin: 9px 0 0;\n}\n.dshg-packs .dshg-actions {\n  align-items: center;\n}\n.dshg-packs .dshg-input {\n  margin-top: 10px;\n}\n.dshg-packs textarea.dshg-input {\n  font:\n    12px/1.5 ui-monospace,\n    Consolas,\n    monospace;\n  resize: vertical;\n  min-height: 96px;\n  max-height: 35vh;\n}\n.dshg-packs .dshg-rarity {\n  flex: none;\n}\n.dshg-packs .dshg-pack-effect {\n  width: 100%;\n  padding: 6px 4px;\n  margin: 2px 0;\n  border-radius: 6px;\n  background: transparent;\n  border: 0;\n  text-align: start;\n  cursor: pointer;\n  align-items: center;\n  line-height: 18px;\n  color: inherit;\n  overflow-wrap: anywhere;\n}\n.dshg-packs .dshg-pack-effect:not(:disabled):hover {\n  background: rgba(76, 128, 229, 0.1);\n}\n.dshg-packs .dshg-pack-effect:disabled {\n  cursor: default;\n}\n.dshg-packs .dshg-save:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dshg-packs .dshg-pack-effect strong {\n  font-size: 13px;\n  flex-basis: 28%;\n}\n.dshg-packs .dshg-play {\n  margin-inline-start: auto;\n  font-size: 16px;\n}\n.dshg-packs .dshg-submit {\n  border-inline-start: 3px solid #537adc;\n  padding-inline-start: 12px;\n  margin: 14px 0 6px;\n}\n.dshg-packs .dshg-actions a,\n.dshg-packs .dshg-play {\n  color: var(--dsw-alias-brand-primary, #2861d4);\n}\n.dshg-packs .dshg-actions a {\n  display: inline-block;\n  font-size: 13px;\n  margin: 0;\n  text-decoration: underline;\n}\n.dshg-packs button:focus-visible,\n.dshg-packs a:focus-visible {\n  outline: 2px solid #537adc;\n  outline-offset: 1px;\n}\n.dshg-packs .dshg-pack-effect .dshg-egg-badge {\n  white-space: normal;\n  margin: 0;\n}\n";
 
   // src/companion.css
-  var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(710px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tabs {\n  grid-template-columns: repeat(6, minmax(0, 1fr));\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n@media (max-width: 410px) {\n  .dshg-tabs {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 322px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 202px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n";
+  var companion_default = ".dshg-panel {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  width: min(478px, calc(100vw - 24px));\n  height: min(568px, calc(100dvh - 24px));\n}\n.dshg-panel .dshg-save,\n.dshg-seg-btn[aria-pressed='true'],\n.dshg-switch[aria-checked='true'] {\n  background: #2861d4;\n  border-color: #2861d4;\n  color: white;\n}\n.dshg-panel .dshg-switch::after {\n  background: white;\n}\n.dshg-panel .dshg-tabs,\n.dshg-panel .dshg-segment {\n  background: var(--dsw-alias-bg-layer-2, #eff2f6);\n}\n.dshg-panel .dshg-tab[aria-selected='true'] {\n  background: var(--dsw-alias-bg-layer-1, #fff);\n}\n.dshg-tab {\n  padding: 1px;\n  white-space: nowrap;\n}\n.dshg-panel .dshg-body {\n  scrollbar-width: thin;\n}\n.dshw-ticket .dshw-scopes {\n  grid-template-columns: repeat(4, 1fr);\n}\n.dshw-ticket-actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin: 10px 0;\n  font-size: 12px;\n}\n.dshw-ticket-actions .dshg-reset {\n  margin: 0;\n  min-height: 32px;\n}\n.dshw-ticket-actions label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dshw-paper {\n  padding: 14px 10px 18px;\n  background: repeating-linear-gradient(135deg, transparent 0 7px, #6683b110 7px 8px), #6486a51a;\n  border-radius: 14px;\n  margin: 0 0 9px;\n}\n.dshw-paper canvas {\n  display: block;\n  width: min(100%, 270px);\n  height: auto;\n  margin: auto;\n  filter: drop-shadow(0 4px 6px #00143125);\n}\n.dshw-ticket {\n  padding-bottom: 10px;\n}\n.dshw-ticket .dshg-row {\n  padding-top: 0;\n}\n\n.dshw-crew {\n  display: inline-flex;\n  align-items: flex-end;\n  gap: 1px;\n  pointer-events: none;\n  position: relative;\n}\n.dshw-crew:not(:empty)::after {\n  content: '';\n  display: block;\n  width: 18px;\n  height: 10px;\n  margin: 0 3px 18px;\n  background: radial-gradient(circle, #7494c9 1.5px, transparent 2px) 0 center/6px 7px repeat-x;\n  animation: dshw-travel 1s linear infinite;\n}\n.dshw-helper {\n  width: 40px;\n  position: relative;\n  display: inline-block;\n  animation: dshw-launch 0.52s cubic-bezier(0.19, 0.85, 0.35, 1.25) both;\n}\n.dshw-helper svg {\n  display: block;\n  width: 100%;\n  overflow: visible;\n}\n.dshw-helper[data-result='done'] {\n  animation: dshw-return 1.3s ease-in-out both;\n}\n.dshw-helper[data-result='fail'] {\n  animation: dshw-oops 0.42s ease-in-out 2;\n}\n.dshw-helper[data-result='cancel'] {\n  opacity: 0.65;\n  filter: grayscale(1);\n  animation: none;\n}\n.dshw-swim {\n  animation: dshw-swim 1.9s ease-in-out infinite;\n  animation-delay: calc(var(--i) * -0.5s);\n}\n.dshw-helper[data-result='start'] .dshw-note {\n  animation: dshw-work 0.42s ease-in-out alternate infinite;\n}\n.dshw-more {\n  padding: 2px 5px;\n  border-radius: 6px;\n  background: #e0edff;\n  color: #194e86;\n  font:\n    600 11px 'Segoe UI',\n    sans-serif;\n  align-self: center;\n}\n@keyframes dshw-work {\n  to {\n    transform: translateY(-3px) rotate(3deg);\n  }\n}\n@keyframes dshw-travel {\n  to {\n    background-position: 12px center;\n  }\n}\n@keyframes dshw-launch {\n  from {\n    opacity: 0;\n    transform: translate(22px, -14px) scale(0.35);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes dshw-return {\n  0% {\n    transform: translate(0, 0);\n  }\n  35% {\n    transform: translate(3px, -16px);\n  }\n  70% {\n    transform: translate(7px, -2px);\n  }\n  100% {\n    transform: translate(3px, 0);\n  }\n}\n@keyframes dshw-oops {\n  25% {\n    transform: rotate(10deg);\n  }\n  75% {\n    transform: rotate(-10deg);\n  }\n}\n@keyframes dshw-swim {\n  0%,\n  100% {\n    transform: translateY(0);\n  }\n  50% {\n    transform: translateY(-4px);\n  }\n}\n\n.dshw-dock {\n  position: fixed;\n  z-index: 80;\n  pointer-events: none;\n  isolation: isolate;\n}\n.dshw-actor {\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: none;\n  border: 0;\n  padding: 0;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  pointer-events: auto;\n  border-radius: 40%;\n}\n.dshw-actor:active {\n  cursor: grabbing;\n}\n.dshw-actor:focus-visible {\n  outline: 2px solid #578af8;\n}\n.dshw-figure {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-fleet,\n.dshw-offer,\n.dshw-state {\n  position: absolute;\n  right: 100%;\n  bottom: 10%;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  gap: 3px;\n  pointer-events: none;\n  white-space: nowrap;\n}\n.dshw-dock[data-side='right'] :is(.dshw-fleet, .dshw-state, .dshw-offer) {\n  left: 100%;\n  right: auto;\n}\n.dshw-count,\n.dshw-offer,\n.dshw-state {\n  font:\n    600 11px/1.4 'Segoe UI',\n    'Microsoft YaHei',\n    sans-serif;\n  padding: 4px 9px;\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  color: var(--dsw-alias-label-primary, #1b416f);\n  box-shadow: 0 2px 8px #09294912;\n  border: 1px solid #7796c433;\n}\n.dshw-offer,\n.dshw-state {\n  bottom: 34%;\n}\n.dshw-offer {\n  background: #225cd8;\n  color: white;\n  cursor: pointer;\n  pointer-events: auto;\n}\n.dshw-stage {\n  position: relative;\n  border-radius: 14px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-direction: column;\n  gap: 5px;\n  padding: 14px;\n  height: 196px;\n  box-sizing: border-box;\n  background:\n    radial-gradient(ellipse at 50% 100%, #78ceff44, transparent 80%),\n    linear-gradient(155deg, #8ddcff15, #658eff23), var(--dsw-alias-bg-layer-1, #fff);\n  border: 1px solid #85acdc33;\n  overflow: hidden;\n}\n.dshw-stage::before {\n  content: '';\n  position: absolute;\n  inset: auto -5% -40px;\n  height: 70px;\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  opacity: 0.6;\n  transform: rotate(-3deg);\n}\n.dshw-mode {\n  position: absolute;\n  left: 12px;\n  top: 10px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary, #49749d);\n}\n.dshw-cast {\n  display: flex;\n  height: 146px;\n  align-items: end;\n  justify-content: center;\n  z-index: 1;\n}\n.dshw-cast .dshw-figure {\n  width: 146px;\n  height: 146px;\n}\n.dshw-cast .dshw-crew {\n  margin-bottom: 14px;\n}\n.dshw-cast .dshw-helper {\n  width: 49px;\n}\n.dshw-caption {\n  position: relative;\n  font-weight: 650;\n  font-size: 13px;\n  line-height: 19px;\n  color: var(--dsw-alias-label-primary, #184673);\n}\n.dshw-actions .dshw-sizes {\n  width: 152px;\n  grid-template-columns: repeat(3, 1fr);\n  margin: 0;\n}\n.dshw-poses,\n.dshw-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 10px 0;\n}\n.dshw-actions {\n  gap: 9px;\n}\n.dshw-actions .dshg-reset,\n.dshw-poses .dshg-reset {\n  margin: 0;\n}\n.dshw-poses .dshg-reset[aria-pressed='true'] {\n  color: #1754c2;\n  background: #dceaff;\n}\n.dshw-skin {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--dsw-alias-bg-overlay, #fff);\n  cursor: pointer;\n}\n.dshw-skin[aria-pressed='true'] {\n  outline: 2px solid var(--dsw-alias-label-primary, #174268);\n}\n@media (max-width: 480px) {\n  .dshw-cast .dshw-helper {\n    width: 35px;\n  }\n  .dshw-fleet .dshw-helper {\n    width: 30px;\n  }\n  .dshw-crew:not(:empty)::after {\n    width: 10px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-dock *,\n  .dshw-stage *,\n  .dshw-crew::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.dshw-figure::before {\n  content: '';\n  position: absolute;\n  inset: 68% 4% -3%;\n  border-radius: 50%;\n  background: radial-gradient(ellipse, var(--aura) 0 18%, transparent 70%);\n}\n.dshw-sprite,\n.dshw-accents {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.dshw-sprite {\n  background-size: 300% 200%;\n  background-repeat: no-repeat;\n  filter: drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 1px #1f32622e);\n}\n.dshw-pop {\n  animation: dshw-pop 1s ease-in-out infinite;\n}\n.dshw-spin {\n  animation: dshw-spin 3s linear infinite;\n}\n@keyframes dshw-pop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-spin {\n  100% {\n    transform: rotate(360deg);\n  }\n}\n.dshw-dock :is(.dshw-fleet, .dshw-offer, .dshw-state) {\n  max-width: var(--available);\n  box-sizing: border-box;\n}\n.dshw-count {\n  max-width: 100%;\n  white-space: normal;\n  text-align: center;\n  box-sizing: border-box;\n}\n.dshw-dock[data-side='right'] .dshw-crew {\n  flex-direction: row-reverse;\n  --sign: -1;\n}\n.dshw-crew {\n  --sign: 1;\n}\n.dshw-helper[data-result='done'] .dshw-note {\n  animation: dshw-deliver 1.5s ease-out both;\n}\n@keyframes dshw-deliver {\n  0%,\n  22% {\n    transform: translate(0, 0);\n  }\n  50% {\n    transform: translate(calc(var(--sign) * var(--distance) * 30px), -38px);\n  }\n  85%,\n  100% {\n    transform: translate(calc(var(--sign) * (var(--distance) * 67px + 17px)), -15px);\n    opacity: 0;\n  }\n}\n.dshw-fleet[data-small='true'] .dshw-helper {\n  width: 26px;\n}\n.dshw-fleet[data-small='true'] .dshw-crew::after {\n  display: none;\n}\n@media (max-width: 360px) {\n  .dshw-cast .dshw-figure {\n    width: 113px;\n    height: 113px;\n  }\n  .dshw-cast .dshw-helper {\n    width: 29px;\n  }\n  .dshw-stage {\n    height: 175px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshw-pop,\n  .dshw-spin,\n  .dshw-helper .dshw-note {\n    animation: none !important;\n  }\n}\n\n.dshw-whale {\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  filter: drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 1px #13377921);\n}\n.dshw-float {\n  animation: dshw-bob 3.6s ease-in-out infinite;\n}\n.dshw-tail {\n  transform-origin: 79px 57px;\n  animation: dshw-swish 2.2s ease-in-out infinite;\n}\n.dshw-fin {\n  transform-origin: 54px 63px;\n  animation: dshw-swish 3.4s ease-in-out infinite reverse;\n}\n.dshw-spout {\n  animation: dshw-bob 1.8s ease-in-out infinite reverse;\n}\n.dshw-blink {\n  animation: dshw-blink 5.5s linear infinite;\n}\n.dshw-hello {\n  transform-origin: 15px 64px;\n  animation: dshw-wave 0.65s ease-in-out infinite alternate;\n}\n.dshw-tap-left,\n.dshw-tap-right {\n  animation: dshw-tap 0.32s ease-in-out infinite alternate;\n}\n.dshw-tap-right {\n  animation-delay: -0.32s;\n}\n[data-mood='sleep'] .dshw-tail {\n  animation-duration: 6s;\n}\n[data-mood='done'] .dshw-float {\n  animation: dshw-hop 0.85s ease-out 2;\n}\n@keyframes dshw-swish {\n  0%,\n  100% {\n    transform: rotate(-4deg);\n  }\n  50% {\n    transform: rotate(9deg);\n  }\n}\n@keyframes dshw-wave {\n  from {\n    transform: rotate(0deg);\n  }\n  to {\n    transform: rotate(-19deg);\n  }\n}\n@keyframes dshw-bob {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  50% {\n    transform: translateY(-2px);\n  }\n}\n@keyframes dshw-hop {\n  0%,\n  100% {\n    transform: translateY(1px);\n  }\n  40% {\n    transform: translateY(-5px);\n  }\n}\n@keyframes dshw-tap {\n  from {\n    transform: translateY(1.5px);\n  }\n  to {\n    transform: translateY(-3px);\n  }\n}\n@keyframes dshw-blink {\n  0%,\n  59%,\n  63%,\n  100% {\n    transform: scaleY(1);\n  }\n  61% {\n    transform: scaleY(0.09);\n  }\n}\n\n.dshw-custom {\n  margin: 12px 0;\n  padding: 12px 13px;\n  border: 1px solid var(--dsw-alias-border-l1, #b8c8e3);\n  border-radius: 12px;\n}\n.dshw-custom .dshw-skin-line {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 8px;\n  font-size: 13px;\n}\n.dshw-custom .dshw-layout {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  flex: 1;\n  min-width: 138px;\n  margin: 0;\n}\n.dshw-custom .dshg-reset {\n  margin: 0;\n}\n.dshw-custom strong {\n  font-size: 13px;\n}\n.dshw-custom .dshw-kind {\n  flex: 1;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, #50647d);\n}\n.dshw-custom [role='alert'] {\n  color: #ca534e;\n  font-size: 12px;\n  margin: 4px 0;\n}\n.dshw-custom input[hidden] {\n  display: none !important;\n}\n";
 
   // src/desk.css
   var desk_default = ".dshx-art { position:absolute; overflow:visible; filter:drop-shadow(0 2px 2px rgba(30,45,80,.17)); animation:dshx-pop var(--dshc-duration) ease-out both; }\n.dshx-light { animation:dshx-off 1s steps(1) both; }\n.dshx-steam { animation:dshx-rise .68s ease-out 2 both; }\n.dshx-wrench { transform-origin:20% 80%; animation-name:dshx-tap; }\n.dshx-firework { animation-name:dshx-boom; }\n.dshx-fish { animation-name:dshx-swim; }\n.dshx-bug { animation-name:dshx-peek; }\n.dshx-buoy { animation-name:dshx-bounce; }\n.dshx-stop { transform-origin:bottom; animation-name:dshx-wave; }\n@keyframes dshx-pop { 0%,100% { opacity:0; transform:translateY(8px) scale(.6) } 22%,80% { opacity:1; transform:none } }\n@keyframes dshx-peek { 0%,100% { clip-path:inset(0 0 100%); transform:translateY(70%) } 28%,76% { clip-path:inset(0); transform:none } 51% { transform:rotate(-9deg) } }\n@keyframes dshx-off { 0% { opacity:.85 } 40% { opacity:0 } 48% { opacity:.7 } 55%,100% { opacity:0 } }\n@keyframes dshx-rise { 0% { opacity:0; transform:translateY(5px) } 35% { opacity:1 } 100% { opacity:0; transform:translateY(-5px) } }\n@keyframes dshx-tap { 0%,100% { opacity:0; transform:rotate(-30deg) } 20%,55% { opacity:1; transform:rotate(-24deg) } 34%,69% { transform:rotate(36deg) } 82% { opacity:1; transform:rotate(9deg) } }\n@keyframes dshx-boom { 0% { transform:translateY(40%) scale(.08) } 24% { transform:scale(.18) } 55% { opacity:1; transform:scale(1.1) } 100% { transform:translateY(20%) scale(1.35); opacity:0 } }\n@keyframes dshx-bounce { 0% { transform:translateY(-75%) rotate(-90deg); opacity:0 } 34%,67% { transform:none; opacity:1 } 50% { transform:translateY(-22%) rotate(20deg) } 100% { transform:scale(.7); opacity:0 } }\n@keyframes dshx-wave { 0%,100% { opacity:0; transform:scale(.65) } 23%,63% { opacity:1; transform:rotate(-10deg) } 43%,81% { opacity:1; transform:rotate(10deg) } }\n@keyframes dshx-swim { 0% { opacity:0; transform:translateX(-100%) } 26% { opacity:1; transform:translate(-50%,-12%) rotate(-8deg) } 52% { transform:translate(4%,6%) rotate(6deg) } 78% { opacity:1; transform:translate(60%,-10%) rotate(-6deg) } 100% { opacity:0; transform:translateX(110%) } }\n@media (prefers-reduced-motion:reduce) { .dshx-art, .dshx-art * { animation:none !important; } }\n";
@@ -3325,7 +3334,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           Fragment,
           null,
-          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default + workshop_default),
+          h("style", { "data-dshc-style": "" }, styles_default + desk_default + companion_default + workshop_default + preferences_default),
           h(
             "div",
             { className: "dshc-layer", "aria-hidden": "true" },
@@ -3526,7 +3535,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           "div",
           { className: "dshw-skin-line" },
-          draft ? h("span", { className: "dshg-row-hint" }, label("可在上方试切动作", "Preview poses above")) : h(
+          draft ? h("span", { className: "dshg-row-hint" }, label("展开「动作预览」试切动作", "Open Preview poses to try each pose")) : h(
             "div",
             { className: "dshg-segment dshw-layout" },
             ["single", "sheet"].map(
@@ -3824,35 +3833,45 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "aria-label": [model.header, model.date, ...model.rows.map((r) => r.join(" ")), model.title].join(" · ")
           })
         ),
-        h(
-          "p",
-          { className: "dshg-row-hint" },
-          zh ? "按日汇总可见窗口内观察到的所有会话。本会话仅计当前窗口，刷新后归零。用时按回合累加，并发可重叠。— 为未上报，* 为部分上报。" : "Dates cover all sessions observed in visible windows. Session totals reset on reload. Concurrent turns may overlap. — unavailable, * partial."
-        ),
         !ledger.isPersistent() && h("p", { role: "alert" }, zh ? "本地写入失败，本次仅保留在内存。" : "Storage unavailable. Memory only."),
         h(
-          "button",
+          "details",
           {
-            className: "dshg-reset",
-            type: "button",
-            onClick: () => {
-              if (!confirm) {
-                setConfirm(true);
-                return;
-              }
-              ledger.clear();
-              store.activity.signal();
-              setConfirm(false);
-              setMessage(zh ? "已清空" : "Cleared");
+            className: "dshg-details",
+            onToggle: (e) => {
+              if (!e.currentTarget.open) setConfirm(false);
             }
           },
-          confirm ? zh ? "确认清空所有小票记录" : "Confirm clear all" : zh ? "清空小票数据" : "Clear receipt data"
-        ),
-        confirm ? h(
-          "button",
-          { type: "button", className: "dshg-reset", onClick: () => setConfirm(false) },
-          zh ? "取消" : "Cancel"
-        ) : h("span", { role: "status", className: "dshg-row-hint" }, message)
+          h("summary", null, zh ? "统计说明与数据管理" : "About receipt data"),
+          h(
+            "p",
+            { className: "dshg-row-hint" },
+            zh ? "按日汇总可见窗口内观察到的所有会话。本会话仅计当前窗口，刷新后归零。用时按回合累加，并发可重叠。— 为未上报，* 为部分上报。" : "Dates cover all sessions observed in visible windows. Session totals reset on reload. Concurrent turns may overlap. — unavailable, * partial."
+          ),
+          h(
+            "button",
+            {
+              className: "dshg-reset",
+              type: "button",
+              onClick: () => {
+                if (!confirm) {
+                  setConfirm(true);
+                  return;
+                }
+                ledger.clear();
+                store.activity.signal();
+                setConfirm(false);
+                setMessage(zh ? "已清空" : "Cleared");
+              }
+            },
+            confirm ? zh ? "确认清空所有小票记录" : "Confirm clear all" : zh ? "清空小票数据" : "Clear receipt data"
+          ),
+          confirm ? h(
+            "button",
+            { type: "button", className: "dshg-reset", onClick: () => setConfirm(false) },
+            zh ? "取消" : "Cancel"
+          ) : h("span", { role: "status", className: "dshg-row-hint" }, message)
+        )
       );
     };
   }
@@ -4421,7 +4440,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         ) : !["idle", "typing", "wave", "sleep"].includes(mood) ? h("span", { className: "dshw-state" }, title) : null
       );
     }
-    function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow, openPage }) {
+    function PartnerPanel({ skins, liveMood, sessionId, settings, language, toggleRow }) {
       const zh = language === "zh";
       const { snapshot } = activity.useActivity();
       const [start, setStart] = useState(null), [elapsed2, setElapsed] = useState(0);
@@ -4460,99 +4479,122 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           h("div", { className: "dshw-caption", "aria-live": "polite" }, sceneText(mood, members, language))
         ),
         h(
-          "div",
-          { className: "dshw-poses" },
-          ["idle", "typing", "thinking", "fail", "done", "sleep"].map(
-            (id) => h(
-              "button",
-              {
-                key: id,
-                className: "dshg-reset",
-                type: "button",
-                "aria-pressed": pose === id,
-                onClick: () => {
-                  setStart(null);
-                  setPose(pose === id ? null : id);
-                }
-              },
-              moods[language][id]
-            )
-          )
-        ),
-        h(
-          "div",
-          { className: "dshw-actions" },
-          h(
-            "button",
-            {
-              type: "button",
-              className: "dshg-save",
-              onClick: () => {
+          "details",
+          {
+            className: "dshg-details dshw-demo",
+            onToggle: (e) => {
+              if (!e.currentTarget.open) {
                 setPose(null);
-                setElapsed(0);
-                setStart(start === null ? Date.now() : null);
+                setStart(null);
               }
-            },
-            preview ? zh ? "停止预览" : "Stop" : zh ? "预演多 Agent 协作" : "Preview teamwork"
+            }
+          },
+          h(
+            "summary",
+            null,
+            zh ? "动作预览" : "Preview poses",
+            h("span", { className: "dshg-row-hint" }, zh ? "六种动作与多 Agent 协作" : "Six poses and teamwork")
           ),
           h(
-            "button",
-            { className: "dshg-reset", type: "button", onClick: () => openPage("ticket") },
-            zh ? "下班小票" : "Work receipt"
-          )
-        ),
-        h(SkinPicker, { zh, skins, draft, setDraft }),
-        toggleRow(
-          "companion",
-          zh ? "常驻小鲸鱼" : "Show companion",
-          zh ? "拖动换位置，点击打开面板。空闲 90 秒后打盹。" : "Drag or click. Naps after 90 seconds of inactivity."
-        ),
-        toggleRow(
-          "collaboration",
-          zh ? "多 Agent 动画" : "Agent animations",
-          zh ? "展示当前会话的子任务，预演不会启动真实任务。" : "Live child runs. Preview launches no tasks."
-        ),
-        h(
-          "div",
-          { className: "dshw-actions" },
-          h("span", { className: "dshg-row-hint" }, zh ? "大小" : "Size"),
-          h(
             "div",
-            { className: "dshg-segment dshw-sizes" },
-            ["small", "regular", "large"].map(
-              (key, i) => h(
+            { className: "dshw-poses" },
+            ["idle", "typing", "thinking", "fail", "done", "sleep"].map(
+              (id) => h(
                 "button",
                 {
+                  key: id,
+                  className: "dshg-reset",
                   type: "button",
-                  key,
-                  className: "dshg-seg-btn",
-                  "aria-pressed": settings.whaleSize === key,
-                  onClick: () => update({ whaleSize: key })
+                  "aria-pressed": pose === id,
+                  onClick: () => {
+                    setStart(null);
+                    setPose(pose === id ? null : id);
+                  }
                 },
-                zh ? ["小", "标准", "大"][i] : ["S", "M", "L"][i]
+                moods[language][id]
               )
             )
           ),
           h(
-            "button",
-            { className: "dshg-reset", type: "button", onClick: () => update({ whalePosition: null }) },
-            zh ? "回到输入框旁" : "Reset position"
+            "div",
+            { className: "dshw-actions" },
+            h(
+              "button",
+              {
+                type: "button",
+                className: "dshg-save",
+                onClick: () => {
+                  setPose(null);
+                  setElapsed(0);
+                  setStart(start === null ? Date.now() : null);
+                }
+              },
+              preview ? zh ? "停止预览" : "Stop" : zh ? "预演多 Agent 协作" : "Preview teamwork"
+            )
           )
         ),
+        toggleRow(
+          "companion",
+          zh ? "常驻小鲸鱼" : "Show companion",
+          zh ? "拖动调整位置，点击打开伙伴页" : "Drag to move, click to open this panel."
+        ),
+        toggleRow(
+          "collaboration",
+          zh ? "多 Agent 动画" : "Agent animations",
+          zh ? "在伙伴身边显示协作中的助手" : "Show helpers next to your whale."
+        ),
         h(
-          "div",
-          { className: "dshw-actions" },
-          h("span", { className: "dshg-row-hint" }, zh ? "光晕" : "Glow"),
-          ["blue", "mint", "lilac"].map(
-            (c, i) => h("button", {
-              type: "button",
-              key: c,
-              className: "dshw-skin",
-              "aria-label": zh ? ["海蓝光晕", "薄荷光晕", "丁香光晕"][i] : c + " aura",
-              "aria-pressed": settings.whaleColor === c,
-              onClick: () => update({ whaleColor: c }),
-              style: { background: ["#499dfc", "#47bdae", "#a58bf7"][i] }
-            })
+          "details",
+          { className: "dshg-details dshw-look" },
+          h(
+            "summary",
+            null,
+            zh ? "伙伴外观" : "Appearance",
+            h("span", { className: "dshg-row-hint" }, zh ? "换图、大小与光晕" : "Image, size and glow")
+          ),
+          h(SkinPicker, { zh, skins, draft, setDraft }),
+          h(
+            "div",
+            { className: "dshw-actions" },
+            h("span", { className: "dshg-row-hint" }, zh ? "大小" : "Size"),
+            h(
+              "div",
+              { className: "dshg-segment dshw-sizes" },
+              ["small", "regular", "large"].map(
+                (key, i) => h(
+                  "button",
+                  {
+                    type: "button",
+                    key,
+                    className: "dshg-seg-btn",
+                    "aria-pressed": settings.whaleSize === key,
+                    onClick: () => update({ whaleSize: key })
+                  },
+                  zh ? ["小", "标准", "大"][i] : ["S", "M", "L"][i]
+                )
+              )
+            ),
+            h(
+              "button",
+              { className: "dshg-reset", type: "button", onClick: () => update({ whalePosition: null }) },
+              zh ? "回到输入框旁" : "Reset position"
+            )
+          ),
+          h(
+            "div",
+            { className: "dshw-actions" },
+            h("span", { className: "dshg-row-hint" }, zh ? "光晕" : "Glow"),
+            ["blue", "mint", "lilac"].map(
+              (c, i) => h("button", {
+                type: "button",
+                key: c,
+                className: "dshw-skin",
+                "aria-label": zh ? ["海蓝光晕", "薄荷光晕", "丁香光晕"][i] : c + " aura",
+                "aria-pressed": settings.whaleColor === c,
+                onClick: () => update({ whaleColor: c }),
+                style: { background: ["#499dfc", "#47bdae", "#a58bf7"][i] }
+              })
+            )
           )
         )
       );
@@ -4617,11 +4659,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           max: PERSONAL_EGGS.length,
           "aria-label": copy.unlockedTitle
         }),
-        h(
-          "p",
-          { className: "dshg-row-hint" },
-          settings.trackHabits ? copy.equipHint : zh ? "在「我的彩蛋」开启本地统计后可继续解锁。已解锁的章仍可使用。" : "Enable local tracking in My eggs to unlock more. Your existing stamps remain available."
-        ),
+        unlocked.length > 0 && h("p", { className: "dshg-row-hint" }, copy.equipHint),
         h(
           "div",
           { className: "dshg-trial" },
@@ -5002,12 +5040,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             )
           ),
           h("h3", { className: "dshg-group-title" }, t("已安装 · ", "Installed · ") + packs.length + " / 8"),
-          !packs.length && hint(
-            t(
-              "可在社区广场挑选作品，也可以去「创作投稿」编写自己的彩蛋包。",
-              "Browse Community or make a pack in Create."
-            )
-          ),
+          !packs.length && hint(t("从社区广场安装作品，或导入本地文件。", "Browse Community or make a pack in Create.")),
           packs.map(
             (pack) => card(
               pack,
@@ -5016,11 +5049,21 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 checked: pack.enabled,
                 onChange: (enabled) => update(packs.map((p) => p.id === pack.id ? { ...p, enabled } : p))
               }),
-              effects2(pack),
-              actions(
-                button(t("导出 JSON", "Export JSON"), () => download(pack)),
-                button(t("投稿到 GitHub", "Submit to GitHub"), () => submit(pack)),
-                button(t("移除", "Remove"), () => update(packs.filter((p) => p.id !== pack.id)))
+              h(
+                "details",
+                { className: "dshg-details" },
+                h(
+                  "summary",
+                  null,
+                  t("试播与管理", "Preview and manage"),
+                  h("span", { className: "dshg-row-hint" }, pack.effects.length + t(" 个效果", " effects"))
+                ),
+                effects2(pack),
+                actions(
+                  button(t("导出 JSON", "Export JSON"), () => download(pack)),
+                  button(t("投稿到 GitHub", "Submit to GitHub"), () => submit(pack)),
+                  button(t("移除", "Remove"), () => update(packs.filter((p) => p.id !== pack.id)))
+                )
               )
             )
           )
@@ -5175,7 +5218,6 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       return h(
         "div",
         { className: "dshg-packs" },
-        h("h3", { className: "dshg-group-title" }, t("彩蛋工坊", "Pack workshop")),
         h(
           "div",
           { className: "dshg-segment", role: "group", "aria-label": t("彩蛋工坊", "Pack workshop") },
@@ -5205,7 +5247,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
   }
 
   // package.json
-  var version = "1.8.0";
+  var version = "1.8.1";
 
   // src/settings.js
   function createSettings(React, store) {
@@ -5227,22 +5269,12 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
     const useSkins = createUseSkins(React);
     const Ticket = createTicket(React, store);
     const { Partner, PartnerPanel } = createCompanion(React, store);
-    const tabs = ["layers", "partner", "ticket", "mine", "album", "packs"];
+    const tabs = ["layers", "partner", "ticket", "packs"];
     function fillTemplate(template, values) {
       return String(template || "").replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
     }
-    function PersonalEggsPanel({ copy, language, settings, habits, updateSettings }) {
-      const [triggerDraft, setTriggerDraft] = useState(settings.customTrigger);
-      const [stampDraft, setStampDraft] = useState(settings.customStamp);
-      const [toneDraft, setToneDraft] = useState(settings.customTone);
-      const [message, setMessage] = useState("");
-      const [messageError, setMessageError] = useState(false);
+    function HabitPanel({ copy, language, settings, habits, toggleRow }) {
       const [resetDone, setResetDone] = useState(false);
-      useEffect(() => {
-        setTriggerDraft(settings.customTrigger);
-        setStampDraft(settings.customStamp);
-        setToneDraft(settings.customTone);
-      }, [settings.customTrigger, settings.customStamp, settings.customTone]);
       const triggerTotal = habitTotalTriggers(habits);
       const topTrigger = habitTopTrigger(habits);
       const topHour = habitTopHour(habits);
@@ -5253,6 +5285,45 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       ];
       if (topTrigger) stats.push(fillTemplate(copy.topTrigger, { name: topName, count: topTrigger.count }));
       if (topHour) stats.push(fillTemplate(copy.topHour, { hour: topHour.hour }));
+      return h(
+        "section",
+        { className: "dshg-tracking" },
+        toggleRow(
+          "trackHabits",
+          copy.track,
+          settings.quiet ? copy.profileHint + " " + copy.paused : copy.profileHint
+        ),
+        resetDone || habits.daysSeen.length || triggerTotal || habits.stampClicks ? h(
+          "details",
+          { className: "dshg-details" },
+          h("summary", null, copy.profile),
+          stats.map((line, i) => h("div", { key: i, className: "dshg-profile-line" }, line)),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "dshg-reset",
+              onClick: () => {
+                resetHabitStore();
+                setResetDone(true);
+              }
+            },
+            resetDone ? copy.resetDone : copy.resetHabits
+          )
+        ) : null
+      );
+    }
+    function PersonalEggsPanel({ copy, language, settings, updateSettings }) {
+      const [triggerDraft, setTriggerDraft] = useState(settings.customTrigger);
+      const [stampDraft, setStampDraft] = useState(settings.customStamp);
+      const [toneDraft, setToneDraft] = useState(settings.customTone);
+      const [message, setMessage] = useState("");
+      const [messageError, setMessageError] = useState(false);
+      useEffect(() => {
+        setTriggerDraft(settings.customTrigger);
+        setStampDraft(settings.customStamp);
+        setToneDraft(settings.customTone);
+      }, [settings.customTrigger, settings.customStamp, settings.customTone]);
       const saveCustom = () => {
         const trigger = triggerDraft.replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
         const stamp = stampDraft.trim();
@@ -5298,41 +5369,6 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
         h(
           "div",
           { className: "dshg-group" },
-          h(
-            "div",
-            { className: "dshg-row" },
-            h("div", { className: "dshg-row-title" }, copy.track),
-            h(SettingSwitch, {
-              label: copy.track,
-              checked: settings.trackHabits,
-              onChange: (trackHabits) => updateSettings({ trackHabits })
-            })
-          ),
-          h("p", { className: "dshg-row-hint" }, copy.profileHint),
-          h(
-            "div",
-            { className: "dshg-profile" },
-            stats.map((line, index) => h("div", { key: index, className: "dshg-profile-line" }, line)),
-            h(
-              "button",
-              {
-                type: "button",
-                className: "dshg-reset",
-                onClick: () => {
-                  resetHabitStore();
-                  setResetDone(true);
-                  setMessage("");
-                  setMessageError(false);
-                }
-              },
-              resetDone ? copy.resetDone : copy.resetHabits
-            )
-          )
-        ),
-        h(
-          "div",
-          { className: "dshg-group" },
-          h("h3", { className: "dshg-group-title" }, copy.customTitle),
           h("p", { className: "dshg-row-hint" }, copy.customHint),
           h(
             "label",
@@ -5426,7 +5462,9 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
       const Portal = useDocumentPortal();
       const mobile = useMobile();
       const [open, setOpen] = useState(false);
-      const [tab, setTab] = useState("layers");
+      const [page, setPage] = useState("layers");
+      const tab = tabs.includes(page) ? page : "layers";
+      const focusAfterNavigation = useRef(null);
       const skins = useSkins();
       const liveMood = useTurn(
         { sessionId, useInput, useSession, useChat },
@@ -5441,9 +5479,18 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           setOpen(true);
           recordHabit("settingsOpen");
         }
-        setTab(id);
+        setPage(id);
         if (id === "ticket") store.activity.dismiss();
       }
+      function navigate(id) {
+        focusAfterNavigation.current = id === "layers" ? "dshg-link-" + page : "dshg-back";
+        setPage(id);
+      }
+      useEffect(() => {
+        if (!open || !focusAfterNavigation.current) return;
+        dialogRef.current?.querySelector("#" + focusAfterNavigation.current)?.focus();
+        focusAfterNavigation.current = null;
+      }, [open, page]);
       useEffect(() => {
         if (!open) return void 0;
         const dialog = dialogRef.current;
@@ -5456,7 +5503,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           if (event.key !== "Tab" || !dialog) return;
           const focusables = Array.from(
             dialog.querySelectorAll(
-              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+              'summary, button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
             )
           ).filter(
             (element) => element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0
@@ -5490,9 +5537,10 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             buttonRef.current.focus();
         };
       }, [open]);
-      const toggleRow = (key, title, hint) => h(
+      const toggleRow = (key, title, hint, icon2 = null) => h(
         "div",
         { className: "dshg-row", key },
+        icon2,
         h(
           "div",
           { className: "dshg-row-copy" },
@@ -5508,7 +5556,133 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
           }
         })
       );
-      const durations = ["short", "normal", "long"];
+      function choices(key, items) {
+        return h(
+          "section",
+          { className: "dshg-group" },
+          h("h3", { className: "dshg-group-title" }, copy[key]),
+          h("p", { className: "dshg-row-hint" }, copy[key + "Hint"]),
+          h(
+            "div",
+            { className: "dshg-segment", role: "group", "aria-label": copy[key] },
+            items.map(
+              ([value, label]) => h(
+                "button",
+                {
+                  type: "button",
+                  key: value,
+                  className: "dshg-seg-btn",
+                  "aria-pressed": settings[key] === value,
+                  onClick: () => updateDelightSettings({ [key]: value })
+                },
+                label
+              )
+            )
+          )
+        );
+      }
+      function icon(name) {
+        const paths = {
+          quiet: "M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z",
+          composer: "M10 3c0 6-3 9-8 9 5 0 8 3 8 9 0-6 3-9 8-9-5 0-8-3-8-9ZM19 2v5m-2.5-2.5h5M19 17v4m-2-2h4",
+          stamps: "M4 20h16M4 16v-2a3 3 0 0 1 3-3h2V9a4 4 0 1 1 6 0v2h2a3 3 0 0 1 3 3v2Z",
+          effects: "M4 7h6m4 0h6M4 17h9m4 0h3M10 5v4M17 15v4",
+          mine: "M4 20l4.5-1L20 7.5a2.5 2.5 0 0 0-3.5-3.5L5 15.5Zm10-13.5 3.5 3.5M13 20h7",
+          album: "M5 3h13a1 1 0 0 1 1 1v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Zm-1 15a2 2 0 0 1 2-2h13M9 3v6l2-1.5L13 9V3",
+          back: "m14 6-6 6 6 6",
+          next: "m10 6 6 6-6 6"
+        };
+        return h(
+          "svg",
+          {
+            viewBox: "0 0 24 24",
+            width: 19,
+            height: 19,
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 1.8,
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": true,
+            "data-symbol": name
+          },
+          h("path", { d: paths[name] })
+        );
+      }
+      function homeLink(id, description) {
+        return h(
+          "button",
+          { id: "dshg-link-" + id, className: "dshg-link", type: "button", onClick: () => navigate(id) },
+          icon(id),
+          h(
+            "span",
+            { className: "dshg-row-copy" },
+            h("span", { className: "dshg-row-title" }, copy.tabs[id]),
+            h("span", { className: "dshg-row-hint" }, description)
+          ),
+          icon("next")
+        );
+      }
+      function content() {
+        switch (page) {
+          case "partner":
+            return h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow });
+          case "ticket":
+            return h(Ticket, { settings, language, sessionId, toggleRow });
+          case "packs":
+            return h(PackPanel, { settings, language });
+          case "mine":
+            return h(PersonalEggsPanel, { copy, language, settings, updateSettings: updateDelightSettings });
+          case "album":
+            return h(
+              Fragment,
+              null,
+              h(HabitPanel, { copy, language, settings, habits, toggleRow }),
+              h(Gallery, { settings, habits, language, copy })
+            );
+          case "effects":
+            return h(
+              Fragment,
+              null,
+              toggleRow("fortune", copy.fortune, copy.fortuneHint),
+              toggleRow("pulses", copy.pulses, copy.pulsesHint),
+              toggleRow("confetti", copy.confetti, copy.confettiHint),
+              choices("cooldown", [
+                [0, copy.off],
+                ...[3, 10].map((v) => [v, v + (language === "zh" ? " 秒" : " s")])
+              ]),
+              choices(
+                "duration",
+                ["short", "normal", "long"].map((id) => [id, copy[id]])
+              )
+            );
+          default:
+            return h(
+              "div",
+              { className: "dshg-home" },
+              h(
+                "div",
+                { className: "dshg-quiet", "data-active": settings.quiet },
+                toggleRow("quiet", copy.quiet, settings.quiet ? copy.paused : copy.quietHint, icon("quiet"))
+              ),
+              toggleRow("composer", copy.composer, copy.composerHint, icon("composer")),
+              toggleRow("stamps", copy.stamps, copy.stampsHint, icon("stamps")),
+              homeLink("effects", copy.effectsHint),
+              h(
+                "div",
+                { className: "dshg-shortcuts" },
+                homeLink("mine", settings.customTrigger || copy.mineHint),
+                homeLink(
+                  "album",
+                  fillTemplate(copy.albumHint, {
+                    count: unlockedPersonalEggs(habits).length,
+                    total: PERSONAL_EGGS.length
+                  })
+                )
+              )
+            );
+        }
+      }
       return h(
         Fragment,
         null,
@@ -5522,10 +5696,8 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
             "aria-expanded": open,
             ref: buttonRef,
             onClick: () => {
-              const next = !open;
-              if (next) previousFocusRef.current = window.document.activeElement;
-              setOpen(next);
-              if (next) recordHabit("settingsOpen");
+              if (open) setOpen(false);
+              else openPage("layers");
             }
           },
           h("span", { className: "dshg-button-icon", "aria-hidden": "true" }, "⚙"),
@@ -5557,6 +5729,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               "section",
               {
                 className: "dshg-panel",
+                "data-page": page,
                 role: "dialog",
                 "aria-modal": true,
                 "aria-label": copy.title,
@@ -5567,12 +5740,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               h(
                 "div",
                 { className: "dshg-head" },
-                h(
-                  "div",
-                  null,
-                  h("h2", { className: "dshg-title" }, copy.title),
-                  h("p", { className: "dshg-subtitle" }, copy.subtitle)
-                ),
+                h("h2", { className: "dshg-title" }, copy.title),
                 h(
                   "button",
                   {
@@ -5590,12 +5758,13 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                 {
                   className: "dshg-tabs",
                   role: "tablist",
+                  "aria-label": copy.title,
                   onKeyDown: (event) => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                     event.preventDefault();
                     const step = event.key === "ArrowLeft" ? -1 : 1;
                     const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
-                    setTab(next);
+                    openPage(next);
                     window.setTimeout(() => {
                       const target = dialogRef.current && dialogRef.current.querySelector("#dshg-tab-" + next);
                       if (target && typeof target.focus === "function") target.focus();
@@ -5614,7 +5783,7 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
                       "aria-controls": "dshg-panel-" + key,
                       id: "dshg-tab-" + key,
                       tabIndex: tab === key ? 0 : -1,
-                      onClick: () => setTab(key)
+                      onClick: () => openPage(key)
                     },
                     copy.tabs[key]
                   )
@@ -5623,83 +5792,33 @@ body[data-ds-dark-theme] .dshd-seal { border-color: var(--dshd-edge-dark); }
               h(
                 "div",
                 {
-                  key: tab,
+                  key: page,
                   role: "tabpanel",
                   className: "dshg-body",
+                  onToggleCapture: (event) => {
+                    if (event.target.open) event.target.scrollIntoView({ block: "nearest" });
+                  },
                   id: "dshg-panel-" + tab,
                   "aria-labelledby": "dshg-tab-" + tab
                 },
-                tab === "ticket" ? h(Ticket, { settings, language, sessionId, toggleRow }) : tab === "partner" ? h(PartnerPanel, { skins, liveMood, settings, language, sessionId, toggleRow, openPage }) : tab === "album" ? h(Gallery, { settings, habits, language, copy }) : tab === "packs" ? h(PackPanel, { settings, language }) : tab === "mine" ? h(PersonalEggsPanel, {
-                  copy,
-                  language,
-                  settings,
-                  habits,
-                  updateSettings: updateDelightSettings
-                }) : h(
-                  Fragment,
-                  null,
+                !tabs.includes(page) && h(
+                  "div",
+                  { className: "dshg-subhead" },
                   h(
-                    "div",
-                    { className: "dshg-group" },
-                    toggleRow("quiet", copy.quiet, copy.quietHint)
+                    "button",
+                    {
+                      type: "button",
+                      id: "dshg-back",
+                      className: "dshg-back",
+                      "aria-label": copy.back,
+                      title: copy.back,
+                      onClick: () => navigate("layers")
+                    },
+                    icon("back")
                   ),
-                  h(
-                    "div",
-                    { className: "dshg-group" },
-                    h("h3", { className: "dshg-group-title" }, copy.cooldown),
-                    h("p", { className: "dshg-row-hint" }, copy.cooldownHint),
-                    h(
-                      "div",
-                      { className: "dshg-segment", role: "group", "aria-label": copy.cooldown },
-                      [0, 3, 10].map(
-                        (cooldown) => h(
-                          "button",
-                          {
-                            key: cooldown,
-                            type: "button",
-                            className: "dshg-seg-btn",
-                            "aria-pressed": settings.cooldown === cooldown,
-                            onClick: () => updateDelightSettings({ cooldown })
-                          },
-                          cooldown ? cooldown + (language === "zh" ? " 秒" : " s") : copy.off
-                        )
-                      )
-                    )
-                  ),
-                  h(
-                    "div",
-                    { className: "dshg-group" },
-                    h("h3", { className: "dshg-group-title" }, copy.layers),
-                    toggleRow("composer", copy.composer, copy.composerHint),
-                    toggleRow("stamps", copy.stamps, copy.stampsHint),
-                    toggleRow("fortune", copy.fortune, copy.fortuneHint),
-                    toggleRow("pulses", copy.pulses, copy.pulsesHint),
-                    toggleRow("confetti", copy.confetti, copy.confettiHint)
-                  ),
-                  h(
-                    "div",
-                    { className: "dshg-group" },
-                    h("h3", { className: "dshg-group-title" }, copy.duration),
-                    h("p", { className: "dshg-row-hint" }, copy.durationHint),
-                    h(
-                      "div",
-                      { className: "dshg-segment", role: "group", "aria-label": copy.duration },
-                      durations.map(
-                        (value) => h(
-                          "button",
-                          {
-                            key: value,
-                            type: "button",
-                            className: "dshg-seg-btn",
-                            "aria-pressed": settings.duration === value,
-                            onClick: () => updateDelightSettings({ duration: value })
-                          },
-                          copy[value]
-                        )
-                      )
-                    )
-                  )
-                )
+                  h("h3", null, copy.tabs[page])
+                ),
+                content()
               ),
               h(
                 "div",
