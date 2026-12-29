@@ -197,6 +197,15 @@ export function composerHit(text, settings) {
   }
   return triggerAtEnd(hit.token, settings.customTrigger, settings.packs) ? old : hit
 }
+// Let a sentence opening settle before showing a sticker. A repeated phrase
+// already identifies the scene, even when it starts a longer request.
+const openings = new Set(PROMPTS.filter((group) => group.opening).map((group) => group.key))
+export function promptDelay(hit) {
+  if (hit.count > 1) return 90
+  const match = stories[hit.prompt]?.match
+  return hit.more || openings.has(hit.prompt) || match === 'opening' || match === 'handoff' ? 155 : 90
+}
+
 export function promptLine(key, random = Math.random) {
   const lines = PROMPTS.find((group) => group.key === key)?.lines
   return lines?.[Math.floor(random() * lines.length)] || ''

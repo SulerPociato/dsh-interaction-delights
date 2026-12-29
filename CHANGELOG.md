@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+- Reduced the 350 ms delay for Chinese draft stickers to 90 ms for complete phrases and repeats, or 155 ms for sentence openings and prompts with trailing text. The timer starts after input composition ends.
+- Stickers fade in faster. Animation duration, per-scene cooldowns, the 90-second story window and theater controls are unchanged.
+
 ## 1.9.0
 
 - Play 10 original stories with 44 scenes and 12 standalone coding jokes. In **Packs → My packs → Original skits**, play a whole story, stop, or replay the current scene with your chosen companion and outfit.

@@ -68,13 +68,15 @@ body[data-ds-dark-theme] .dshp-sticker {
 @keyframes dshp-arrive {
   0% {
     opacity: 0;
-    transform: translateY(7px) scale(0.76);
+    transform: translateY(4px) scale(0.88);
   }
-  17% {
+  4% {
     opacity: 1;
+  }
+  7% {
     transform: scale(1.03);
   }
-  27%,
+  13%,
   78% {
     opacity: 1;
     transform: none;

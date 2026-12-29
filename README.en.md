@@ -1,14 +1,14 @@
 # Interaction delights
 
-Community plugin for DeepSeek Harness Web and Desktop · **v1.9.0** · [中文](README.md) · [MIT code](LICENSE)
+Community plugin for DeepSeek Harness Web and Desktop · **v1.9.1** · [中文](README.md) · [MIT code](LICENSE)
 
 <img src="docs/whale-poses.png" width="496" alt="Six Star whale poses for idle, typing, thinking, done, error and sleep">
 
 [Watch the v1.5.0 stamp and creator pack demo](docs/demo.mp4)
 
-## New in 1.9.0
+## New in 1.9
 
-Under **Packs → My packs → Chinese prompts and skits**, preview or disable the built-in stickers. Try 继续 by itself, or start a short request with 帮我写. After a 350 ms pause the sticker appears locally. Personal triggers and packs take priority. The list draws on a sample of 7,823 Chinese-containing user messages from [WildChat-Chinese](https://huggingface.co/datasets/benchang1110/WildChat-Chinese) plus curated variants. The sample covers only GPT-3.5 and GPT-4 conversations, with no user deduplication. It cannot represent all Chinese prompts or DSH usage. See the [WildChat paper](https://arxiv.org/abs/2405.01470).
+Under **Packs → My packs → Chinese prompts and skits**, preview or disable the built-in stickers. Try 继续 by itself, or start a short request with 帮我写. After text composition ends, complete phrases like 回滚 and repeated prompts trigger after 90 ms. Openings like 帮我写 and prompts with text after the match allow 155 ms for edits. Stickers also fade in faster. Personal triggers and packs take priority. The list draws on a sample of 7,823 Chinese-containing user messages from [WildChat-Chinese](https://huggingface.co/datasets/benchang1110/WildChat-Chinese) plus curated variants. The sample covers only GPT-3.5 and GPT-4 conversations, with no user deduplication. It cannot represent all Chinese prompts or DSH usage. See the [WildChat paper](https://arxiv.org/abs/2405.01470).
 
 **Packs → My packs → Original skits** has 10 stories with 44 scenes and 12 standalone coding jokes. Star whale takes the stage by default. Applied single images and six-pose sheets work here too. Pick a title to preview a scene with your current buddy. Click it again to advance. **Play all** runs a story once from the first scene. Stop it, replay a scene or leave the panel at any time. Previews keep your saved skin, draft progression and counters intact.
 

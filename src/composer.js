@@ -11,7 +11,7 @@ import { DURATION_MS, createEffects } from './effects.js'
 import { createSequence, showTime } from './skits.js'
 import SKIT_CSS from './skits.css'
 import REACTION_CSS from './reactions.css'
-import { composerHit, promptLine } from './prompts.js'
+import { composerHit, promptDelay, promptLine } from './prompts.js'
 import PROMPT_CSS from './prompts.css'
 import { projectComposer, measureTrigger, rangeForProjection } from './geometry.js'
 const HIGHLIGHT_NAMES = [
@@ -153,7 +153,7 @@ export function createComposer(React, { useDelightSettings, recordHabit, activit
             if (cancelled || !root.isConnected || document.hidden) return
             const current = projectComposer(root)
             if (current.text === projection.text) play(current)
-          }, 350)
+          }, promptDelay(hit))
         } else play(projection)
 
         function play(measuredRoot) {

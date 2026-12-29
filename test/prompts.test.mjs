@@ -1,9 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PROMPTS, composerHit, promptAtDraft, promptLine } from '../src/prompts.js'
+import { PROMPTS, composerHit, promptAtDraft, promptDelay, promptLine } from '../src/prompts.js'
 import { createPromptArt } from '../src/prompt-art.js'
 import { parsePack } from '../src/packs.js'
 import { sanitizeSettings } from '../src/store.js'
+
+test('Complete phrases and repeats respond promptly, including Traditional Chinese', () => {
+  for (const text of ['你确定吗', '繼續', '你好！', '喵', '回滚', '你来做，你来做！', '等一下等一下，先看看']) {
+    assert.equal(promptDelay(promptAtDraft(text)), 90, text)
+  }
+})
+
+test('Openings leave a longer editing window without slowing down finished jokes', () => {
+  for (const text of ['帮我写', '請幫我寫個測試', '等一下', '你来做', '说人话，我没听懂', '为什么']) {
+    assert.equal(promptDelay(promptAtDraft(text)), 155, text)
+  }
+  assert.equal(promptDelay(promptAtDraft('为什么这么慢')), 90)
+})
 
 test('All Chinese prompts have an unambiguous match, two local captions and an illustration', () => {
   assert.equal(PROMPTS.filter((g) => !g.hidden).length, 12)
