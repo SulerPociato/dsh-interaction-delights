@@ -90,12 +90,8 @@ test('Stage stickers need no composer DOM measurement or live text', () => {
 
 test('The same saved image is used for every frame, with temporary costumes only', () => {
   for (const layout of ['sheet', 'single']) {
-    const skin = Object.freeze({ blob: new Blob(['fixture']), layout })
-    const Actor = createActor({
-      createElement: h,
-      useState: () => [{ url: 'blob:local', blob: skin.blob }],
-      useEffect() {},
-    })
+    const skin = Object.freeze({ url: 'blob:local', layout })
+    const Actor = createActor({ createElement: h })
     const draw = (cue) => Actor({ skin, cue, outfit: 'ears', color: 'blue', mood: 'idle' })
     for (const [key, story] of Object.entries(stories)) {
       for (let step = 1; step <= story.frames.length; step++) {

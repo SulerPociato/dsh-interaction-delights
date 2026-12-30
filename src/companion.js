@@ -1,6 +1,6 @@
 import { outfits, idleCue } from './skits.js'
 import { props, propLabel, pickProp } from './props.js'
-import { createSkinPicker } from './skins.js'
+import { createSkinPicker, useSkinView } from './skins.js'
 import { presentation, rehearsal, createCrew } from './crew.js'
 import { createActor } from './actor.js'
 const moods = {
@@ -80,6 +80,10 @@ export function createCompanion(React, store) {
     sessionId,
     settings,
     openPage,
+    watch,
+    Peek,
+    attention,
+    showMonitor,
     useInput,
     buttonRef,
     mobile,
@@ -219,7 +223,12 @@ export function createCompanion(React, store) {
         {
           className: 'dshw-actor',
           type: 'button',
-          title: title + (zh ? ' · 拖动换位置' : ' · Drag to move'),
+          'aria-description': zh ? '拖动换位置，右键打开工作中心' : 'Drag to move, right-click for work center',
+          onContextMenu: (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!carried) showMonitor()
+          },
           'aria-label': zh ? '打开伙伴面板' : 'Open buddy',
           onPointerDown: (e) => {
             if (e.button !== 0 || !e.isPrimary || drag.current) return
@@ -245,6 +254,9 @@ export function createCompanion(React, store) {
         },
         h(Actor, { mood, prop, skin, cue: acting, outfit: settings.outfit, color: settings.whaleColor }),
       ),
+      !watch && attention({ xy, size }),
+      wave && !carried && !watch && !mobile &&
+        h(Peek, { sessionId, title, language, xy, size }),
       offer
         ? h(
             'button',
@@ -270,6 +282,7 @@ export function createCompanion(React, store) {
       [elapsed, setElapsed] = useState(0)
     const [pose, setPose] = useState(null)
     const [draft, setDraft] = useState(null)
+    const draftView = useSkinView(React, draft)
     useEffect(() => {
       if (start === null) return
       const interval = setInterval(() => {
@@ -314,7 +327,7 @@ export function createCompanion(React, store) {
           h(Actor, {
             mood,
             prop,
-            skin: draft || skins.active,
+            skin: draftView || skins.view,
             outfit: settings.outfit,
             color: settings.whaleColor,
           }),
@@ -424,7 +437,7 @@ export function createCompanion(React, store) {
             ),
           ),
         ),
-        h(SkinPicker, { zh, skins, draft, setDraft }),
+        skins.active !== undefined && h(SkinPicker, { zh, skins, draft, setDraft }),
         h(
           'div',
           { className: 'dshw-actions' },

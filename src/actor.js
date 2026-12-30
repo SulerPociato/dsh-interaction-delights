@@ -2,7 +2,6 @@ import { createCostume } from './costumes.js'
 import { createReactions } from './reactions.js'
 import { createProp } from './props.js'
 import { createWhale } from './whale.js'
-import { useSkinUrl } from './skins.js'
 
 const frames = {
   idle: 0,
@@ -125,7 +124,8 @@ export function createActor(React) {
     }
   }
   return function Actor({ mood, color, skin, prop, outfit, cue }) {
-    const url = useSkinUrl(React, skin?.blob)
+    if (skin?.pending) return null
+    const url = skin?.url
     const pose = cue
       ? cue.motion === 'study'
         ? 'typing'

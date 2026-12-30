@@ -1,3 +1,4 @@
+import { sessionNavigator } from './attention.js'
 import { createActivity } from './activity.js'
 import {
   createStore,
@@ -44,6 +45,10 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        const openSession = sessionNavigator(ctx)
+        ctx.inject?.(['uiSession', 'uiSession:sessionStatus'], (scope) => {
+          scope.effect(() => store.activity.bindStatus(scope.uiSession.sessionStatus))
+        })
         store.visit()
         ctx.slots.inject('conversation.input.overlay', () =>
           ctx.slots.register(
@@ -86,7 +91,7 @@ window.__ModuleLoader__.load({
               order: 70,
               label: 'Delight settings',
             },
-            (props) => h(DelightsSettingsButton, { ...props, locale: ctx.locale }),
+            (props) => h(DelightsSettingsButton, { ...props, openSession, locale: ctx.locale }),
           ),
         )
         ctx.slots.inject('shell.overlay', () =>

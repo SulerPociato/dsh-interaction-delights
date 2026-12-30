@@ -23,7 +23,10 @@ function consumeRuntimeSnapshot(lastSeq, data, sessionId) {
   const recent = Array.isArray(data.recent) && data.recent.length ? data.recent : [data.last]
   const relevant = recent.filter(
     (e) =>
-      runtimeEventMatchesSession(e, sessionId) && e.seq > lastSeq && e.seq <= seq && runtimePulseText(e, 'en'),
+      runtimeEventMatchesSession(e, sessionId) &&
+      e.seq > lastSeq &&
+      e.seq <= seq &&
+      runtimePulseText(e, 'en'),
   )
   // Filter first. Keep a failure visible even when many successes follow it.
   const latest = relevant.at(-1)
@@ -39,57 +42,99 @@ function visiblePulses(previous, next) {
 }
 
 const FAST = 700
-const IDLE = 5000
-function watchRuntime(win, getSession, emit, clear, activity) {
-  let boot = null
-  let lastSeq = null
-  let delay = FAST
-  let timer, request
-  let stopped = false
-  let session = getSession()
+const IDLE = 12000
 
+// A session status change interrupts idle backoff. Only one request may be in flight.
+// Old clients/hosts still work without revision headers or the optional status service.
+function watchRuntime(win, getSession, emit, clear, activity) {
+  let boot = null,
+    lastSeq = null,
+    revision,
+    busy = false
+  let delay = FAST,
+    timer,
+    watchdog,
+    request
+  let stopped = false,
+    pending = false,
+    waking = false,
+    session = getSession()
+  function schedule(ms) {
+    win.clearTimeout(timer)
+    if (!stopped && !win.document.hidden) timer = win.setTimeout(poll, ms)
+  }
+  function wake() {
+    if (stopped || win.document.hidden || waking) return
+    delay = FAST
+    if (request) pending = true
+    else {
+      waking = true
+      schedule(35)
+    }
+  }
   async function poll() {
-    if (stopped || win.document.hidden) return
-    const controller = new AbortController()
-    request = controller
-    const timeout = win.setTimeout(() => controller.abort(), 8000)
+    waking = false
+    if (stopped || win.document.hidden || request) return
+    const controller = (request = new AbortController())
+    const timeout = (watchdog = win.setTimeout(() => controller.abort(), 8000))
     try {
-      const response = await win.fetch(RUNTIME_PATH, { cache: 'no-store', signal: controller.signal })
-      if (!response.ok) throw new Error('Runtime summary unavailable')
-      const data = await response.json()
-      if (request !== controller || controller.signal.aborted) return
+      const response = await win.fetch(RUNTIME_PATH, {
+        cache: 'no-store',
+        mode: 'same-origin',
+        signal: controller.signal,
+        headers: revision ? { 'x-dsh-runtime-version': revision } : {},
+      })
+      if (request !== controller) return
+      if (!response.ok || controller.signal.aborted) throw Error()
+      const data = response.status === 204 ? null : await response.json()
+      if (request !== controller) return
+      if (controller.signal.aborted) throw Error()
       if (session !== getSession()) {
         session = getSession()
         clear()
       }
-      if (boot !== data.boot) {
-        lastSeq = null
-        boot = data.boot
+      let changed = false
+      if (data) {
+        if (boot !== data.boot) {
+          lastSeq = null
+          boot = data.boot
+        }
+        const next = consumeRuntimeSnapshot(lastSeq, data, session)
+        changed = lastSeq === null || data.seq !== lastSeq
+        busy = !!(data.crew?.length || data.driving?.length)
+        activity?.accept(data, lastSeq)
+        for (const event of next.fresh) emit(event)
+        lastSeq = next.lastSeq
+        revision = data.version
       }
-      activity?.accept(data, lastSeq)
-      const snapshot = consumeRuntimeSnapshot(lastSeq, data, session)
-      delay =
-        lastSeq === null || data.seq !== lastSeq || data.crew?.length || data.driving?.length
-          ? FAST
-          : Math.min(delay * 2, activity ? 2800 : IDLE)
-      lastSeq = snapshot.lastSeq
-      for (const event of snapshot.fresh) emit(event)
+      const cap = activity?.wakeReady ? IDLE : activity ? 2800 : 5000
+      delay = changed || busy ? FAST : Math.min(delay * 2, cap)
     } catch {
-      if (request === controller) delay = Math.min(delay * 2, IDLE)
+      if (request === controller) {
+        revision = undefined
+        activity?.offline?.()
+        delay = Math.min(delay * 2, 5000)
+      }
     } finally {
       win.clearTimeout(timeout)
       if (!stopped && request === controller) {
         request = null
-        timer = win.setTimeout(poll, delay)
+        waking = pending
+        schedule(waking ? 35 : delay)
+        pending = false
       }
     }
   }
   function pause() {
     win.clearTimeout(timer)
+    win.clearTimeout(watchdog)
     request?.abort()
     request = null
     lastSeq = null
+    revision = undefined
     delay = FAST
+    pending = false
+    waking = false
   }
   function onVisibility() {
     pause()
@@ -97,10 +142,12 @@ function watchRuntime(win, getSession, emit, clear, activity) {
     clear()
     if (!win.document.hidden) poll()
   }
+  const off = activity?.onWake?.(wake)
   win.document.addEventListener('visibilitychange', onVisibility)
   poll()
   return () => {
     stopped = true
+    off?.()
     win.document.removeEventListener('visibilitychange', onVisibility)
     pause()
   }

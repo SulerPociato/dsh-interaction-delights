@@ -1,0 +1,554 @@
+.dshm,
+.dshm-link {
+  --m-paper: #fff;
+  --m-ink: #1c2b43;
+  --m-dim: #61718a;
+  --m-hair: #e5eaf2;
+  --m-fill: #f1f5fb;
+  --m-blue: #205dd3;
+  --m-pale: #e5efff;
+  --m-ok: #08765c;
+  --m-err: #bc3944;
+  --m-warn: #a35a02;
+  --m-stage: linear-gradient(115deg, #edf5ff, #f3f7ff 58%, #edfaf9);
+  font:
+    13px/1.48 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--m-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+body[data-ds-dark-theme] :is(.dshm, .dshm-link) {
+  --m-paper: #1c2432;
+  --m-ink: #edf3ff;
+  --m-dim: #a2b2c9;
+  --m-hair: #324055;
+  --m-fill: #273345;
+  --m-blue: #91baff;
+  --m-pale: #253e62;
+  --m-ok: #66dcb7;
+  --m-err: #ff9396;
+  --m-warn: #ffbd72;
+  --m-stage: linear-gradient(115deg, #213759, #203145 60%, #1b3b42);
+}
+.dshm *,
+.dshm,
+.dshm-link {
+  box-sizing: border-box;
+}
+.dshm button,
+.dshm-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  background: transparent;
+  border: none;
+  color: var(--m-blue);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 3px 7px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dshm svg,
+.dshm-link svg {
+  flex: none;
+}
+.dshm button:hover,
+.dshm-link:hover {
+  background: var(--m-fill);
+}
+.dshm :focus-visible,
+.dshm-link:focus-visible {
+  outline: 2px solid var(--m-blue);
+  outline-offset: -2px;
+}
+.dshm-link {
+  margin-left: auto;
+  background: var(--m-pale);
+  padding: 4px 10px;
+}
+.dshm-panel,
+.dshm-peek {
+  position: fixed;
+  background: var(--m-paper);
+  border: 1px solid var(--m-hair);
+  box-shadow:
+    0 12px 42px #11284921,
+    0 2px 7px #1128490d;
+}
+.dshm-peek {
+  border-radius: 13px;
+  padding: 9px 12px;
+  width: 202px;
+  pointer-events: none;
+  display: grid;
+  gap: 1px;
+  box-shadow: 0 6px 20px #1b376720;
+  z-index: 2;
+}
+.dshm-peek b,
+.dshm header strong,
+.dshm-top b,
+.dshm-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.dshm-peek b,
+.dshm header strong svg {
+  color: var(--m-blue);
+}
+.dshm small {
+  font-size: 11px;
+  color: var(--m-dim);
+}
+.dshm-panel {
+  pointer-events: auto;
+  z-index: 2147483000;
+  top: 66px;
+  right: 18px;
+  width: min(397px, calc(100vw - 24px));
+  max-height: min(584px, calc(100dvh - 95px));
+  outline: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 19px;
+  isolation: isolate;
+}
+.dshm header,
+.dshm footer,
+.dshm-top,
+.dshm-filehead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.dshm header {
+  padding: 12px 12px 11px 17px;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dshm header:active {
+  cursor: grabbing;
+}
+.dshm header strong {
+  font-weight: 670;
+  font-size: 15px;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+.dshm header strong svg {
+  width: 21px;
+  height: 21px;
+}
+.dshm header span {
+  font-size: 12px;
+  color: var(--m-dim);
+}
+.dshm .dshm-icon {
+  color: var(--m-dim);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.dshm-actions {
+  margin-left: auto;
+  gap: 3px;
+}
+.dshm .dshm-sample {
+  color: var(--m-warn);
+  border: 1px solid currentColor;
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.dshm-main {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dshm-summary {
+  flex: none;
+  margin: 0 12px;
+  padding: 13px 15px 12px;
+  border-radius: 14px;
+  background: var(--m-stage);
+}
+.dshm-top,
+.dshm footer {
+  font-size: 12px;
+  color: var(--m-dim);
+}
+.dshm-top b {
+  font-size: 13px;
+  color: var(--m-blue);
+}
+.dshm[data-state='done'] .dshm-top b {
+  color: var(--m-ok);
+}
+.dshm[data-state='fail'] .dshm-top b {
+  color: var(--m-err);
+}
+.dshm:is([data-state='approval'], [data-state='question']) .dshm-top b {
+  color: var(--m-warn);
+}
+.dshm-top i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 10%, transparent);
+}
+.dshm-tabs {
+  display: flex;
+  margin: 0 16px 12px;
+  border-bottom: 1px solid var(--m-hair);
+  gap: 14px;
+}
+.dshm-tabs button {
+  font-size: 13px;
+  min-height: 40px;
+  color: var(--m-dim);
+  border-radius: 0;
+  padding: 6px 3px 7px;
+  gap: 6px;
+}
+.dshm-tabs button[aria-pressed='true'] {
+  color: var(--m-blue);
+  box-shadow: inset 0 -2px currentColor;
+}
+.dshm-tabs small {
+  font-size: 11px;
+  background: var(--m-fill);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.dshm-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 0 16px 6px;
+  min-height: 0;
+}
+.dshm footer {
+  border-top: 1px solid var(--m-hair);
+  padding: 7px 12px 7px 16px;
+  flex: none;
+  min-height: 42px;
+  font-size: 11px;
+}
+.dshm-filehead {
+  padding: 14px 0 2px;
+}
+.dshm-note {
+  font-size: 11.5px;
+  margin: 3px 0 9px;
+  color: var(--m-dim);
+  overflow-wrap: anywhere;
+}
+.dshm-file {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 11px 0;
+  gap: 7px;
+}
+.dshm-file svg {
+  color: var(--m-dim);
+}
+.dshm-file span {
+  overflow-wrap: anywhere;
+  font:
+    12px/1.55 Consolas,
+    monospace;
+}
+.dshm-file div small {
+  display: inline-block;
+  color: var(--m-warn);
+  padding-left: 5px;
+}
+.dshm-delta {
+  display: flex;
+  gap: 8px;
+  color: var(--m-ok);
+  font-size: 12px;
+}
+.dshm-delta b:last-child {
+  color: var(--m-err);
+}
+.dshm-standby,
+.dshm-empty {
+  text-align: center;
+  margin: 0;
+  padding: 28px 26px;
+  color: var(--m-dim);
+  overflow: auto;
+}
+.dshm-standby strong {
+  font-size: 15px;
+  color: var(--m-ink);
+}
+.dshm-standby p {
+  max-width: 255px;
+  margin: 7px auto 18px;
+  line-height: 1.7;
+}
+.dshm-standby .dshm-demo {
+  background: var(--m-pale);
+  padding: 8px 15px;
+}
+.dshm-orbit {
+  margin: 0 auto 15px;
+  background: var(--m-stage);
+  color: var(--m-blue);
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+}
+.dshm-orbit svg {
+  width: 30px;
+  height: 30px;
+}
+@media (max-width: 480px) {
+  .dshm-panel {
+    right: 12px;
+    top: 52px;
+    max-height: calc(100dvh - 116px);
+  }
+  .dshm header {
+    padding: 9px 9px 9px 13px;
+    gap: 5px;
+  }
+  .dshm header strong {
+    font-size: 14px;
+  }
+  .dshm-summary {
+    margin: 0 8px;
+    padding: 10px 11px;
+  }
+  .dshm header span {
+    font-size: 11px;
+  }
+  .dshm-panel[data-mini='true'] header strong svg {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  .dshm-panel {
+    top: 8px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+  .dshm-main {
+    min-height: auto;
+  }
+  .dshm-scroll {
+    overflow-y: visible;
+  }
+  .dshm header {
+    position: sticky;
+    top: 0;
+    background: var(--m-paper);
+    z-index: 1;
+  }
+}
+
+.dshb-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dshb-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--m-stage);
+  margin: 0 12px;
+  padding: 7px;
+  border-radius: 15px;
+}
+.dshb-stats button {
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 6px 12px 4px;
+  color: var(--m-ink);
+}
+.dshb-stats [data-group='waiting'] {
+  --tone: var(--m-warn);
+}
+.dshb-stats [data-group='running'] {
+  --tone: var(--m-blue);
+}
+.dshb-stats [data-group='done'] {
+  --tone: var(--m-ok);
+}
+.dshb-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+.dshb-stats i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.dshb-stats b {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.dshb-stats button:not(:disabled):hover,
+.dshb-stats button[aria-pressed='true'] {
+  background: var(--m-paper);
+  color: var(--tone);
+  border-color: color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.dshb-stats button:disabled {
+  cursor: default;
+  background: transparent;
+}
+.dshb-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  margin: 7px 18px 1px;
+  min-height: 29px;
+}
+.dshb-label b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.dshb-label button {
+  font-size: 11px;
+  min-height: 24px;
+}
+.dshb-main .dshq-scroll {
+  padding: 0 7px 7px;
+}
+.dshb-main .dshq-row {
+  padding-block: 11px;
+}
+.dshb-main .dshq-row:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.dshb-main .dshq-row:disabled:hover {
+  background: transparent;
+}
+.dshm .dshq-row[data-kind='done'] {
+  --q-color: var(--m-ok);
+}
+.dshm .dshq-row[data-kind='running'] {
+  --q-color: var(--m-blue);
+}
+.dshm .dshq-row[data-kind='retry'] {
+  --q-color: var(--m-err);
+}
+.dshq-row small b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dshq-row small span {
+  min-width: 0;
+}
+.dshq-row small time {
+  flex: none;
+}
+.dshm .dshq-row[data-kind='retry'] small span,
+.dshm .dshq-row[data-kind='slow'] small span,
+.dshm .dshq-row[data-kind='quiet'] small span {
+  display: none;
+}
+.dshm .dshq-row[data-kind='retry'] small b,
+.dshm .dshq-row[data-kind='slow'] small b,
+.dshm .dshq-row[data-kind='quiet'] small b {
+  white-space: normal;
+  line-height: 1.5;
+}
+.dshb-brief {
+  display: flex;
+  gap: 13px;
+  font-size: 12px;
+  margin-top: 5px;
+  color: var(--m-dim);
+}
+.dshb-brief [data-error='true'] {
+  color: var(--m-err);
+}
+.dshw-dock .dshq-sign[data-tone='done'] {
+  color: #105948;
+  background: linear-gradient(#e1fff0, #a9eed7);
+  border-color: #63c6a8;
+  box-shadow:
+    inset 0 0 0 2px #eefff6,
+    0 3px 7px #12634c1f;
+}
+.dshq-sign[data-tone='done'] b {
+  background: #106b55;
+}
+.dshw-dock .dshq-sign[data-tone='warning'] {
+  color: #822e1e;
+  background: linear-gradient(#fff2e7, #ffcdc0);
+  border-color: #ec9873;
+  box-shadow:
+    inset 0 0 0 2px #fff3eb,
+    0 3px 7px #852b0c20;
+}
+.dshq-sign[data-tone='warning'] b {
+  background: #a43f28;
+}
+@media (max-width: 390px) {
+  .dshb-stats {
+    margin: 0 8px;
+    gap: 2px;
+    padding: 5px;
+  }
+  .dshb-stats button {
+    padding: 7px;
+  }
+  .dshb-stats span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .dshb-stats b {
+    font-size: 20px;
+  }
+  .dshm-tabs {
+    gap: 9px;
+    margin-inline: 12px;
+  }
+  .dshm-tabs button {
+    font-size: 12px;
+  }
+  .dshb-main .dshq-row {
+    padding-inline: 6px;
+    gap: 8px;
+  }
+}
+@media (max-height: 510px) {
+  .dshb-main {
+    min-height: auto;
+  }
+}

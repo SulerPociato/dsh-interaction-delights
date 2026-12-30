@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+- Right-click Star whale to open the work center. Filter sessions by waiting, running or done, then open a session in DSH. Hover for a brief status or try the sample board when idle.
+- Buddy signs flag approvals, questions, plan reviews, unread failures and recent unread completions across sessions. Long calls, repeated failures and long gaps between steps get separate reminders. Requests remain under user control.
+- The Changes tab shows the current session's latest file summary, line counts, scope warnings and file flags. Copying hides names flagged as sensitive or outside the workspace.
+- Back off polling when idle, skip unchanged runtime responses and stop refreshing settled reports. Minify the client and styles.
+- Reuse the current skin across the dock, preview and theater to prevent flashes of the default whale. Existing settings and saved images need no migration.
+
 ## 1.9.1
 
 - Reduced the 350 ms delay for Chinese draft stickers to 90 ms for complete phrases and repeats, or 155 ms for sentence openings and prompts with trailing text. The timer starts after input composition ends.

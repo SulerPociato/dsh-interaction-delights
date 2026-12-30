@@ -1,6 +1,8 @@
 import { journalEvent } from './growth.js'
 import { createLedger, LEDGER_KEY } from './ledger.js'
 
+import { workFacts, DONE_MS } from './work-board.js'
+
 export function crewFor(data, sessionId, now) {
   if (!sessionId) return []
   const active = (data?.crew || []).filter((m) => m.sessionId === sessionId)
@@ -34,6 +36,20 @@ export function createActivity({ useState, useEffect }, store, win) {
   const ledger = createLedger(storage)
   let journalSince = null
   const subscribers = new Set()
+  const wakeListeners = new Set()
+  let wakeReady = false
+  function bindStatus(status) {
+    if (!status?.subscribe) return
+    const off = status.subscribe(() => {
+      for (const fn of wakeListeners) fn()
+    })
+    wakeReady = true
+    return () => {
+      wakeReady = false
+      off()
+      for (const fn of wakeListeners) fn()
+    }
+  }
   let cue = null,
     cueTimer,
     cueSerial = 0
@@ -64,6 +80,7 @@ export function createActivity({ useState, useEffect }, store, win) {
   function accept(data, previous) {
     const now = Date.now()
     const boot = data.boot || 'legacy'
+    const facts = workFacts(data, snapshot?.boot === boot ? snapshot.work : [], now)
     const events =
       previous === null ? [] : (data.recent || []).filter((e) => e.seq > previous && e.seq <= data.seq)
     if (events.length && events[0].seq > previous + 1)
@@ -75,9 +92,11 @@ export function createActivity({ useState, useEffect }, store, win) {
         for (const kind of journalEvent(e, journalSince)) store.recordHabit(kind, null, new Date(e.at))
     }
     if (
+      !data.version &&
       snapshot?.boot === boot &&
       snapshot.seq === data.seq &&
-      JSON.stringify(snapshot.driving) === JSON.stringify(data.driving)
+      JSON.stringify(snapshot.driving) === JSON.stringify(data.driving) &&
+      JSON.stringify(snapshot.work) === JSON.stringify(facts)
     )
       return
     // The initial snapshot restores active children only. Old end states
@@ -86,19 +105,29 @@ export function createActivity({ useState, useEffect }, store, win) {
       previous === null
         ? []
         : [...(snapshot?.recent || []), ...events].filter((e) => now - e.at < 4500).slice(-64)
-    snapshot = { boot, seq: data.seq, crew: data.crew || [], driving: data.driving || [], recent }
+    snapshot = {
+      boot,
+      reports: data.reports,
+      seq: data.seq,
+      crew: data.crew || [],
+      driving: data.driving || [],
+      recent,
+      work: facts,
+    }
     signal()
     win.clearTimeout(tick)
     function expire() {
       if (!snapshot) return
       const ttl = (e) => (e.kind === 'crew' ? 4200 : e.kind === 'tool' ? 2200 : 3600)
       const ages = snapshot.recent.map((e) => e.at + ttl(e) - Date.now())
+      for (const item of snapshot.work) if (item.end != null) ages.push(item.end + DONE_MS - Date.now())
       if (!ages.length) return
       tick = win.setTimeout(
         () => {
           if (!snapshot) return
           snapshot = {
             ...snapshot,
+            work: snapshot.work.filter((item) => item.end == null || item.end + DONE_MS > Date.now()),
             recent: snapshot.recent.filter((e) => e.at + ttl(e) > Date.now()),
           }
           signal()
@@ -159,6 +188,19 @@ export function createActivity({ useState, useEffect }, store, win) {
   }
   return {
     ledger,
+    offline() {
+      if (!snapshot?.work?.length) return
+      snapshot = { ...snapshot, work: [] }
+      signal()
+    },
+    bindStatus,
+    get wakeReady() {
+      return wakeReady
+    },
+    onWake(fn) {
+      wakeListeners.add(fn)
+      return () => wakeListeners.delete(fn)
+    },
     resetJournalClock,
     cancelCue,
     trigger,

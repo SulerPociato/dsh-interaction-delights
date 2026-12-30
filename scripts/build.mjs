@@ -1,4 +1,4 @@
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -11,7 +11,24 @@ const result = await build({
   format: 'iife',
   target: 'es2022',
   charset: 'utf8',
-  loader: { '.css': 'text' },
+  minify: true,
+  plugins: [
+    {
+      name: 'compact-inline-styles',
+      setup(bundler) {
+        bundler.onLoad({ filter: /\.css$/ }, async ({ path }) => {
+          const { code, warnings } = await transform(await readFile(path, 'utf8'), {
+            loader: 'css',
+            target: 'chrome110',
+            charset: 'utf8',
+            minify: true,
+            sourcefile: path,
+          })
+          return { contents: code, loader: 'text', warnings }
+        })
+      },
+    },
+  ],
   write: false,
   banner: { js: '// Generated from src/ by npm run build. Edit the sources, then rebuild.' },
 })

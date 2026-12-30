@@ -41,6 +41,7 @@ function loadClient(storage = createStorage(), hooks = {}) {
       return { type, props: props || {}, children }
     },
     useEffect() {},
+    useLayoutEffect() {},
     useRef(value) {
       return { current: value }
     },

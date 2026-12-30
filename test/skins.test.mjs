@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { rasterType, checkLayout, prepareSkin } from '../src/skins.js'
+import { resolveObjectURL } from 'node:buffer'
+import { rasterType, checkLayout, prepareSkin, useSkinView } from '../src/skins.js'
+import { createActor } from '../src/actor.js'
 import { createWhale } from '../src/whale.js'
 
 test('Detect raster signatures, reject mislabeled files, empty and oversized imports', async () => {
@@ -53,4 +55,55 @@ test('Built-in whale draws distinct poses without loading an image', () => {
     return JSON.stringify(draw)
   })
   assert.equal(new Set(poses).size, 6)
+})
+
+const createElement = (tag, props, ...children) => ({ tag, props, children })
+
+test('A pending skin read never renders the built-in whale, an empty one does', () => {
+  const Actor = createActor({ createElement })
+  const initial = (record) =>
+    useSkinView({ useState: () => [null], useLayoutEffect() {} }, record)
+  assert.equal(Actor({ skin: initial(undefined) }), null)
+  assert.equal(Actor({ skin: initial({ blob: new Blob(), layout: 'sheet' }) }), null)
+  assert.equal(typeof Actor({ skin: initial(null) }).children[0].tag, 'function')
+})
+
+test('Every new actor renders the shared image immediately, only its owner releases the URL', () => {
+  let view = null
+  let effect, dispose
+  const hooks = {
+    useState: () => [view, (next) => (view = next)],
+    useLayoutEffect: (run) => (effect = run),
+  }
+  function change(record) {
+    useSkinView(hooks, record)
+    dispose?.()
+    dispose = effect()
+    return useSkinView(hooks, record)
+  }
+  const record = (layout) => Object.freeze({ layout, blob: new Blob(['fixture']) })
+  try {
+    const image = record('sheet')
+    const skin = change(image)
+    assert.deepEqual(Object.keys(skin).sort(), ['layout', 'url'])
+    assert.deepEqual(Object.keys(image).sort(), ['blob', 'layout'])
+    for (const mood of ['idle', 'wave', 'tool', 'thinking', 'done']) {
+      const Actor = createActor({ createElement })
+      const sprite = Actor({ mood, skin }).children[0]
+      assert.equal(sprite.props.className, 'dshw-sprite')
+      assert.equal(sprite.props.style.backgroundImage, 'url(' + skin.url + ')')
+      assert.equal(resolveObjectURL(skin.url).size, image.blob.size)
+    }
+    const next = change(record('single'))
+    assert.equal(resolveObjectURL(skin.url), undefined)
+    assert.ok(resolveObjectURL(next.url))
+    assert.equal(change(null), null)
+    assert.equal(resolveObjectURL(next.url), undefined)
+    const final = change(image)
+    dispose()
+    dispose = null
+    assert.equal(resolveObjectURL(final.url), undefined)
+  } finally {
+    dispose?.()
+  }
 })

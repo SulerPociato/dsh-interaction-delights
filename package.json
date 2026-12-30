@@ -1,11 +1,11 @@
 {
   "name": "dsh-interaction-delights",
-  "version": "1.9.1",
+  "version": "2.0.0",
   "private": false,
   "license": "MIT",
   "author": "SulerPociato",
   "type": "module",
-  "description": "Customizable DSH whale companion, live subagent animations, local work receipts, bilingual draft effects, stamps and an opt-in community pack workshop.",
+  "description": "A DSH whale companion with cross-session reminders, per-turn file summaries, interactive skits and local work receipts.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SulerPociato/dsh-interaction-delights.git"

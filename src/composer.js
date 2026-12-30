@@ -12,6 +12,8 @@ import { createSequence, showTime } from './skits.js'
 import SKIT_CSS from './skits.css'
 import REACTION_CSS from './reactions.css'
 import { composerHit, promptDelay, promptLine } from './prompts.js'
+import ATTENTION_CSS from './attention.css'
+import MONITOR_CSS from './monitor.css'
 import PROMPT_CSS from './prompts.css'
 import { projectComposer, measureTrigger, rangeForProjection } from './geometry.js'
 const HIGHLIGHT_NAMES = [
@@ -263,7 +265,7 @@ export function createComposer(React, { useDelightSettings, recordHabit, activit
         h(
           'style',
           { 'data-dshc-style': '' },
-          CSS_TEXT + DESK_CSS + PARTNER_CSS + WORKSHOP_CSS + PREFERENCES_CSS + PROMPT_CSS + SKIT_CSS + REACTION_CSS,
+          CSS_TEXT + DESK_CSS + PARTNER_CSS + WORKSHOP_CSS + PREFERENCES_CSS + PROMPT_CSS + SKIT_CSS + REACTION_CSS + MONITOR_CSS + ATTENTION_CSS,
         ),
         h(
           'div',

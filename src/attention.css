@@ -1,0 +1,273 @@
+/* The placard is a sibling of the actor. It never touches the sprite or drag target. */
+.dshw-dock .dshq-sign {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 6px;
+  font:
+    650 12px/1 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  white-space: nowrap;
+  background: linear-gradient(#fff3c2, #ffdf88);
+  border: 1px solid #e8ad4b;
+  color: #643f14;
+  border-radius: 11px;
+  box-shadow:
+    inset 0 0 0 2px #fff6d4,
+    0 3px 7px #72470f22;
+  transform-origin: var(--handle) 130%;
+  animation: dshq-lift 0.44s ease-out both;
+}
+.dshq-sign::before,
+.dshq-sign::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.dshq-sign::before {
+  top: 100%;
+  left: calc(var(--handle) - 4px);
+  width: 6px;
+  height: 16px;
+  border: 1px solid #b0783e;
+  background: #e7b674;
+  border-radius: 0 0 4px 4px;
+}
+.dshq-sign::after {
+  top: calc(100% + 9px);
+  left: calc(var(--handle) - 11px);
+  width: 18px;
+  height: 9px;
+  border-radius: 70% 40% 60% 40%;
+  transform: rotate(-15deg);
+  background: linear-gradient(#91d9ff, #4a9def);
+  border: 1px solid #3188d5;
+  box-shadow: inset 0 1px 1px #c9eeff;
+}
+.dshq-sign[data-below='true'] {
+  transform-origin: var(--handle) -30%;
+}
+.dshq-sign[data-below='true']::before {
+  top: auto;
+  bottom: 100%;
+  height: 13px;
+}
+.dshq-sign[data-below='true']::after {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.dshq-sign:hover,
+.dshq-sign[aria-expanded='true'] {
+  filter: brightness(1.045) saturate(1.18);
+}
+.dshq-sign:focus-visible {
+  outline: 2px solid #4288f5;
+  outline-offset: 2px;
+}
+.dshq-sign b,
+.dshq-head b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  padding: 0 4px;
+  background: #ab4b18;
+  color: white;
+  font:
+    700 11px/1 'Segoe UI',
+    sans-serif;
+}
+.dshq-sign b {
+  animation: dshq-pop 0.33s ease-out;
+}
+.dshw-dock .dshq-sign[data-repeat='true'],
+.dshq-sign[data-repeat='true'] b {
+  animation: none;
+}
+.dshw-dock:has(.dshq-sign[data-below='false']) .dshm-peek[data-above='true'] {
+  transform: translateY(-41px);
+}
+.dshw-dock:has(.dshq-sign[data-below='true']) .dshm-peek {
+  transform: translateY(42px);
+}
+.dshw-dock[data-carried='true'] .dshq-sign,
+.dshw-dock:has(.dshq-sign[aria-expanded='true']) .dshm-peek {
+  visibility: hidden;
+}
+.dshm .dshq-badge {
+  color: var(--m-warn);
+  background: var(--m-fill);
+  min-height: 26px;
+  padding: 2px 6px;
+}
+.dshm .dshq-badge:hover {
+  background: var(--m-pale);
+}
+.dshq-panel {
+  position: fixed;
+  z-index: 2147483010;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  width: min(337px, calc(100vw - 16px));
+  max-height: min(415px, calc(100dvh - 16px));
+  border-radius: 17px;
+  background: var(--m-paper);
+  border: 1px solid var(--m-hair);
+  outline: 0;
+  overflow: hidden;
+  box-shadow:
+    0 12px 42px #11284924,
+    0 2px 7px #11284912;
+}
+.dshq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 16px;
+  background: var(--m-stage);
+  color: var(--m-blue);
+  font-size: 14px;
+}
+.dshq-head > svg {
+  width: 18px;
+  height: 18px;
+}
+.dshq-head strong {
+  color: var(--m-ink);
+}
+.dshq-head b {
+  background: var(--m-blue);
+  color: var(--m-paper);
+}
+.dshq-head button {
+  margin-left: auto;
+  color: var(--m-dim);
+}
+.dshq-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+.dshm .dshq-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 11px;
+  text-align: left;
+  border-radius: 11px;
+  color: var(--m-dim);
+  font-weight: 400;
+  --q-color: var(--m-warn);
+}
+.dshq-row[data-kind='question'],
+.dshq-row[data-kind='request'] {
+  --q-color: var(--m-blue);
+}
+.dshq-row[data-kind='plan'] {
+  --q-color: var(--m-ok);
+}
+.dshq-row[data-kind='failure'] {
+  --q-color: var(--m-err);
+}
+.dshq-row i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  color: var(--q-color);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.dshq-row i svg {
+  width: 19px;
+  height: 19px;
+}
+.dshq-row strong,
+.dshq-row small span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dshq-row strong {
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--m-ink);
+}
+.dshq-row small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.dshq-row small b {
+  font-weight: 570;
+  color: var(--q-color);
+}
+.dshq-row time {
+  margin-left: auto;
+}
+.dshq-row em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--m-blue);
+}
+.dshq-foot {
+  padding: 9px 15px;
+  border-top: 1px solid var(--m-hair);
+  font-size: 11px;
+  color: var(--m-dim);
+}
+@keyframes dshq-lift {
+  0% {
+    transform: translateY(9px) rotate(-10deg) scale(0.88);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes dshq-pop {
+  0% {
+    transform: scale(0.74);
+  }
+  65% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-width: 430px) {
+  .dshm-panel header:has(.dshq-badge) :is(.dshm-sample, span, strong svg) {
+    display: none;
+  }
+  .dshm-panel header:has(.dshq-badge) strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dshw-dock .dshq-sign,
+  .dshq-sign b {
+    animation: none;
+  }
+}

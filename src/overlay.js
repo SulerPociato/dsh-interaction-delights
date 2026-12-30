@@ -135,7 +135,7 @@ export function createOverlay(
         getSession,
         addPulse,
         () => setPulses([]),
-        settings.companion || settings.receiptStats || settings.trackHabits ? activity : null,
+        activity,
       )
       return () => {
         stop()

@@ -56,9 +56,12 @@ function transact(value) {
   })
 }
 
-export function createUseSkins({ useEffect, useRef, useState }) {
+export function createUseSkins(React) {
+  const { useEffect, useRef, useState } = React
   return function useSkins() {
-    const [active, setActive] = useState(null)
+    // Undefined until the first read finishes. Null explicitly selects the built-in whale.
+    const [active, setActive] = useState()
+    const view = useSkinView(React, active)
     const revision = useRef(0)
     const channel = useRef(null)
     useEffect(() => {
@@ -74,7 +77,8 @@ export function createUseSkins({ useEffect, useRef, useState }) {
             ['single', 'sheet'].includes(saved.layout)
           setActive(valid ? saved : null)
         } catch {
-          /* Storage can be disabled. Keep the built-in companion available. */
+          // Allow the whale on startup, but keep a working image if a refresh fails.
+          if (ticket === revision.current) setActive((current) => current ?? null)
         }
       }
       refresh()
@@ -94,22 +98,25 @@ export function createUseSkins({ useEffect, useRef, useState }) {
       if (ticket === revision.current) setActive(next)
       channel.current?.postMessage('changed')
     }
-    return { active, save }
+    return { active, view, save }
   }
 }
 
-export function useSkinUrl({ useState, useEffect }, blob) {
-  const [source, setSource] = useState(null)
-  useEffect(() => {
-    if (!blob) {
-      setSource(null)
+// The settings button owns one URL across dock, panel and theater mounts.
+// Unsaved previews have a separate lifetime scoped to the partner panel.
+const pending = { pending: true }
+export function useSkinView({ useState, useLayoutEffect }, skin) {
+  const [view, setView] = useState(null)
+  useLayoutEffect(() => {
+    if (!skin) {
+      setView(null)
       return
     }
-    const url = URL.createObjectURL(blob)
-    setSource({ url, blob })
+    const url = URL.createObjectURL(skin.blob)
+    setView({ url, layout: skin.layout })
     return () => URL.revokeObjectURL(url)
-  }, [blob])
-  return blob && source?.blob === blob ? source.url : null
+  }, [skin])
+  return skin === null ? null : view || pending
 }
 
 const errors = {

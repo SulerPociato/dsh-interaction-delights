@@ -5,6 +5,7 @@
  * event streams and exposes a tiny, content-free summary at a local route so
  * the frame-wide Client overlay can show "tool settled" and "agent status" pills.
  */
+import { createMonitor, mountMonitor } from './src/monitor.js'
 import { turnOutcome, toolProp } from './src/turn.js'
 
 export const inject = ['webServer']
@@ -13,19 +14,29 @@ const RUNTIME_PATH = '/api/dsh-interaction-delights/runtime'
 const RECENT_LIMIT = 64
 
 export function apply(ctx) {
+  // The event log's sequence excludes step and tool starts. The response revision covers those too.
+  let revision = 0
   const crew = new Map()
   const driving = new Map()
   const turns = new Map()
+  const monitor = createMonitor()
+  mountMonitor(ctx, monitor, crew, (id) => {
+    revision++
+    driving.delete(id)
+    turns.delete(id)
+  })
   let serial = 0
   const runtime = {
     boot: Date.now().toString(36),
     seq: 0,
+    reports: 0,
     last: null,
     recent: [],
     stats: { tools: 0, toolsOk: 0, toolsError: 0, statusChanges: 0 },
   }
 
   const record = (event) => {
+    revision++
     const item = { ...event, seq: ++runtime.seq, at: Date.now() }
     runtime.last = item
     runtime.recent.push(item)
@@ -54,6 +65,7 @@ export function apply(ctx) {
       (exitCode === null || exitCode === 0)
     const sessionId = sessionIdOf(exec?.agent)
     const turn = turns.get(sessionId)
+    monitor.result(sessionId, exec?.callId, ok, result?.cancelled || result?.canceled)
     const prop = turn?.pending.get(exec?.callId)
     if (!ok && turn) turn.failedAt = Date.now()
     settleTool(sessionId, exec?.callId)
@@ -86,6 +98,7 @@ export function apply(ctx) {
   }
   ctx.on('agent/disposed', ({ agent }) => {
     const id = sessionIdOf(agent)
+    revision++
     driving.delete(id)
     turns.delete(id)
   })
@@ -93,22 +106,31 @@ export function apply(ctx) {
     const sessionId = session?.id
     if (typeof sessionId !== 'string' || !event) return
     const data = event.data
+    monitor.session(sessionId, event)
     switch (event.type) {
+      case 'workspace/changes':
+        runtime.reports++
+        revision++
+        break
       case 'turn/start':
+        revision++
         remember(turns, sessionId, { since: Date.now(), pending: new Map(), failedAt: null })
         remember(driving, sessionId, 'thinking')
         break
       case 'step/end':
       case 'step/start':
         if (!turns.has(sessionId)) break
+        revision++
         turns.get(sessionId).pending.clear()
         remember(driving, sessionId, 'thinking')
         break
       case 'tool/result':
+        revision++
         settleTool(sessionId, data?.message?.toolCallId ?? data?.message?.source?.callId)
         break
       case 'tool/call':
         if (!turns.has(sessionId)) break
+        revision++
         turns.get(sessionId).pending.set(data?.callId, toolProp(data?.name))
         remember(driving, sessionId, 'tool')
         break
@@ -164,10 +186,15 @@ export function apply(ctx) {
         kind: 'exact',
         path: RUNTIME_PATH,
         auth: 'required',
-        resource() {
+        resource(request) {
+          const version = runtime.boot + '.' + revision
+          if (request?.headers?.get('x-dsh-runtime-version') === version)
+            return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
           return new Response(
             JSON.stringify({
               ...runtime,
+              version,
+              work: monitor.live(driving),
               crew: [...crew.values()],
               driving: [...driving].map(([id, phase]) => {
                 const prop = phase === 'tool' && [...(turns.get(id)?.pending.values() || [])].find(Boolean)

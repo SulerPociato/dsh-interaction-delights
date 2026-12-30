@@ -1,12 +1,61 @@
 # Interaction delights
 
-Community plugin for DeepSeek Harness Web and Desktop · **v1.9.1** · [中文](README.md) · [MIT code](LICENSE)
+Star whale keeps an eye on your DeepSeek Harness sessions. See which task needs your approval, jump to a finished run, or review the files changed this turn. Between tasks, try the interactive skits and print a work receipt.
 
-<img src="docs/whale-poses.png" width="496" alt="Six Star whale poses for idle, typing, thinking, done, error and sleep">
+**[Download v2.0.0](https://github.com/SulerPociato/dsh-interaction-delights/releases/download/v2.0.0/dsh-interaction-delights-v2.0.0.zip)** · [Install](#install-and-upgrade) · [中文](README.md) · [Changelog](CHANGELOG.md) · [Creator guide](CONTRIBUTING.md)
+
+Community plugin for DSH Web and Desktop · [MIT](LICENSE)
+
+<img src="docs/whale-poses.png" width="496" alt="Original Star whale poses for idle, typing, thinking, done, error and sleep">
+
+## Work center in v2.0.0
+
+**Right-click Star whale** or open **Delight settings → Work center**. Left-click still opens Buddy settings. On an empty board, choose **Preview sample** to try the filters and file report. Sample rows cannot open a session or affect statistics.
+
+| Question | Where to look |
+| --- | --- |
+| Who needs my input? | Click the buddy's sign, then choose a session. Approvals, answers and plan reviews stay in your hands. |
+| What else is running? | Under **Sessions**, filter by **Waiting**, **Running** or **Done**. Click the same count again to reset, or use the bell to show updates. |
+| What is this session doing? | Hover for a brief summary. Tool category and elapsed time appear when DSH provides activity data. |
+| What changed? | Open **Changes** for the latest turn in the current session. Review filenames and line counts, then use **Copy summary** if needed. |
+
+If session B needs approval while you write tests in A, click the sign to inspect the request. Only selecting B switches sessions. Opening the list never approves, answers or retries anything.
+
+Drag the title bar to reposition the panel, minimize it or press Esc to close it. Quiet mode hides the work center and signs. Detailed tool traces and token usage remain available in DSH NEXT.
+
+### Reading the signs
+
+- **Waiting** puts approvals, questions and plan reviews ahead of unread failures. Times reflect when the plugin first noticed a request. Each session counts once.
+- **Running** flags a tool running for two minutes, three consecutive failures in the same category within 90 seconds, or three minutes without an observed step while no tool is running. Long jobs can trigger a reminder and a turn can still succeed after a tool error.
+- **Done** requires a successful completion observed in the last 30 minutes and DSH's unread flag. Reading the session clears the reminder. Marking a session unread alone cannot create a completion.
+
+### Reviewing changes
+
+When DSH provides a workspace report, the panel lists up to 80 files and prompts you to review the scope at 15 files. It flags configuration files, potentially sensitive items, external paths, binaries and oversized files.
+
+Manual edits can appear in the report. A missing report cannot confirm a clean workspace. Copied summaries include ordinary filenames and hide names flagged as sensitive or outside the workspace. Review the summary before sharing it.
+
+<details>
+<summary>Session scope, timing and local data</summary>
+
+- The board uses session listings and runtime summaries available to the current client. It skips archived, migration-only and subagent sessions. It does not read other sessions' chat text, command arguments or tool output, or make extra model calls.
+- With concurrent calls, the earliest active tool is shown. Failures count in result order and expire 90 seconds after the last failure. An observed pending request pauses timeout warnings while elapsed time continues.
+- Host memory holds the latest turn for up to 64 sessions with a 120-call window per turn. The client keeps up to 64 completion records. Some reminders may be missing after a restart or time offline.
+- Hover requests one brief summary. Only the visible Changes tab polls the authenticated, read-only, same-origin endpoint for file reports. Settled reports stop polling until another turn or workspace update.
+
+</details>
+
+## Install and upgrade
+
+1. Download [dsh-interaction-delights-v2.0.0.zip](https://github.com/SulerPociato/dsh-interaction-delights/releases/download/v2.0.0/dsh-interaction-delights-v2.0.0.zip) and extract it. The built client is included.
+2. Choose **Plugins → Add plugin** in DSH and select the folder containing `package.json`. To upgrade a linked directory, back it up and update the plugin files in place.
+3. Save your work and reopen DSH. Check **v2.0.0** in Delight settings and right-click Star whale to try the work center.
+
+The default companion is the original Star whale. Existing settings and images on the same DSH site need no migration. The dock, preview and theater now reuse the active image to prevent flashes of the default whale when opening or closing the panel.
+
+## Skits and companions
 
 [Watch the v1.5.0 stamp and creator pack demo](docs/demo.mp4)
-
-## New in 1.9
 
 Under **Packs → My packs → Chinese prompts and skits**, preview or disable the built-in stickers. Try 继续 by itself, or start a short request with 帮我写. After text composition ends, complete phrases like 回滚 and repeated prompts trigger after 90 ms. Openings like 帮我写 and prompts with text after the match allow 155 ms for edits. Stickers also fade in faster. Personal triggers and packs take priority. The list draws on a sample of 7,823 Chinese-containing user messages from [WildChat-Chinese](https://huggingface.co/datasets/benchang1110/WildChat-Chinese) plus curated variants. The sample covers only GPT-3.5 and GPT-4 conversations, with no user deduplication. It cannot represent all Chinese prompts or DSH usage. See the [WildChat paper](https://arxiv.org/abs/2405.01470).
 
@@ -22,10 +71,6 @@ Drag the buddy to reposition it. Preview seven props under Buddy. Search, edits,
 
 In General → Stamps, enable habit tracking for the whale diary. Earn six dated stamps for night work, five consecutive coffee days, three simultaneous helpers, recovering from a tool error, 100 fishing breaks or publishing a pack. Dated receipts feature a new stamp unless masked. Local data includes unlock dates, the last coffee date, its streak and up to eight submission fingerprints. On manual Community refresh, an exact manifest match earns the publishing stamp. This is a local keepsake without account verification.
 
-## Install
-
-Download the plugin ZIP from [GitHub Releases](https://github.com/SulerPociato/dsh-interaction-delights/releases/latest) and extract it. In DSH, choose **Plugins → Add plugin** and select the directory containing `package.json`. The client bundle is ready to use. To upgrade a linked directory, back it up, update the files in place and reopen DSH after saving your work. Verify the version in Delight settings.
-
 ## Choose your companion
 
 Click Star whale or go to **Delight settings → Buddy**, then expand **Appearance**. Select a layout, choose a file and use **Preview poses** before pressing **Apply**. Cancel keeps the existing image.
@@ -39,7 +84,7 @@ Use PNG, WebP or JPEG up to 8 MB and 4096 px per side. A transparent background 
 
 Open **Packs → Community** and select **Load community packs**. Search by author, name or trigger. Expand **Preview**, click a trigger to play the effect, then install. **Check for updates** puts newer versions first. Updating preserves disabled packs. Local import and export still work offline.
 
-In **Create**, use the visual editor or JSON. Set a trigger, effect, color and up to six random lines of 12 characters per effect. Preview locally, install or save before leaving Packs. Local exports keep all captions in 1.9.0. To keep the catalog readable by 1.8 clients, GitHub submissions use a compatible copy with only the animation or first stamp line. Opening the link sends the pack to GitHub by URL or copies a long manifest for manual pasting. Submitting the form makes the Issue public.
+In **Create**, use the visual editor or JSON. Set a trigger, effect, color and up to six random lines of 12 characters per effect. Preview locally, install or save before leaving Packs. Local exports keep all captions. To keep the catalog readable by 1.8 clients, GitHub submissions use a compatible copy with only the animation or first stamp line. Opening the link sends the pack to GitHub by URL or copies a long manifest for manual pasting. Submitting the form makes the Issue public.
 
 ## Explore
 
@@ -57,7 +102,7 @@ In **Create**, use the visual editor or JSON. Set a trigger, effect, color and u
 
 The plugin examines draft text and the latest visible reply on the client. Loading or refreshing Community fetches a public JSON catalog from raw.githubusercontent.com with api.github.com as fallback. These requests omit credentials, referrers, settings and chat content. Search and version checks run locally. Opening the submission form takes you to GitHub, where submitted issues are public. Settings, custom phrases and installed JSON packs are stored in localStorage under `dsh-interaction-delights:settings:v1`. Opt-in habit counters under `dsh-interaction-delights:habits:v1` cover visit dates, action counts and hourly activity. They exclude chat text and tool payloads.
 
-The receipt ledger stores at most 35 recorded local dates under `dsh-interaction-delights:receipts:v1` with a host generation and sequence number for deduplication. Session totals are kept only in memory for up to 80 sessions in this window. Reloading clears them. A separate, authenticated Host route reports up to 64 recent events, active phases and child runs in memory with session IDs, times, counts, reported usage and outcomes. The client polls the same-origin endpoint `GET /api/dsh-interaction-delights/runtime` at 700 ms during activity and up to 2.8 seconds while idle (5 seconds for runtime badges alone). Quiet mode, a hidden page or disabling badges, the companion and receipt tracking together suspends polling. Session filtering precedes the two-receipt display limit. Failures take priority. Missing session IDs fall back to unfiltered events, and older events can fall out of the bounded buffer.
+The receipt ledger stores at most 35 recorded local dates under `dsh-interaction-delights:receipts:v1` with a host generation and sequence number for deduplication. Session totals are kept only in memory for up to 80 sessions in this window. Reloading clears them. A separate, authenticated Host route reports up to 64 recent events, active phases and child runs in memory with session IDs, times, counts, reported usage and outcomes. The client polls the same-origin endpoint `GET /api/dsh-interaction-delights/runtime` at 700 ms during work. Where session status subscriptions are available, idle polling backs off to 12 seconds and a status change wakes it early. An unchanged revision returns an empty 204 response. Quiet mode and hidden pages pause polling. With badges, buddy, receipts and habit tracking disabled, polling runs only in the open work center. Session filtering precedes the two-receipt display limit. Failures take priority. Missing session IDs fall back to unfiltered events, and older events can fall out of the bounded buffer.
 
 ## Development
 

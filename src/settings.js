@@ -1,3 +1,5 @@
+import { createAttention } from './attention.js'
+import { createMonitorUI } from './monitor-ui.js'
 import { createUseSkins } from './skins.js'
 import { createUseTurn, useWorkProp } from './turn.js'
 import { createTicket } from './ticket.js'
@@ -37,6 +39,8 @@ export function createSettings(React, store) {
   const useTurn = createUseTurn(React)
   const useSkins = createUseSkins(React)
   const Ticket = createTicket(React, store)
+  const Attention = createAttention(React, store.activity)
+  const { Monitor, Peek, Mark } = createMonitorUI(React)
   const { Partner, PartnerPanel } = createCompanion(React, store)
   const tabs = ['layers', 'partner', 'ticket', 'packs']
 
@@ -263,6 +267,9 @@ export function createSettings(React, store) {
     useSession,
     useChat,
     useSessionStatus,
+    useSessions,
+    useWorkspaces,
+    openSession,
   }) {
     const language = languageOf(locale)
     const copy = SETTINGS_COPY[language] || SETTINGS_COPY.en
@@ -271,11 +278,25 @@ export function createSettings(React, store) {
     const Portal = useDocumentPortal()
     const mobile = useMobile()
     const [open, setOpen] = useState(false)
+    const [watch, setWatch] = useState(false)
+    const attention = (anchor) =>
+      h(Attention, {
+        sessionId, language, openSession, Portal, useSessionStatus, useSessions, useWorkspaces,
+        key: sessionId, mobile, settings, ...anchor,
+      })
+    const showMonitor = () => {
+      if (settings.quiet) return
+      setOpen(false)
+      setWatch(true)
+    }
+    useEffect(() => {
+      if (settings.quiet || open) setWatch(false)
+    }, [settings.quiet, open])
     const [page, setPage] = useState('layers')
     const tab = tabs.includes(page) ? page : 'layers'
     const focusAfterNavigation = useRef(null)
     const skins = useSkins()
-    const follow = !settings.quiet && (settings.companion || (open && tab === 'partner'))
+    const follow = !settings.quiet && (settings.companion || watch || (open && tab === 'partner'))
     const liveMood = useTurn({ sessionId, useInput, useSession, useChat }, follow)
     const liveProp = useWorkProp({ sessionId, useSessionStatus, useChat }, follow)
     const buttonRef = useRef(null)
@@ -452,7 +473,7 @@ export function createSettings(React, store) {
         case 'ticket':
           return h(Ticket, { settings, habits, language, sessionId, toggleRow })
         case 'packs':
-          return h(PackPanel, { settings, language, skin: skins.active })
+          return h(PackPanel, { settings, language, skin: skins.view })
         case 'mine':
           return h(PersonalEggsPanel, { copy, language, settings, updateSettings: updateDelightSettings })
         case 'album':
@@ -526,12 +547,19 @@ export function createSettings(React, store) {
         h('span', { className: 'dshg-button-icon', 'aria-hidden': 'true' }, '⚙'),
         mobile ? null : h('span', null, copy.button),
       ),
+      watch && !open && !settings.quiet &&
+        h(Portal, null, attention({
+          renderBoard: (view) => h(Monitor, {
+            key: sessionId, sessionId, language, liveProp, liveMood,
+            view, close: () => setWatch(false),
+          }),
+        })),
       !settings.quiet && !open && settings.companion
         ? h(
             Portal,
             null,
             h(Partner, {
-              skin: skins.active,
+              skin: skins.view,
               liveMood,
               liveProp,
               key: sessionId,
@@ -539,6 +567,10 @@ export function createSettings(React, store) {
               language,
               settings,
               openPage,
+              Peek,
+              attention,
+              watch,
+              showMonitor,
               useInput,
               buttonRef,
               mobile,
@@ -568,6 +600,9 @@ export function createSettings(React, store) {
                   'div',
                   { className: 'dshg-head' },
                   h('h2', { className: 'dshg-title' }, copy.title),
+                  !settings.quiet && h('button', {
+                    type: 'button', className: 'dshm-link', onClick: showMonitor,
+                  }, h(Mark), language === 'zh' ? '工作中心' : 'Work center'),
                   h(
                     'button',
                     {
