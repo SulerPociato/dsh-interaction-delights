@@ -6,7 +6,11 @@ Star whale keeps an eye on your DeepSeek Harness sessions. See which task needs 
 
 Community plugin for DSH Web and Desktop · [MIT](LICENSE)
 
-<img src="docs/whale-poses.png" width="496" alt="Original Star whale poses for idle, typing, thinking, done, error and sleep">
+## Ask for a rollback and Star whale actually rolls
+
+![DSH draft demo showing Star whale reacting to a simple request, a rollback and five rounds of “Are you sure?”](.github/assets/programmer-skits.gif)
+
+Type 回滚 in the composer. Then try repeating 你确定吗？ (“Are you sure?”) five times in a fresh draft, pausing after each question. See where Star whale hides on the fifth one. No need to send a message.
 
 ## Work center in v2.0.0
 
@@ -55,7 +59,7 @@ The default companion is the original Star whale. Existing settings and images o
 
 ## Skits and companions
 
-[Watch the v1.5.0 stamp and creator pack demo](docs/demo.mp4)
+[From coffee to clocking off · Extended GIF](.github/assets/demo-extended.gif) · [Original GIF](docs/demo.gif) · [Original MP4](docs/demo.mp4)
 
 Under **Packs → My packs → Chinese prompts and skits**, preview or disable the built-in stickers. Try 继续 by itself, or start a short request with 帮我写. After text composition ends, complete phrases like 回滚 and repeated prompts trigger after 90 ms. Openings like 帮我写 and prompts with text after the match allow 155 ms for edits. Stickers also fade in faster. Personal triggers and packs take priority. The list draws on a sample of 7,823 Chinese-containing user messages from [WildChat-Chinese](https://huggingface.co/datasets/benchang1110/WildChat-Chinese) plus curated variants. The sample covers only GPT-3.5 and GPT-4 conversations, with no user deduplication. It cannot represent all Chinese prompts or DSH usage. See the [WildChat paper](https://arxiv.org/abs/2405.01470).
 
@@ -72,6 +76,8 @@ Drag the buddy to reposition it. Preview seven props under Buddy. Search, edits,
 In General → Stamps, enable habit tracking for the whale diary. Earn six dated stamps for night work, five consecutive coffee days, three simultaneous helpers, recovering from a tool error, 100 fishing breaks or publishing a pack. Dated receipts feature a new stamp unless masked. Local data includes unlock dates, the last coffee date, its streak and up to eight submission fingerprints. On manual Community refresh, an exact manifest match earns the publishing stamp. This is a local keepsake without account verification.
 
 ## Choose your companion
+
+<img src="docs/whale-poses.png" width="496" alt="Original Star whale poses for idle, typing, thinking, done, error and sleep">
 
 Click Star whale or go to **Delight settings → Buddy**, then expand **Appearance**. Select a layout, choose a file and use **Preview poses** before pressing **Apply**. Cancel keeps the existing image.
 
