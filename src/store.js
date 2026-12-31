@@ -13,6 +13,8 @@ const SETTINGS_STORAGE_KEY = 'dsh-interaction-delights:settings:v1'
 const HABITS_STORAGE_KEY = 'dsh-interaction-delights:habits:v1'
 const DEFAULT_SETTINGS = Object.freeze({
   quiet: false,
+  displayMode: 'buddy',
+  onlyRequests: false,
   companion: true,
   collaboration: true,
   receiptStats: false,
@@ -42,6 +44,7 @@ function sanitizeSettings(raw) {
   const next = { ...DEFAULT_SETTINGS }
   for (const key of [
     'quiet',
+    'onlyRequests',
     'companion',
     'collaboration',
     'receiptStats',
@@ -55,6 +58,7 @@ function sanitizeSettings(raw) {
   ]) {
     if (typeof value[key] === 'boolean') next[key] = value[key]
   }
+  if (['buddy', 'work', 'compact'].includes(value.displayMode)) next.displayMode = value.displayMode
   if (value.duration === 'short' || value.duration === 'normal' || value.duration === 'long') {
     next.duration = value.duration
   }
@@ -88,6 +92,21 @@ function sanitizeSettings(raw) {
 function durationScale(settings) {
   return DURATION_SCALES[settings && settings.duration] || 1
 }
+// Project a mode onto the existing preferences without overwriting the user's individual switches.
+export function displaySettings(raw) {
+  if (raw.displayMode !== 'compact' && raw.displayMode !== 'work') return raw
+  return {
+    ...raw,
+    composer: false,
+    promptEggs: false,
+    fortune: false,
+    stamps: false,
+    confetti: false,
+    collaboration: false,
+    pulses: raw.displayMode === 'work' && raw.pulses,
+  }
+}
+
 export function createStore({ useState, useEffect }) {
   let currentSettings = (() => {
     try {

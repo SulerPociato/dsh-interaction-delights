@@ -1,6 +1,15 @@
 import { watchRuntime } from './runtime.js'
 import { elapsed } from './monitor-ui.js'
-import { boardView, groupOf, progress, priority, describeJob, nextWarning } from './work-board.js'
+import {
+  createDesk,
+  nextRequest,
+  noticePose,
+  boardView,
+  progress,
+  priority,
+  describeJob,
+  nextWarning,
+} from './work-board.js'
 // Select only host-listed, navigable sessions. Never follow another session's chat.
 const missing = () => undefined
 const identity = (value) => value
@@ -80,12 +89,14 @@ export function attentionSnapshot(
   if (rows.length) {
     const projects = new Map()
     for (const workspace of workspaces?.items || []) {
-      for (const id of workspace.sessionIds || []) if (seen.has(id)) projects.set(id, label(workspace.title))
+      for (const id of workspace.sessionIds || []) if (seen.has(id)) projects.set(id, workspace)
     }
     const labels = new Set(),
       duplicates = new Set()
     for (const row of rows) {
-      row.project = projects.get(row.id) || ''
+      const ws = projects.get(row.id)
+      row.project = label(ws?.title)
+      if (typeof ws?.workspaceId === 'string' && ws.workspaceId) row.workspaceId = ws.workspaceId
       if (!sessions.byId[row.id].title && row.name === row.project) row.name = ''
       if (labels.has(row.name)) duplicates.add(row.name)
       labels.add(row.name)
@@ -161,7 +172,7 @@ const paths = {
   arrow: 'm9 5 7 7-7 7',
 }
 
-export function createAttention(React, activity) {
+export function createAttention(React, activity, desk = createDesk()) {
   const { createElement: h, useState, useEffect, useLayoutEffect, useRef, useMemo } = React
   let observed = new Map()
   function glyph(kind) {
@@ -181,7 +192,7 @@ export function createAttention(React, activity) {
       h('path', { d: paths[kind] || paths.bell }),
     )
   }
-  function List({ rows, anchor, zh, sessionId, openSession, close, now, title }) {
+  function List({ rows, anchor, zh, sessionId, openSession, close, now, title, expand, showReceipt }) {
     const t = (cn, en) => (zh ? cn : en)
     const ref = useRef(null)
     useLayoutEffect(() => {
@@ -255,13 +266,26 @@ export function createAttention(React, activity) {
           glyph('close'),
         ),
       ),
-      h(Rows, { rows, zh, sessionId, openSession, close, now }),
+      h(Rows, { rows, zh, sessionId, openSession, close, now, expand, showReceipt }),
     )
   }
-  function Rows({ rows, zh, sessionId, openSession, close, now, demo = false, embedded = false }) {
+  function Rows({
+    rows,
+    zh,
+    sessionId,
+    openSession,
+    close,
+    now,
+    demo = false,
+    embedded = false,
+    expand,
+    showReceipt,
+    requests = rows,
+  }) {
     const t = (cn, en) => (zh ? cn : en)
     // Repaint elapsed labels only while they are actually visible. Keep catalog filtering out of this tick.
     const [, redraw] = useState(0)
+    const next = nextRequest(requests, sessionId, desk.muted)
     const ticking = !demo && rows.some((row) => row.job?.phase && row.job.start != null)
     useEffect(() => {
       if (!ticking) return
@@ -276,29 +300,53 @@ export function createAttention(React, activity) {
     useEffect(() => {
       if (!opening) return
       const timer = setTimeout(() => {
+        desk.clearReceipt()
         setOpening('')
         setError(true)
       }, 3000)
       return () => clearTimeout(timer)
     }, [opening])
-    function jump(id) {
+    function jump(id, receipt = false) {
       if (demo || opening) return
       if (id === sessionId) {
-        close()
+        if (receipt && showReceipt) showReceipt()
+        else close()
         return
       }
       setError(false)
       try {
+        if (receipt) desk.requestReceipt(id)
+        else desk.clearReceipt()
         if (openSession(id)) {
           setOpening(id)
           return
         }
       } catch {}
+      desk.clearReceipt()
       setError(true)
     }
     return h(
       React.Fragment,
       null,
+      !demo &&
+        (next || expand) &&
+        h(
+          'div',
+          { className: 'dshq-quick' },
+          next &&
+            h(
+              'button',
+              {
+                type: 'button',
+                disabled: !!opening,
+                onClick: () => jump(next.id),
+                title: next.name || t('定位待处理会话', 'Open pending request'),
+              },
+              next.id === sessionId ? t('返回当前待办', 'Current request') : t('下一条待办', 'Next request'),
+              glyph('arrow'),
+            ),
+          expand && h('button', { type: 'button', onClick: expand }, t('展开工作中心', 'Work center')),
+        ),
       h(
         'div',
         { className: 'dshq-scroll' },
@@ -306,7 +354,7 @@ export function createAttention(React, activity) {
           const { id, kind, project, since, job } = row
           const current = !demo && id === sessionId
           const time = new Date(since)
-          const active = groupOf(kind) === 'running'
+          const active = ['running', 'slow', 'quiet', 'retry'].includes(kind)
           const duration = active && job?.start != null ? at - job.start : job?.duration
           const clock =
             duration != null
@@ -335,7 +383,7 @@ export function createAttention(React, activity) {
               'aria-disabled': !!opening || demo,
               disabled: demo,
               title: [title, description, project, tip].filter(Boolean).join(' · '),
-              onClick: () => jump(id),
+              onClick: () => jump(id, kind === 'done'),
             },
             h('i', null, glyph(kind)),
             h(
@@ -346,6 +394,9 @@ export function createAttention(React, activity) {
                 'small',
                 null,
                 h('b', null, description),
+                !demo &&
+                  desk.muted.has(row.workspaceId) &&
+                  h('b', { className: 'dshq-muted' }, t('已静音', 'Muted')),
                 project && h('span', { dir: 'auto' }, project),
                 clock &&
                   h(
@@ -355,7 +406,14 @@ export function createAttention(React, activity) {
                   ),
               ),
             ),
-            !demo && (opening === id ? '…' : current ? h('em', null, t('当前', 'Here')) : glyph('arrow')),
+            !demo &&
+              (opening === id
+                ? '…'
+                : kind === 'done'
+                  ? h('em', null, t('看小票', 'Receipt'))
+                  : current
+                    ? h('em', null, t('当前', 'Here'))
+                    : glyph('arrow')),
           )
         }),
       ),
@@ -382,6 +440,10 @@ export function createAttention(React, activity) {
     size,
     mobile,
     renderBoard,
+    compact = false,
+    expand,
+    showReceipt,
+    onPose,
     settings,
   }) {
     const { snapshot } = activity.useActivity()
@@ -417,30 +479,34 @@ export function createAttention(React, activity) {
     const data = useMemo(() => {
       const now = Date.now()
       const result = attentionSnapshot(status, list, workspaces, observed, now, work || [])
-      const view = boardView(result.rows)
+      const view = boardView(result.rows, desk.muted, settings.onlyRequests)
       const deadline = nextWarning(
         result.rows.flatMap((row) => (row.job ? [row.job] : [])),
         now,
       )
-      const fresh = view.alerts.some((row) => {
+      const fresh = view.notices.some((row) => {
         const old = observed.get(row.id)
         return old?.kind !== row.kind || old.key !== result.seen.get(row.id).key
       })
       return { ...result, ...view, now, deadline, fresh }
-    }, [status, list, workspaces, work, tick])
+    }, [status, list, workspaces, work, tick, settings.onlyRequests])
     useEffect(() => {
       observed = data.seen
     }, [data])
-    const { alerts: rows, tone, now } = data
+    const { notices: rows, tone, now } = data
+    const pose = tone === 'done' && data.counts.running ? null : noticePose(rows)
+    useEffect(() => {
+      onPose?.(pose)
+    }, [onPose, pose])
     const [suppressReplay, setSuppressReplay] = useState(() => !!rows.length && !data.fresh)
     useEffect(() => {
-      if (suppressReplay && !rows.length) setSuppressReplay(false)
-    }, [suppressReplay, rows.length])
+      if (suppressReplay && (!rows.length || data.fresh)) setSuppressReplay(false)
+    }, [suppressReplay, rows.length, data.fresh])
     useEffect(() => {
       if (!rows.length) close()
     }, [rows.length, close])
     const zh = language === 'zh'
-    const shared = { zh, sessionId, openSession, now }
+    const shared = { zh, sessionId, openSession, now, showReceipt }
     const deadline = data.deadline
     useEffect(() => {
       if (!Number.isFinite(deadline)) return
@@ -450,26 +516,8 @@ export function createAttention(React, activity) {
     if (renderBoard) {
       const job = work?.find((item) => item.id === sessionId)
       const reportKey = [snapshot?.boot, snapshot?.reports, job?.start, job?.end].join('/')
-      return renderBoard({ ...data, reportKey, body: (props) => h(Rows, { ...shared, ...props }) })
+      return renderBoard({ ...data, desk, reportKey, body: (props) => h(Rows, { ...shared, ...props }) })
     }
-    if (!rows.length) return null
-    const sign = signPosition(xy, size, window.innerWidth, mobile)
-    const title =
-      tone === 'done'
-        ? zh
-          ? '后台已完成'
-          : 'Completed'
-        : tone === 'warning'
-          ? zh
-            ? '运行提醒'
-            : 'Check progress'
-          : data.counts.waiting === rows.length
-            ? zh
-              ? '等待我处理'
-              : 'Needs attention'
-            : zh
-              ? '工作提醒'
-              : 'Updates'
     const caption =
       tone === 'done'
         ? zh
@@ -477,15 +525,33 @@ export function createAttention(React, activity) {
           : 'Done'
         : tone === 'warning'
           ? zh
-            ? '留意一下'
+            ? '需留意'
             : 'Check'
-          : data.counts.waiting === rows.length
-            ? zh
-              ? '等你处理'
-              : 'Waiting'
-            : zh
-              ? '有新动态'
-              : 'Updates'
+          : zh
+            ? '等你处理'
+            : 'Waiting'
+    if (compact) {
+      const idle = !rows.length
+      const count = idle ? data.counts.running : rows.length
+      const text = idle ? (count ? (zh ? '运行中' : 'Running') : zh ? '工作中心' : 'Work center') : caption
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshm dshq-compact',
+          'data-tone': tone || 'idle',
+          'aria-label': text + ' · ' + count,
+          title: zh ? '打开工作中心' : 'Open work center',
+          onClick: () => expand(idle ? 'all' : data.group),
+        },
+        glyph(tone === 'done' ? 'done' : tone === 'warning' ? 'slow' : 'bell'),
+        !mobile && text,
+        count > 0 && h('b', null, count > 99 ? '99+' : count),
+      )
+    }
+    if (!rows.length) return null
+    const sign = signPosition(xy, size, window.innerWidth, mobile)
+    const title = caption
     const label = title + ' · ' + rows.length
     return h(
       React.Fragment,
@@ -513,7 +579,8 @@ export function createAttention(React, activity) {
         !mobile && h('span', null, caption),
         h('b', { key: rows.length }, rows.length > 99 ? '99+' : rows.length),
       ),
-      open && h(Portal, null, h(List, { ...shared, rows, title, anchor, close })),
+      open &&
+        h(Portal, null, h(List, { ...shared, rows, title, anchor, close, expand: () => expand(data.group) })),
     )
   }
 }

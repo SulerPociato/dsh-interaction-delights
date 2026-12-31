@@ -105,6 +105,8 @@ test('settings default, sanitize, and persist', () => {
   const api = env.mod.__testing
   assert.deepEqual(api.getSettings(), {
     quiet: false,
+    displayMode: 'buddy',
+    onlyRequests: false,
     companion: true,
     collaboration: true,
     receiptStats: false,
@@ -134,6 +136,8 @@ test('settings default, sanitize, and persist', () => {
   assert.equal(api.durationScale({ duration: 'long' }), 1.5)
   assert.deepEqual(api.sanitizeSettings({ quiet: false, composer: false, duration: 'wat' }), {
     quiet: false,
+    displayMode: 'buddy',
+    onlyRequests: false,
     companion: true,
     collaboration: true,
     receiptStats: false,
@@ -431,7 +435,10 @@ test('bundle, metadata, custom pack and old settings survive reload', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(root, 'packs/desk.json'), 'utf8'))
   api.updateSettings({ packs: [{ ...pack, enabled: true }], cooldown: 10 })
   const next = loadClient(storage).mod.__testing
-  assert.equal(next.PLUGIN_VERSION, JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version)
+  assert.equal(
+    next.PLUGIN_VERSION,
+    JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
+  )
   assert.equal(next.getSettings().customStamp, '你好')
   assert.equal(next.getSettings().composer, false)
   assert.equal(next.getSettings().cooldown, 10)
@@ -456,7 +463,7 @@ test('another window can pause tracking, clear progress, and detach', () => {
   assert.equal(api.getSettings().trackHabits, false)
 })
 
-test('Settings keep three switches on General and move secondary controls behind links', () => {
+test('Settings expose the request policy and mode on General and move secondary controls behind links', () => {
   const states = []
   let cursor = 0
   const env = loadClient(createStorage(), {
@@ -507,7 +514,7 @@ test('Settings keep three switches on General and move secondary controls behind
       .map((p) => p.id),
     ['dshg-tab-layers', 'dshg-tab-partner', 'dshg-tab-ticket', 'dshg-tab-packs'],
   )
-  assert.deepEqual(labels(), ['安静模式', '输入彩蛋', '回复印章'])
+  assert.deepEqual(labels(), ['安静模式', '仅在等我回应时举牌', '输入彩蛋', '回复印章'])
   click('dshg-link-effects')
   assert.deepEqual(labels(), ['会话签', '运行回执', '点击印章撒彩纸'])
   assert.equal(render().filter((p) => p.role === 'group').length, 2)

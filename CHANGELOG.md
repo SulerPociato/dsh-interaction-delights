@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+- Prioritize approvals, questions and reviews on the sign. Warnings and recent completions get their own counts on the board. An optional request-only mode silences passive signs.
+- Filter sessions by workspace, mute a workspace for the current window or jump to the next pending request. Opening a request never approves or retries it.
+- Open a completed session’s turn receipt with flagged files first. Copy totals or save a PNG without names or paths. Historical tracking remains opt-in.
+- Choose Buddy, Work or Minimal mode. Companion expressions follow alerts, and switching modes preserves effect preferences.
+- Refresh both READMEs, package keywords and localized plugin descriptions.
+
 ## 2.0.0
 
 - Right-click Star whale to open the work center. Filter sessions by waiting, running or done, then open a session in DSH. Hover for a brief status or try the sample board when idle.

@@ -130,13 +130,7 @@ export function createOverlay(
         timers.current.add(timer)
       }
 
-      const stop = watchRuntime(
-        window,
-        getSession,
-        addPulse,
-        () => setPulses([]),
-        activity,
-      )
+      const stop = watchRuntime(window, getSession, addPulse, () => setPulses([]), activity)
       return () => {
         stop()
         activity.reset()
@@ -147,7 +141,12 @@ export function createOverlay(
       settings.companion || settings.receiptStats || settings.trackHabits,
     ])
 
-    if (settings.quiet || (!awards.length && bursts.length === 0 && pulses.length === 0)) return null
+    if (
+      settings.displayMode === 'compact' ||
+      settings.quiet ||
+      (!awards.length && bursts.length === 0 && pulses.length === 0)
+    )
+      return null
     const language = languageOf(locale)
     return h(
       Fragment,

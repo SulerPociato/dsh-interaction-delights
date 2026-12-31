@@ -2,6 +2,7 @@ import { sessionNavigator } from './attention.js'
 import { createActivity } from './activity.js'
 import {
   createStore,
+  displaySettings,
   SETTINGS_STORAGE_KEY,
   HABITS_STORAGE_KEY,
   DEFAULT_SETTINGS,
@@ -38,9 +39,14 @@ window.__ModuleLoader__.load({
     const store = createStore(React)
     store.activity = createActivity(React, store, window)
     const { updateDelightSettings, recordHabit, resetHabitStore } = store
-    const { TurnSeal, SessionFortune, getSession } = createSession(React, store, celebration)
-    const FrameDelights = createOverlay(React, store, getSession)
-    const ComposerDelights = createComposer(React, store)
+    const effects = {
+      ...store,
+      useDelightSettings: () => displaySettings(store.useDelightSettings()),
+      getSettings: () => displaySettings(store.getSettings()),
+    }
+    const { TurnSeal, SessionFortune, getSession } = createSession(React, effects, celebration)
+    const FrameDelights = createOverlay(React, effects, getSession)
+    const ComposerDelights = createComposer(React, effects)
     const DelightsSettingsButton = createSettings(React, store)
     return {
       inject: ['slots', 'locale'],

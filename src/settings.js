@@ -1,3 +1,4 @@
+import { createDesk } from './work-board.js'
 import { createAttention } from './attention.js'
 import { createMonitorUI } from './monitor-ui.js'
 import { createUseSkins } from './skins.js'
@@ -18,7 +19,7 @@ import {
   habitDayStreak,
 } from './habits.js'
 import { isValidCustomTrigger } from './triggers.js'
-import { CUSTOM_TONES } from './store.js'
+import { CUSTOM_TONES, displaySettings } from './store.js'
 import { version as PLUGIN_VERSION } from '../package.json'
 export function createSettings(React, store) {
   const { createElement: h, Fragment, useEffect, useRef, useState } = React
@@ -39,7 +40,8 @@ export function createSettings(React, store) {
   const useTurn = createUseTurn(React)
   const useSkins = createUseSkins(React)
   const Ticket = createTicket(React, store)
-  const Attention = createAttention(React, store.activity)
+  const desk = createDesk()
+  const Attention = createAttention(React, store.activity, desk)
   const { Monitor, Peek, Mark } = createMonitorUI(React)
   const { Partner, PartnerPanel } = createCompanion(React, store)
   const tabs = ['layers', 'partner', 'ticket', 'packs']
@@ -279,14 +281,45 @@ export function createSettings(React, store) {
     const mobile = useMobile()
     const [open, setOpen] = useState(false)
     const [watch, setWatch] = useState(false)
+    const [receipt, setReceipt] = useState(null)
+    const compact = settings.displayMode === 'compact'
+    function showReceipt() {
+      if (settings.quiet) return
+      setOpen(false)
+      setReceipt(sessionId)
+      setWatch(true)
+    }
+    useEffect(() => {
+      if (desk.receiptFor(sessionId) && !settings.quiet) {
+        setReceipt(sessionId)
+        setWatch(true)
+      } else setReceipt(null)
+      desk.clearReceipt()
+    }, [sessionId])
     const attention = (anchor) =>
       h(Attention, {
-        sessionId, language, openSession, Portal, useSessionStatus, useSessions, useWorkspaces,
-        key: sessionId, mobile, settings, ...anchor,
+        sessionId,
+        language,
+        openSession,
+        Portal,
+        useSessionStatus,
+        useSessions,
+        useWorkspaces,
+        key: sessionId,
+        mobile,
+        settings: displaySettings(settings),
+        showReceipt,
+        expand: (filter) => {
+          desk.filter = filter
+          desk.scope = ''
+          showMonitor()
+        },
+        ...anchor,
       })
     const showMonitor = () => {
       if (settings.quiet) return
       setOpen(false)
+      setReceipt(null)
       setWatch(true)
     }
     useEffect(() => {
@@ -412,7 +445,11 @@ export function createSettings(React, store) {
                 key: value,
                 className: 'dshg-seg-btn',
                 'aria-pressed': settings[key] === value,
-                onClick: () => updateDelightSettings({ [key]: value }),
+                onClick: () =>
+                  updateDelightSettings({
+                    [key]: value,
+                    ...(key === 'displayMode' ? { companion: true } : {}),
+                  }),
               },
               label,
             ),
@@ -471,7 +508,7 @@ export function createSettings(React, store) {
         case 'partner':
           return h(PartnerPanel, { skins, liveMood, liveProp, settings, language, sessionId, toggleRow })
         case 'ticket':
-          return h(Ticket, { settings, habits, language, sessionId, toggleRow })
+          return h(Ticket, { settings, habits, language, sessionId, toggleRow, showReceipt })
         case 'packs':
           return h(PackPanel, { settings, language, skin: skins.view })
         case 'mine':
@@ -507,6 +544,27 @@ export function createSettings(React, store) {
               'div',
               { className: 'dshg-quiet', 'data-active': settings.quiet },
               toggleRow('quiet', copy.quiet, settings.quiet ? copy.paused : copy.quietHint, icon('quiet')),
+            ),
+            choices(
+              'displayMode',
+              language === 'zh'
+                ? [
+                    ['buddy', '陪伴'],
+                    ['work', '工作'],
+                    ['compact', '极简'],
+                  ]
+                : [
+                    ['buddy', 'Buddy'],
+                    ['work', 'Work'],
+                    ['compact', 'Minimal'],
+                  ],
+            ),
+            toggleRow(
+              'onlyRequests',
+              language === 'zh' ? '仅在等我回应时举牌' : 'Only flag requests',
+              language === 'zh'
+                ? '限审批、提问和计划确认等交互，其他动态仍可在看板查看'
+                : 'Approvals, questions and reviews only. Other updates stay on the board.',
             ),
             toggleRow('composer', copy.composer, copy.composerHint, icon('composer')),
             toggleRow('stamps', copy.stamps, copy.stampsHint, icon('stamps')),
@@ -547,14 +605,28 @@ export function createSettings(React, store) {
         h('span', { className: 'dshg-button-icon', 'aria-hidden': 'true' }, '⚙'),
         mobile ? null : h('span', null, copy.button),
       ),
-      watch && !open && !settings.quiet &&
-        h(Portal, null, attention({
-          renderBoard: (view) => h(Monitor, {
-            key: sessionId, sessionId, language, liveProp, liveMood,
-            view, close: () => setWatch(false),
+      compact && settings.companion && !watch && !open && !settings.quiet && attention({ compact: true }),
+      watch &&
+        !open &&
+        !settings.quiet &&
+        h(
+          Portal,
+          null,
+          attention({
+            renderBoard: (view) =>
+              h(Monitor, {
+                key: sessionId,
+                sessionId,
+                language,
+                liveProp,
+                liveMood,
+                view,
+                initialReceipt: !!sessionId && receipt === sessionId,
+                close: () => setWatch(false),
+              }),
           }),
-        })),
-      !settings.quiet && !open && settings.companion
+        ),
+      !compact && !settings.quiet && !open && settings.companion
         ? h(
             Portal,
             null,
@@ -565,7 +637,7 @@ export function createSettings(React, store) {
               key: sessionId,
               sessionId,
               language,
-              settings,
+              settings: displaySettings(settings),
               openPage,
               Peek,
               attention,
@@ -600,9 +672,17 @@ export function createSettings(React, store) {
                   'div',
                   { className: 'dshg-head' },
                   h('h2', { className: 'dshg-title' }, copy.title),
-                  !settings.quiet && h('button', {
-                    type: 'button', className: 'dshm-link', onClick: showMonitor,
-                  }, h(Mark), language === 'zh' ? '工作中心' : 'Work center'),
+                  !settings.quiet &&
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dshm-link',
+                        onClick: showMonitor,
+                      },
+                      h(Mark),
+                      language === 'zh' ? '工作中心' : 'Work center',
+                    ),
                   h(
                     'button',
                     {

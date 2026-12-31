@@ -130,7 +130,7 @@ export function paintTicket(canvas, model, lang, blue) {
     text(val, 316, 131 + 23 * i, 14, 700, 'right', ink, true, 149)
   })
   line(308)
-  text(zh ? '本期称号' : 'YOUR TITLE', 24, 332, 11, 600, 'left', faded)
+  text(model.caption || (zh ? '本期称号' : 'YOUR TITLE'), 24, 332, 11, 600, 'left', faded)
   text(model.title, 24, 357, 20, 800, 'left', ink, false, 190)
   c.save()
   c.translate(269, 339)
@@ -152,7 +152,7 @@ export function paintTicket(canvas, model, lang, blue) {
   text(model.note, 170, 424, 11, 500, 'center', faded)
 }
 export function createTicket({ createElement: h, useRef, useState, useEffect }, store) {
-  return function Ticket({ sessionId, settings, habits, language, toggleRow }) {
+  return function Ticket({ sessionId, settings, habits, language, toggleRow, showReceipt }) {
     const zh = language === 'zh',
       { ledger } = store.activity
     store.activity.useActivity()
@@ -186,6 +186,13 @@ export function createTicket({ createElement: h, useRef, useState, useEffect }, 
     return h(
       'section',
       { className: 'dshw-ticket' },
+      !settings.quiet &&
+        sessionId &&
+        h(
+          'button',
+          { type: 'button', className: 'dshg-reset', onClick: showReceipt },
+          zh ? '本轮工作小票 · 无需开启历史统计' : 'Turn receipt · No tracking needed',
+        ),
       toggleRow(
         'receiptStats',
         zh ? '记录小票数据' : 'Track receipts',

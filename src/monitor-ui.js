@@ -1,4 +1,5 @@
-import { boardView, groupOf, sampleBoard, LARGE_CHANGE } from './work-board.js'
+import { paintTicket } from './ticket.js'
+import { projectsOf, boardView, groupOf, sampleBoard, LARGE_CHANGE } from './work-board.js'
 const names = {
   running: ['执行中', 'Running'],
   done: ['已完成', 'Completed'],
@@ -20,7 +21,72 @@ const titleOf = (turn, prop) =>
   turn.outcome ||
   (prop === 'approval' ? 'approval' : prop === 'ask' ? 'question' : turn.active ? 'running' : 'thinking')
 
-export function summaryText(turn, zh) {
+// Count each listed file once. An incomplete report cannot certify the rest of the turn.
+export function reviewFiles(change) {
+  if (change?.state !== 'ready') return null
+  const flagged = [],
+    ordinary = []
+  for (const f of change.files) {
+    if (f.outside || f.attention || f.binary || f.oversized) flagged.push(f)
+    else ordinary.push(f)
+  }
+  return {
+    flagged,
+    ordered: [...flagged, ...ordinary],
+    omitted: Math.max(0, change.total - change.files.length),
+  }
+}
+
+// Render only aggregate facts. File names, paths and session identifiers stay out of the image.
+export function turnTicket(turn, now, zh) {
+  const t = (cn, en) => (zh ? cn : en)
+  const report = reviewFiles(turn.changes)
+  const change = turn.changes
+  const total = (n) => (n == null ? '—' : number(n))
+  const stamp = names[turn.outcome || 'running']?.[zh ? 0 : 1] || '—'
+  return {
+    header: t('本轮工作小票', 'Turn receipt'),
+    date: t('小星鲸 · 仅含统计', 'Star Whale · Totals only'),
+    rows: [
+      [t('本轮用时', 'Elapsed'), elapsed((turn.end ?? now) - turn.start)],
+      [t('工具调用', 'Tool calls'), total(turn.calls)],
+      [t('成功 / 失败', 'OK / Failed'), total(turn.ok) + ' / ' + total(turn.failed)],
+      [t('取消 / 无结果', 'Stopped / Unknown'), total(turn.cancelled) + ' / ' + total(turn.unknown)],
+      [t('变更文件', 'Changed files'), report ? total(change.total) : '—'],
+      [
+        t('新增 / 删除行', 'Lines + / −'),
+        report ? delta(change.added, '+') + ' / ' + delta(change.deleted, '−') : '—',
+      ],
+      [
+        t('已列出 / 总数', 'Listed / Total'),
+        report ? total(change.files.length) + ' / ' + total(change.total) : '—',
+      ],
+      [t('已列文件中需留意', 'Flagged in list'), report ? total(report.flagged.length) : '—'],
+    ],
+    caption: t('检查范围', 'Coverage'),
+    title: !report
+      ? t('未获取变更报告', 'No file report')
+      : report.omitted
+        ? t('仅部分文件', 'Partial list')
+        : t('已列出全部变更', 'All files listed'),
+    award: stamp,
+    note: t('仅供回顾 · 可能包含手动编辑', 'May include manual edits'),
+  }
+}
+
+export function receiptText(turn, zh) {
+  const review = reviewFiles(turn.changes)
+  const lines = [zh ? '本轮工作小票' : 'Turn receipt', summaryText(turn, zh, true)]
+  if (review) {
+    const n = review.flagged.length
+    lines.push(zh ? '已列文件中建议检查 ' + n + ' 项' : 'Review ' + n + ' listed files')
+    if (review.omitted)
+      lines.push(zh ? '另有 ' + review.omitted + ' 个文件未列出' : 'Unlisted files: ' + review.omitted)
+  }
+  return lines.join('\n')
+}
+
+export function summaryText(turn, zh, totalsOnly = false) {
   const changes = turn.changes
   const duration = elapsed((turn.end ?? turn.last) - turn.start)
   const lines = [
@@ -56,7 +122,8 @@ export function summaryText(turn, zh) {
         ' ' +
         delta(changes.deleted, '−'),
     )
-    for (const f of changes.files) {
+    if (totalsOnly) return lines.join('\n')
+    for (const f of reviewFiles(changes).ordered) {
       const label =
         f.outside || f.attention === 'sensitive' ? (zh ? '[文件名已隐藏]' : '[name hidden]') : f.name
       lines.push(
@@ -223,15 +290,23 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
       h('small', null, zh ? '右键查看工作中心' : 'Right-click for work center'),
     )
   }
-  function Monitor({ language, sessionId, liveProp, liveMood, close, view }) {
+  function Monitor({ language, sessionId, liveProp, liveMood, close, view, initialReceipt = false }) {
     const zh = language === 'zh'
     const t = (cn, en) => (zh ? cn : en)
     const label = (k) => names[k]?.[zh ? 0 : 1] || '—'
     const [data, receive] = useState(null)
     const [demo, setDemo] = useState(false)
     const [sample] = useState(example)
-    const [tab, setTab] = useState('board')
-    const [filter, setFilter] = useState('all')
+    const [tab, setTab] = useState(initialReceipt ? 'files' : 'board')
+    useEffect(() => {
+      if (initialReceipt) setTab('files')
+    }, [initialReceipt])
+    const [filter, updateFilter] = useState(view.desk.filter)
+    function setFilter(value) {
+      if (!demo) view.desk.filter = value
+      updateFilter(value)
+    }
+    const [flaggedOnly, setFlaggedOnly] = useState(false)
     const [mini, setMini] = useState(false)
     const [copied, setCopied] = useState('')
     const [retry, refresh] = useState(0)
@@ -242,6 +317,7 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
     const busy = liveMood === 'tool' || liveMood === 'thinking'
     useEffect(() => {
       if (tab !== 'files' || mini || demo) return
+      receive(null)
       return followMonitor(window, sessionId, false, receive)
     }, [sessionId, retry, busy, tab, mini, demo, view.reportKey])
     useEffect(() => {
@@ -306,10 +382,12 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
       ),
     }
     const change = turn?.changes
+    const review = reviewFiles(change)
     const now = turn?.end ?? data?.now
     const status = turn ? titleOf(turn, demo ? null : liveProp) : null
     const panelTitle = t('工作中心', 'Work center')
     useEffect(() => {
+      setFlaggedOnly(false)
       setCopied('')
       if (area.current) area.current.scrollTop = 0
     }, [turn?.start, tab, demo])
@@ -318,10 +396,22 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
       const timer = setTimeout(() => setCopied(''), 2200)
       return () => clearTimeout(timer)
     }, [copied])
-    async function copy() {
+    function savePng() {
       try {
-        await navigator.clipboard.writeText(summaryText({ ...turn, last: now }, zh))
-        setCopied(t('已复制', 'Copied'))
+        const canvas = document.createElement('canvas')
+        paintTicket(canvas, turnTicket(turn, now, zh), language, true)
+        const link = document.createElement('a')
+        link.href = canvas.toDataURL('image/png')
+        link.download = 'Star-Whale-turn.png'
+        link.click()
+      } catch {
+        setCopied(t('保存受限', 'Save blocked'))
+      }
+    }
+    async function copy(stats = false) {
+      try {
+        await navigator.clipboard.writeText((stats ? receiptText : summaryText)({ ...turn, last: now }, zh))
+        setCopied(stats ? t('已复制统计', 'Totals copied') : t('已复制摘要', 'Summary copied'))
       } catch {
         setCopied(t('复制受限', 'Copy blocked'))
       }
@@ -356,19 +446,13 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
         'div',
         null,
         h(
-          'div',
-          { className: 'dshm-filehead' },
-          h('b', null, change.total, t(' 个文件', ' files')),
-          counts(change),
-        ),
-        h(
           'p',
           { className: 'dshm-note' },
           change.total >= LARGE_CHANGE
             ? t('涉及文件较多，请留意改动范围。', 'Many files changed. Check the scope.')
             : t('本轮工作区变更', 'Workspace changes this turn'),
         ),
-        change.files.map((f, i) =>
+        (flaggedOnly && review.flagged.length ? review.flagged : review.ordered).map((f, i) =>
           h(
             'div',
             { key: i, className: 'dshm-file' },
@@ -401,12 +485,90 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
       )
     }
     const groups = [
-      ['waiting', t('待处理', 'Waiting')],
+      ['waiting', t('等我', 'Waiting')],
+      ['check', t('需留意', 'Check')],
       ['running', t('运行中', 'Running')],
       ['done', t('已完成', 'Done')],
     ]
-    const rows = demo ? sampleBoard(sample.end) : view.rows
-    const { counts, alerts } = demo ? boardView(rows) : view
+    const allRows = demo ? sampleBoard(sample.end) : view.rows
+    const desk = view.desk
+    const [project, selectProject] = useState(desk.scope)
+    const [, touch] = useState(0)
+    const projects = projectsOf(allRows)
+    const scope = projects.some((p) => p.id === project) ? project : ''
+    const rows = scope ? allRows.filter((row) => row.workspaceId === scope) : allRows
+    const muted = !demo && desk.muted.has(scope)
+    const { counts, alerts } = boardView(rows, demo ? undefined : desk.muted)
+    function changeProject(id) {
+      if (!demo) desk.scope = id
+      selectProject(id)
+      setFilter('all')
+    }
+    function toggleMute() {
+      if (!scope || demo) return
+      if (muted) desk.muted.delete(scope)
+      else desk.muted.add(scope)
+      touch((n) => n + 1)
+      setFilter('all')
+    }
+    function unmuteAll() {
+      desk.muted.clear()
+      touch((n) => n + 1)
+    }
+    function controls() {
+      if (!projects.length && !desk.muted.size) return null
+      return h(
+        'div',
+        { className: 'dshb-scope' },
+        projects.length > 0 &&
+          h(
+            'select',
+            {
+              value: scope,
+              'aria-label': t('按项目筛选', 'Filter by workspace'),
+              onChange: (e) => changeProject(e.target.value),
+            },
+            h('option', { value: '' }, t('全部项目', 'All workspaces')),
+            projects.map((p) =>
+              h(
+                'option',
+                { key: p.id, value: p.id },
+                p.name + (!demo && desk.muted.has(p.id) ? t(' · 静音', ' · Muted') : ''),
+              ),
+            ),
+          ),
+        !demo &&
+          scope &&
+          h(
+            'button',
+            { type: 'button', 'aria-pressed': muted, onClick: toggleMute },
+            muted ? t('恢复提醒', 'Unmute') : t('静音此项目', 'Mute workspace'),
+          ),
+        !demo &&
+          !scope &&
+          desk.muted.size > 0 &&
+          h(
+            'button',
+            { type: 'button', onClick: unmuteAll },
+            t('全部恢复', 'Unmute all') + ' (' + desk.muted.size + ')',
+          ),
+        !demo &&
+          scope &&
+          h(
+            'small',
+            null,
+            muted
+              ? t(
+                  '本窗口已静音，审批等请求仍保留在看板。',
+                  'Muted in this window. Requests stay on the board.',
+                )
+              : t(
+                  '静音将跳过此项目的举牌和待办跳转，含审批。',
+                  'Mute skips alerts and next request, including approvals.',
+                ),
+          ),
+      )
+    }
     const selected =
       filter === 'alerts' ? (alerts.length ? 'alerts' : 'all') : counts[filter] ? filter : 'all'
     const visible =
@@ -420,6 +582,7 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
         return h(
           'div',
           { className: 'dshm-standby' },
+          controls(),
           h('div', { className: 'dshm-orbit' }, h(Mark, { name: 'board' })),
           h('strong', null, t('暂时没有活跃会话', 'All caught up')),
           h(
@@ -447,6 +610,7 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
       return h(
         'div',
         { className: 'dshb-main' },
+        controls(),
         h(
           'div',
           { className: 'dshb-stats', role: 'group', 'aria-label': t('筛选会话', 'Filter sessions') },
@@ -484,7 +648,15 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
             ? h('button', { type: 'button', onClick: () => setFilter('all') }, t('显示全部', 'Show all'))
             : h('small', null, t('优先显示待处理项', 'Requests first')),
         ),
-        view.body({ rows: visible, embedded: true, close, demo, now: demo ? sample.end : view.now }),
+        view.body({
+          rows: visible,
+          requests: rows,
+          embedded: true,
+          close,
+          demo,
+          showReceipt: () => setTab('files'),
+          now: demo ? sample.end : view.now,
+        }),
       )
     }
     function report() {
@@ -523,6 +695,47 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
           { className: 'dshm-summary' },
           h(
             'div',
+            { className: 'dshm-ticket' },
+            h('strong', null, t('本轮工作小票', 'Turn receipt')),
+            review
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    disabled: !review.flagged.length,
+                    'aria-pressed': flaggedOnly,
+                    onClick: () => {
+                      setFlaggedOnly(!flaggedOnly)
+                      if (area.current) area.current.scrollTop = 0
+                    },
+                  },
+                  flaggedOnly
+                    ? t('显示全部', 'Show all')
+                    : t('建议检查 ', 'Review ') + review.flagged.length + t(' 项', ' files'),
+                )
+              : h('small', null, t('文件统计未知', 'File totals unknown')),
+          ),
+          review &&
+            h(
+              'div',
+              { className: 'dshm-totals' },
+              h('b', null, change.total, t(' 个文件', ' files')),
+              h('span', null, delta(change.added, '+')),
+              h('span', null, delta(change.deleted, '−')),
+            ),
+          review?.omitted > 0 &&
+            h(
+              'small',
+              { className: 'dshm-coverage' },
+              t('检查范围仅覆盖已列出的 ', 'Review covers only ') +
+                change.files.length +
+                ' / ' +
+                change.total +
+                t(' 个文件', ' files'),
+            ),
+
+          h(
+            'div',
             { className: 'dshm-top' },
             h('b', null, h('i'), label(status)),
             h('span', null, t('当前会话', 'Current session'), ' · ', elapsed(now - turn.start)),
@@ -533,6 +746,17 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
             turn.turn != null && h('span', null, t('第 ' + turn.turn + ' 轮', 'Turn ' + turn.turn)),
             h('span', null, t('工具调用 ', 'Tools '), turn.calls),
             h('span', { 'data-error': turn.failed > 0 }, t('失败 ', 'Failed '), turn.failed),
+            !demo &&
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshm-png',
+                  title: t('仅导出本轮统计，不含文件名和路径', 'Export totals only, without names or paths'),
+                  onClick: savePng,
+                },
+                t('保存 PNG', 'Save PNG'),
+              ),
           ),
         ),
         h('div', { className: 'dshm-scroll', ref: area, tabIndex: 0 }, files()),
@@ -598,7 +822,7 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
           { className: 'dshm-tabs' },
           [
             ['board', t('会话看板', 'Sessions')],
-            ['files', t('本轮变更', 'Changes')],
+            ['files', t('本轮小票', 'Turn receipt')],
           ].map(([key, name]) =>
             h(
               'button',
@@ -633,7 +857,7 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
                 null,
                 tab === 'board'
                   ? t('点击切换会话 · 完工提醒随已读清除', 'Select to open · Read to clear')
-                  : t('文件统计可能包含手动编辑', 'May include manual edits'),
+                  : h('span', { role: 'status' }, copied || t('可能含手动编辑', 'May include manual edits')),
               ),
           demo && h('span', null, t('模拟数据', 'Sample data')),
           tab === 'files' &&
@@ -643,14 +867,26 @@ export function createMonitorUI({ createElement: h, useState, useEffect, useRef 
               'button',
               {
                 type: 'button',
-                onClick: copy,
+                onClick: () => copy(true),
+                title: t('不含文件名、路径或会话名', 'No filenames, paths or session names'),
+              },
+              t('仅复制统计', 'Copy totals'),
+            ),
+          tab === 'files' &&
+            turn &&
+            !demo &&
+            h(
+              'button',
+              {
+                type: 'button',
+                onClick: () => copy(false),
                 title: t(
                   '摘要包含普通文件名，敏感及外部文件名会隐藏',
                   'Includes ordinary filenames. Sensitive and external names are hidden.',
                 ),
               },
               h(Mark, { name: 'copy' }),
-              copied || t('复制摘要', 'Copy summary'),
+              t('复制摘要', 'Copy summary'),
             ),
         ),
     )

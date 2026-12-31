@@ -59,26 +59,87 @@ export function progress(state, session, job, now) {
 }
 
 export function groupOf(kind) {
-  if (kind === 'done') return 'done'
-  if (['running', 'slow', 'quiet', 'retry'].includes(kind)) return 'running'
+  if (kind === 'done' || kind === 'running') return kind
+  if (['failure', 'slow', 'quiet', 'retry'].includes(kind)) return 'check'
   return 'waiting'
 }
 export function priority(kind) {
   if (kind === 'done') return 4
   if (kind === 'running') return 3
-  if (groupOf(kind) === 'running') return 2
-  return kind === 'failure' ? 1 : 0
+  if (kind === 'failure') return 1
+  return groupOf(kind) === 'check' ? 2 : 0
 }
 
-export function boardView(rows) {
-  const counts = { waiting: 0, running: 0, done: 0 }
+// The board is a complete inventory. A workspace mute only affects interruptions and shortcuts.
+export function boardView(rows, muted = new Set(), onlyRequests = false) {
+  const counts = { waiting: 0, check: 0, running: 0, done: 0 }
   const alerts = []
+  const byGroup = { waiting: [], check: [], done: [] }
   for (const row of rows) {
-    counts[groupOf(row.kind)]++
-    if (row.kind !== 'running') alerts.push(row)
+    const group = groupOf(row.kind)
+    counts[group]++
+    if (group === 'running' || muted.has(row.workspaceId)) continue
+    alerts.push(row)
+    if (!onlyRequests || group === 'waiting') byGroup[group].push(row)
   }
-  const tone = counts.waiting ? 'waiting' : alerts.length > counts.done ? 'warning' : 'done'
-  return { counts, alerts, tone }
+  const group = ['waiting', 'check', 'done'].find((key) => byGroup[key].length)
+  const notices = group ? byGroup[group] : []
+  const tone = group === 'check' ? 'warning' : group
+  return { counts, alerts, notices, group, tone }
+}
+
+// Keep the oldest first. When already on a pending request, continue after it and wrap.
+export function nextRequest(rows, current, muted = new Set()) {
+  const requests = rows.filter((row) => groupOf(row.kind) === 'waiting' && !muted.has(row.workspaceId))
+  if (!requests.length) return
+  const index = requests.findIndex((row) => row.id === current)
+  return requests[(index + 1) % requests.length]
+}
+
+export function projectsOf(rows) {
+  const projects = new Map()
+  for (const { workspaceId, project } of rows)
+    if (workspaceId && !projects.has(workspaceId)) projects.set(workspaceId, project)
+  const labels = new Set(),
+    duplicates = new Set()
+  for (const title of projects.values()) {
+    if (labels.has(title)) duplicates.add(title)
+    labels.add(title)
+  }
+  return [...projects]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, name], index) => ({
+      id,
+      name: !name || duplicates.has(name) ? (name ? name + ' · ' : '') + '#' + (index + 1) : name,
+    }))
+}
+
+// In-memory only. The DSH input slot can remount when navigating to a completed turn.
+export function createDesk() {
+  let destination
+  return {
+    muted: new Set(),
+    scope: '',
+    filter: 'all',
+    requestReceipt(id, now = Date.now()) {
+      destination = { id, until: now + 3000 }
+    },
+    receiptFor(id, now = Date.now()) {
+      return !!destination && destination.id === id && now < destination.until
+    },
+    clearReceipt() {
+      destination = undefined
+    },
+  }
+}
+
+export function noticePose(notices) {
+  const row = notices[0]
+  if (!row) return null
+  if (groupOf(row.kind) === 'waiting') return 'thinking'
+  if (row.kind === 'done') return 'done'
+  if (row.kind === 'quiet' || row.kind === 'slow') return 'sleep'
+  return 'fail'
 }
 
 const activities = {
@@ -110,6 +171,7 @@ export function sampleBoard(now) {
       id: '1',
       name: ['确认支付回调方案', 'Verify payment flow'],
       project: 'payments',
+      workspaceId: 'demo-payments',
       kind: 'approval',
       since: now - 46000,
     },
@@ -117,6 +179,7 @@ export function sampleBoard(now) {
       id: '2',
       name: ['修复构建脚本', 'Fix the build script'],
       project: 'web-client',
+      workspaceId: 'demo-web-client',
       kind: 'retry',
       job: { start: now - 204000, errorKind: 'shell', errors: 3 },
     },
@@ -124,6 +187,7 @@ export function sampleBoard(now) {
       id: '3',
       name: ['整理账户设置页', 'Account preferences'],
       project: 'web-client',
+      workspaceId: 'demo-web-client',
       kind: 'running',
       job: { start: now - 82000, tool: 'edit' },
     },
@@ -131,6 +195,7 @@ export function sampleBoard(now) {
       id: '4',
       name: ['更新接口文档', 'Update API docs'],
       project: 'docs',
+      workspaceId: 'demo-docs',
       kind: 'done',
       job: { duration: 92000, end: now - 35000 },
     },
