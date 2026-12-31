@@ -171,7 +171,7 @@ test('A native running session needs no timer to appear, and does not trigger a 
 test('The preview counts each session once, alerts skip simple running tasks', () => {
   const sample = sampleBoard(2000000)
   const view = boardView(sample)
-  assert.deepEqual(view.counts, { waiting: 1, running: 2, done: 1 })
+  assert.deepEqual(view.counts, { waiting: 1, check: 1, running: 1, done: 1 })
   assert.equal(view.alerts.length, 3)
   assert.equal(view.tone, 'waiting')
   assert.equal(boardView(sample.slice(1)).tone, 'warning')

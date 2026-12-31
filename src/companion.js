@@ -91,6 +91,7 @@ export function createCompanion(React, store) {
   }) {
     const zh = language === 'zh'
     const { snapshot, checkOut, promptTime, cue } = activity.useActivity()
+    const [notice, setNotice] = useState(null)
     const revision = useInput((s) => s?.draftRev ?? s?.draft?.length ?? 0)
     const [typing, setTyping] = useState(false),
       [sleep, setSleep] = useState(false),
@@ -196,8 +197,11 @@ export function createCompanion(React, store) {
                 ? 'sleep'
                 : 'idle'
     const prop = pickProp(mood, liveProp, members, snapshot, sessionId, useLongThought(mood, liveProp))
+    const signal = watch ? null : notice
     const acting =
-      !offer && !carried ? idleCue(cue, sessionId, settings, driver, liveProp || prop, members) : null
+      !signal && settings.displayMode === 'buddy' && !offer && !carried
+        ? idleCue(cue, sessionId, settings, driver, liveProp || prop, members)
+        : null
     const waiting = prop === 'approval' || prop === 'ask'
     const title =
       (waiting || !members.length) && prop ? propLabel(prop, zh) : sceneText(mood, members, language)
@@ -216,14 +220,16 @@ export function createCompanion(React, store) {
         },
         'data-carried': carried,
         'data-side': left ? 'left' : 'right',
-        'data-mood': mood,
+        'data-mood': signal || mood,
       },
       h(
         'button',
         {
           className: 'dshw-actor',
           type: 'button',
-          'aria-description': zh ? '拖动换位置，右键打开工作中心' : 'Drag to move, right-click for work center',
+          'aria-description': zh
+            ? '拖动换位置，右键打开工作中心'
+            : 'Drag to move, right-click for work center',
           onContextMenu: (e) => {
             e.preventDefault()
             e.stopPropagation()
@@ -252,11 +258,17 @@ export function createCompanion(React, store) {
             else openPage('partner')
           },
         },
-        h(Actor, { mood, prop, skin, cue: acting, outfit: settings.outfit, color: settings.whaleColor }),
+        h(Actor, {
+          mood: signal || mood,
+          prop: signal ? (signal === 'thinking' && waiting ? prop : null) : prop,
+          skin,
+          cue: acting,
+          outfit: settings.outfit,
+          color: settings.whaleColor,
+        }),
       ),
-      !watch && attention({ xy, size }),
-      wave && !carried && !watch && !mobile &&
-        h(Peek, { sessionId, title, language, xy, size }),
+      !watch && attention({ xy, size, onPose: setNotice }),
+      wave && !carried && !watch && !mobile && h(Peek, { sessionId, title, language, xy, size }),
       offer
         ? h(
             'button',
@@ -395,8 +407,10 @@ export function createCompanion(React, store) {
       ),
       toggleRow(
         'companion',
-        zh ? '常驻小鲸鱼' : 'Show companion',
-        zh ? '拖动调整位置，点击打开伙伴页' : 'Drag to move, click to open this panel.',
+        zh ? '显示伙伴或状态条' : 'Show companion or status bar',
+        zh
+          ? '可拖动伙伴，极简模式在输入栏显示状态'
+          : 'Drag the whale. Minimal mode adds a status bar by the input.',
       ),
       toggleRow(
         'collaboration',
